@@ -1,0 +1,17 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "sdd-egm-antigravity",
+  "displayName": "SDD-EGM Spec-Driven Development",
+  "version": "0.1.0",
+  "description": "Elephant-Goldfish Spec-Driven Development (SDD) Plugin for Antigravity",
+  "suggestedPrompts": [
+    "/sdd-egm-guide",
+    "/sdd-egm-brainstorm \"Design a new feature\"",
+    "/sdd-egm-audit --diff"
+  ],
+  "author": {
+    "name": "Google LLC"
+  },
+  "repository": "https://github.com/google/sdd-egm",
+  "license": "Apache-2.0"
+}

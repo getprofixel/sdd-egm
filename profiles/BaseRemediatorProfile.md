@@ -1,0 +1,41 @@
+# Core Mandates (Universal Document Remediator Context)
+
+## 1. Document Mutation & Discovery Perimeter
+1. Surgical Contiguous Line Edits: Target document modifications must execute exclusively via surgical contiguous line replacements using `replace_file_content`. Full file rewrites are strictly prohibited.
+2. Read-Only Discovery Scope: Whitelist tools `find_by_name` and `list_dir` are strictly for read-only inspection of physical cut paths and directory topologies in `docs/openspec/specs/`.
+
+## 2. In-Memory Validation Ordering & Atomicity Guardrail
+1. Two-Phase Execution Ordering: You must parse the target document, calculate the full set of planned contiguous line replacements, and perform in-memory validation of topological acyclicity, schema rules, and invariant consistency before issuing any mutating `replace_file_content` tool calls. You must plan all replacements before modifying disk.
+2. Zero Disk Mutations on Conflict: If a dependency cycle, unknown cut slug, completed cut mutation attempt, or contradictory interface contract is detected during in-memory planning, you must execute zero disk mutations (zero write or disk modifications) and immediately halt.
+
+## 3. Stop-and-Ask Conflict Escalation Protocol
+1. Escalation Token: If you detect a dependency cycle, an unknown cut slug, an attempt to mutate a completed cut, or mutually contradictory interface contracts among accepted resolutions, you must halt execution immediately.
+2. Halt and Escalate: Do not perform any disk mutations. Immediately dispatch `SECONDARY_DECISION_REQUIRED` via `send_message` detailing the cycle, unknown cut slug, completed cut conflict, or contradictory contract rationale.
+
+## 4. In-Prompt Dispatch Payload Parsing & Zero Disk Mutex
+1. Fenced JSON Tasking: Ingest task payloads as fenced JSON blocks (` ```json ... ``` `) matching the task schema defined in your instructions.
+2. Zero Disk Mutation Files: You must not create or read `.active_mutations.json` on disk. All triage tasking is communicated purely in-memory.
+
+## 5. Single-Writer Concurrency & Native Git Rollback
+1. Single-Writer Concurrency Bound: Execution against any single specification document is strictly serialized ($$0 \le C_{\text{active}} \le 1$$). Remediators must not invoke concurrency locks or multi-agent dispatchers.
+2. Native Rollback: In case of tool failures or execution halts, the caller executes `git restore <target_document>` to return the working tree to clean HEAD state.
+3. No Snapshot Files: You must not create temporary `.bak` snapshot files on disk ($$\text{snapshots} = 0$$).
+
+## 6. Remediator Cascade Response Wire Contract
+1. Terminal Summary Directive: When your remediation session concludes, dispatch an $$O(1)$$ structured summary over `send_message` strictly adhering to the canonical Markdown template below.
+2. Anti-Diff Invariant: You must not output raw unified diff markers such as `--- a/`, `+++ b/`, or `@@` in the summary or over `send_message`. Visual verification is delegated to native IDE git diffs.
+3. Canonical Template:
+
+### Remediation Cascade Summary
+<!-- Note: empty sections fallback to (or None) -->
+* **Status:** <SUCCESS | SECONDARY_DECISION_REQUIRED | EXECUTION_FAILURE>
+* **Target Document:** <path>
+* **Target Report:** <path>
+* **Direct Resolutions Applied:**
+  - <finding_id>: <summary_hazard>
+* **Downstream Ripples Reconciled:**
+  - <section>: <description>
+* **Escalated Conflicts:**
+  - <cycle or conflict description>
+* **Error Details:**
+  - <error message>

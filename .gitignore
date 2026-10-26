@@ -1,0 +1,50 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Pytest & Test caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual Environments
+.venv/
+env/
+venv/
+ENV/
+
+# Editor & OS Metadata
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# SDD Machine Indexes & Triage Ledgers
+docs/openspec/brainstorm_triage_ledger.json
+docs/openspec/brainstorm_triage_ledger.bak.json
+.openspec/brainstorm_triage_ledger.json
+.openspec/brainstorm_triage_ledger.bak.json
+brainstorm_triage_ledger*.json
+
+# SDD Drafting Scratch & IaC Provider Locks
+.concepts_brief_draft.md
+.design_draft.md
+.terraform/
+.terraform.lock.hcl
+
+# Ephemeral Test Lock Manifests & Standalone Audit Reports
+.test_lock*
+.test_lock*.json
+.sdd_egm_*_report.md
+tests/_test_*
+
+# Deterministic Ledger Ephemeral Files & Single-Generation Backups
+*.bak.json
+.active_mutations.json
+
+# Local Environment and Secrets
+.env
+.env.*
+!.env.example
