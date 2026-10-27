@@ -2,7 +2,7 @@
 
 ## 1. Document Mutation & Discovery Perimeter
 1. Surgical Contiguous Line Edits: Target document modifications must execute exclusively via surgical contiguous line replacements using `replace_file_content`. Full file rewrites are strictly prohibited.
-2. Read-Only Discovery Scope: Whitelist tools `find_by_name` and `list_dir` are strictly for read-only inspection of physical cut paths and directory topologies in `docs/openspec/specs/`.
+2. Read-Only Discovery Scope: Allowlist tools `find_by_name` and `list_dir` are strictly for read-only inspection of physical cut paths and directory topologies in `docs/openspec/specs/`.
 
 ## 2. In-Memory Validation Ordering & Atomicity Guardrail
 1. Two-Phase Execution Ordering: You must parse the target document, calculate the full set of planned contiguous line replacements, and perform in-memory validation of topological acyclicity, schema rules, and invariant consistency before issuing any mutating `replace_file_content` tool calls. You must plan all replacements before modifying disk.

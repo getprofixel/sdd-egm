@@ -104,9 +104,9 @@ Upon dispatch:
      - It MUST route to `### Table 3: Relitigation Findings`.
      - **Relitigation routing strictly takes precedence over child reviewer severity**: a child reviewer labeling a settled issue as `🔴 Blocker` does NOT make it an active blocker. You must disarm its blocker status and route it to Table 3 so it cannot re-block the review.
 
-   * **Step B: Candidate Cut Whitelist Validation (RSK-014)**:
+   * **Step B: Candidate Cut Allowlist Validation (RSK-014)**:
      If a finding targets a candidate subsystem cut deferral, validate the cut slug against `CandidateCuts`.
-     Any non-blocker finding carrying `[DEFERRED_TO_CUT: <slug>]` where `<slug>` is NOT in `CandidateCuts` MUST be routed to `### Table 1: Macro Architecture Findings` with `[ROUTING_OVERRIDE: Non-Whitelisted Cut Slug '<slug>' Reclassified as Macro]` prepended to Column 5 (`Safeguard / Target Proposal`).
+     Any non-blocker finding carrying `[DEFERRED_TO_CUT: <slug>]` where `<slug>` is NOT in `CandidateCuts` MUST be routed to `### Table 1: Macro Architecture Findings` with `[ROUTING_OVERRIDE: Non-Allowlisted Cut Slug '<slug>' Reclassified as Macro]` prepended to Column 5 (`Safeguard / Target Proposal`).
 
    * **Step C: Candidate Cut Deferrals vs Concept Blocker Discrimination**:
      Determine whether each unsettled finding represents a genuine concept-level architectural hazard vs a downstream candidate cut concern:
