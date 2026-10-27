@@ -34,7 +34,7 @@ Inspect the workspace directory to resolve the OpenSpec root directory (`{opensp
 2. If `docs/openspec/` does not exist, check if `.openspec/` exists.
 3. If neither exists, establish `docs/openspec/` as the default target OpenSpec docroot (`{openspec_root}`).
 
-Resolve `<plugin_root>` by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd_egm_brainstorm/SKILL.md`), falling back to `~/.gemini/config/plugins/sdd_egm_antigravity`. Invoke plugin scripts only via absolute paths: `python3 "<plugin_root>/scripts/<script>.py"`.
+Resolve `<plugin_root>` by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-brainstorm/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm`, `~/.gemini/antigravity-cli/plugins/sdd-egm` (`agy plugin install`), or `~/.gemini/config/plugins/sdd-egm`. Invoke plugin scripts only via absolute paths: `python3 "<plugin_root>/scripts/<script>.py"`.
 
 ---
 

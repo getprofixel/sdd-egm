@@ -12,7 +12,7 @@ userFacing: true
 
 ## Overview
 
-The `/sdd-egm-draft-and-discuss` skill unifies interactive Socratic requirements discovery and formal 3-stage technical design drafting into a single continuous pipeline for the Antigravity Spec-Driven Development (SDD) framework.
+The `/sdd-egm-draft-and-discuss` skill unifies interactive Socratic requirements discovery and formal 3-stage technical design drafting into a single continuous pipeline for the SDD-EGM Spec-Driven Development (SDD) framework.
 
 It eliminates intermediate summary artifact friction by chaining Phase 1 Socratic discovery directly into Phase 2 staged technical drafting within `{openspec_root}/specs/<subsystem_id>/.design_draft.md`, promoting to canonical `design.md` upon explicit human sign-off.
 

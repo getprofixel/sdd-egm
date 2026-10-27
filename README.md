@@ -89,7 +89,7 @@ Step 6: /sdd-egm-spec-apply ─────────────► Verified 
 | :--- | :--- |
 | **Antigravity (from GitHub)** | `agy plugin install https://github.com/google/sdd-egm` |
 | **Antigravity (from a local clone)** | `agy plugin install /path/to/sdd-egm` |
-| **Local clone (plugin development)** | `ln -s /path/to/sdd-egm ~/.gemini/config/plugins/sdd_egm_antigravity` |
+| **Local clone (plugin development)** | `ln -s /path/to/sdd-egm ~/.gemini/config/plugins/sdd-egm` |
 
 Install the whole repository, not just `skills/`: the skills dispatch the agents in `agents/` and run the scripts in `scripts/`. Check the package with `agy plugin validate /path/to/sdd-egm`, then restart Antigravity and run `/sdd-egm-guide` to verify.
 
@@ -145,7 +145,7 @@ The plugin defines **8 user-facing skills**, **35 background subagents**, and **
 ## 📁 Package & Directory Layout
 
 ```text
-sdd-egm-antigravity/
+sdd-egm/
 ├── plugin.json                 # Antigravity Declarative Plugin Manifest
 ├── README.md                   # Package overview, workflow guide, and topology
 ├── profiles/                   # 5 Single-sourced base markdown prompt profiles
@@ -155,14 +155,14 @@ sdd-egm-antigravity/
 │   ├── BaseImplementerProfile.md   # Bounded execution & test-lock protocol for 2 Implementers
 │   └── BaseRemediatorProfile.md    # Mechanical perimeter & cascade wire protocol for 2 Remediators
 ├── skills/                     # 8 user-facing slash commands
-│   ├── sdd_egm_brainstorm/SKILL.md        # /sdd-egm-brainstorm: 3-stage concept drafting
-│   ├── sdd_egm_concept_review/SKILL.md    # /sdd-egm-concept-review: 10-lens concept review swarm & hardening
-│   ├── sdd_egm_draft_and_discuss/SKILL.md # /sdd-egm-draft-and-discuss: Socratic discovery & 3-stage design drafting
-│   ├── sdd_egm_review/SKILL.md            # /sdd-egm-review: 8-Goldfish technical design review swarm
-│   ├── sdd_egm_spec/SKILL.md              # /sdd-egm-spec: Normative Gherkin specification compiler
-│   ├── sdd_egm_spec_apply/SKILL.md        # /sdd-egm-spec-apply: 6-step Red-Green TDD implementation engine
-│   ├── sdd_egm_audit/SKILL.md             # /sdd-egm-audit: Standalone codebase & diff audit engine
-│   └── sdd_egm_guide/SKILL.md             # /sdd-egm-guide: 4-mode SDD onboarding mentor & workflow router
+│   ├── sdd-egm-brainstorm/SKILL.md        # /sdd-egm-brainstorm: 3-stage concept drafting
+│   ├── sdd-egm-concept-review/SKILL.md    # /sdd-egm-concept-review: 10-lens concept review swarm & hardening
+│   ├── sdd-egm-draft-and-discuss/SKILL.md # /sdd-egm-draft-and-discuss: Socratic discovery & 3-stage design drafting
+│   ├── sdd-egm-review/SKILL.md            # /sdd-egm-review: 8-Goldfish technical design review swarm
+│   ├── sdd-egm-spec/SKILL.md              # /sdd-egm-spec: Normative Gherkin specification compiler
+│   ├── sdd-egm-spec-apply/SKILL.md        # /sdd-egm-spec-apply: 6-step Red-Green TDD implementation engine
+│   ├── sdd-egm-audit/SKILL.md             # /sdd-egm-audit: Standalone codebase & diff audit engine
+│   └── sdd-egm-guide/SKILL.md             # /sdd-egm-guide: 4-mode SDD onboarding mentor & workflow router
 ├── agents/                     # 35 self-describing subagents (<agent_name>.md with YAML frontmatter)
 │   ├── sdd_egm_gb_*.md                # 10 Brainstorm Goldfish lenses (including sdd_egm_gb_agentic_safety)
 │   ├── sdd_egm_gr_*.md                # 8 Review Goldfish lenses (including sdd_egm_gr_conciseness)

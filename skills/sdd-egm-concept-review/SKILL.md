@@ -26,7 +26,7 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
    * Define `TargetFile = "{openspec_root}/concepts_brief.md"`.
    * Define `TargetArtifact = "{openspec_root}/goldfish_brainstorm_report.md"`.
 2. **Dynamic Plugin-Root Resolution**:
-   * Resolve `<plugin_root>` dynamically by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd_egm_concept_review/SKILL.md`), falling back to `~/.gemini/config/plugins/sdd_egm_antigravity`.
+   * Resolve `<plugin_root>` dynamically by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-concept-review/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm`, `~/.gemini/antigravity-cli/plugins/sdd-egm` (`agy plugin install`), or `~/.gemini/config/plugins/sdd-egm`.
    * Commands invoking local scripts must execute strictly via absolute paths: `python3 "<plugin_root>/scripts/<script>.py"`. Bare relative path execution is strictly prohibited.
 
 ---

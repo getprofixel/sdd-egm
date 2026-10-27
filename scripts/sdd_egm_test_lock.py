@@ -13,7 +13,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Governing: SPEC-antigravity_2_22_pipeline_upgrade, REQ-0001, REQ-0002, REQ-0003
 """Canonical standalone CLI and library for SDD-EGM cryptographic test locking.
 
 Enforces test suite immutability via SHA-256 snapshotting, verification with

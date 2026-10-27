@@ -1,6 +1,6 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
-  "name": "sdd-egm-antigravity",
+  "name": "sdd-egm",
   "displayName": "SDD-EGM Spec-Driven Development",
   "version": "0.1.0",
   "description": "Elephant-Goldfish Spec-Driven Development (SDD) Plugin for Antigravity",

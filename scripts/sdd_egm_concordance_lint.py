@@ -13,7 +13,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Governing: SPEC-deterministic_ledger_tooling, REQ-0014, REQ-0015, SPEC-eval_pipeline_rigor, REQ-0017, REQ-0021, INV-1, INV-4
 """Offline pre-flight referential integrity and cross-cut slug concordance linter."""
 
 import argparse

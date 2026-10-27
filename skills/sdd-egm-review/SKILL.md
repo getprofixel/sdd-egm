@@ -11,7 +11,7 @@ description: 8-Goldfish technical design review swarm. Dispatches parallel speci
 
 ## Overview
 
-The `/sdd-egm-review` skill orchestrates multi-perspective architectural, implementation, and operational design reviews for the Antigravity Spec-Driven Development (SDD) framework.
+The `/sdd-egm-review` skill orchestrates multi-perspective architectural, implementation, and operational design reviews for the SDD-EGM Spec-Driven Development (SDD) framework.
 
 It operates polymorphically over both canonical OpenSpec cut specifications (`docs/openspec/specs/<subsystem_id>/design.md`) and arbitrary architecture plan documents (such as `/plan` output files). It enforces symlink-resolved physical workspace root containment, constructs the canonical `ReviewDispatchPayload`, delegates review to `sdd_egm_synthesizer_review`, renders executive triage, and applies plan remediation either via `sdd_egm_remediator_design` (for OpenSpec cuts) or direct bottom-up conversational plan editing (for arbitrary plans).
 
