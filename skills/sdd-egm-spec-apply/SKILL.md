@@ -66,7 +66,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 1. **Subsystem Validation, Docroot & Plugin-Root Resolution**:
    * Validate `<subsystem_id>` against regex pattern `^[a-zA-Z0-9_-]+$`.
    * Discover `{openspec_root}` at `docs/openspec/` (or fallback `.openspec/`).
-   * Resolve `<plugin_root>` dynamically by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-spec-apply/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm`, `~/.gemini/antigravity-cli/plugins/sdd-egm` (`agy plugin install`), or `~/.gemini/config/plugins/sdd-egm`.
+   * Resolve `<plugin_root>` dynamically by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-spec-apply/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm` or `~/.gemini/config/plugins/sdd-egm`.
    * Inspect `{openspec_root}/specs/<subsystem_id>/spec.md` and `design.md` via `view_file`. Halt with an actionable error if either document is missing.
    * Confirm git repository presence via `git rev-parse --is-inside-work-tree` or checking whether `.git` exists as a file or directory (`Path(".git").exists()`).
    * When starting a fresh cut from `sdd_status: DRAFT` (and NOT entering the `EVAL_PENDING` Resume / Promotion Fast-Path below), clear any stale `.test_lock.json` remaining in workspace root or subsystem directory from prior runs via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.
