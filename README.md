@@ -4,7 +4,7 @@
 
 **SDD-EGM (Elephant-Goldfish Memory Core / Spec-Driven Development)** is a multi-agent workflow engine and plugin for **Google Antigravity**. It transforms high-level product ideas into production-ready, test-verified software through a structured Spec-Driven Development (SDD) pipeline powered by **6 core lifecycle skills** (plus 2 ambient commands) and **35 background subagents**.
 
-By combining **Elephant Memory** (long-term structural coherence across design artifacts) with **Goldfish Subagents** (stateless, specialized micro-auditors with focused context windows), SDD-EGM eliminates prompt drift, enforces YAGNI and architectural invariants, and locks down code generation with cryptographic SHA-256 test immutability.
+By combining **Elephant Memory** (long-term structural coherence across design artifacts) with **Goldfish Subagents** (stateless, specialized micro-auditors with focused context windows), SDD-EGM eliminates prompt drift, enforces YAGNI and architectural invariants, and guards code generation with a SHA-256 test lock.
 
 ---
 
@@ -61,8 +61,8 @@ Step 6: /sdd-egm-spec-apply ─────────────► Verified 
 6. **`/sdd-egm-spec-apply <subsystem_id>`**
    Executes a 6-step Red-Green TDD implementation lifecycle:
    * **Red Phase**: Unlocks tests via `scripts/sdd_egm_test_lock.py`, compiles failing native unit tests via `sdd_egm_red_implementer`, and asserts a True Red failure state.
-   * **Gate 1 Test Audit Swarm & SHA-256 Test Lock**: Dispatches `sdd_egm_synthesizer_test_audit` and 3 test auditors to verify test provenance, test rigor, and eval rigor, then cryptographically locks test files via `scripts/sdd_egm_test_lock.py snapshot`.
-   * **Green Phase**: Writes production code via `sdd_egm_green_implementer` using stateful `send_message` worker reuse. Any unauthorized test modification is caught and reverted by `scripts/sdd_egm_test_lock.py verify`.
+   * **Gate 1 Test Audit Swarm & SHA-256 Test Lock**: Dispatches `sdd_egm_synthesizer_test_audit` and 3 test auditors to verify test provenance, test rigor, and eval rigor, then locks test files with SHA-256 hashes via `scripts/sdd_egm_test_lock.py snapshot`.
+   * **Green Phase**: Writes production code via `sdd_egm_green_implementer` using stateful `send_message` worker reuse. Any unauthorized test change is caught by `scripts/sdd_egm_test_lock.py verify`, which restores the locked files and keeps the tampered copies in `.test_lock_quarantine/`.
    * **Static Linter Gate & Gate 2 Code Critic Swarm**: Runs configured static linters and dispatches `sdd_egm_synthesizer_code_critic` across 5 specialized code critics (authenticity, contract readability, security, runtime resilience, and prompt governance) before finalizing `spec_apply_report.md`.
 
 7. **`/sdd-egm-audit [target_path] [--diff] [--scope {all,tests,code}]`**
@@ -76,7 +76,7 @@ Step 6: /sdd-egm-spec-apply ─────────────► Verified 
 ## 🔥 Key Architectural Innovations
 
 * **Elephant-Goldfish Partitioning**: Combines persistent long-term design specs (Elephant) with 26 zero-history, stateless Goldfish read-only micro-auditors (`10` brainstorm lenses + `8` review lenses + `8` code/test auditors) to keep context windows hyper-focused and objective.
-* **SHA-256 Test Immutability Lock**: Prevents AI code implementers from modifying test assertions or deleting failing unit tests to force a green build.
+* **SHA-256 Test Lock**: Detects when an AI implementer edits, deletes, or adds test files to force a green build, restores the locked versions, and keeps the tampered copies for review. The lock file lives in the workspace, so it detects changes rather than preventing them.
 * **Live Disk Merge Invariant**: Merges manual developer edits made in the IDE into working draft artifacts (`.design_draft.md`) before generating subsequent design stages.
 * **Two-Tier Model Attribution**: Attributes `model: inherit` to 15 reasoning-critical agents (4 wave synthesizers, 2 implementers, and 9 critical child critics) and `model: flash` (Flash 3.8 tier) to 20 high-throughput agents (17 focused Goldfish lenses, 1 spec critic, and 2 document remediators).
 * **Archetype-Governed Scope**: Tailors architecture rules by cut archetype (`in_memory_library`, `packaged_container`, `declarative_infra`) to eliminate operational bloat in pure algorithmic libraries.
@@ -175,7 +175,7 @@ sdd-egm/
 │   └── sdd_egm_remediator_design.md   # Technical Design Remediation Agent
 ├── scripts/                    # Deterministic runtime & verification CLI utilities
 │   ├── sdd_egm_concordance_lint.py    # Triage concordance, spec schema & status promotion verifier
-│   └── sdd_egm_test_lock.py           # Cryptographic SHA-256 test immutability lock (unlock/snapshot/verify)
+│   └── sdd_egm_test_lock.py           # SHA-256 test lock (unlock/snapshot/verify)
 ├── docs/                       # Package documentation
 │   ├── DEVELOPER_GUIDE.md          # Comprehensive developer guide & 6-step url_shortener walkthrough
 │   └── cheatsheet.md               # Fast 8-command copy-pasteable cheatsheet & 6-step ASCII map

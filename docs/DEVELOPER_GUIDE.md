@@ -146,7 +146,7 @@ Before committing engineering time to detailed subsystem designs, `/sdd-egm-conc
      | `RSK-004` | 🟢 Nit | Subsystem DAG | `database_infra` cut in Section 5 omits its `sdd_cut_archetype` tag. | Add `sdd_cut_archetype: declarative_infra` to `database_infra`. |
 
 3. **Chat-Native Executive Triage**:
-   The orchestrator presents the triage options in chat (`Fast Path`, `Focused Walkthrough`, or `Detailed Walkthrough`). As you accept or modify safeguards (e.g., `RSK-001`: enforcing `http`/`https` scheme validation to prevent open-redirect phishing), decisions are captured directly in the chat-native triage table.
+   The orchestrator presents the triage options in chat (`Upfront Batching`, `Focused Walkthrough`, or `Detailed Walkthrough`). As you accept or modify safeguards (e.g., `RSK-001`: enforcing `http`/`https` scheme validation to prevent open-redirect phishing), decisions are captured directly in the chat-native triage table.
 
 4. **Automated Concept Remediation & Concordance Linting**:
    * Dispatches `sdd_egm_remediator_concept` to apply your accepted safeguards across `docs/openspec/concepts_brief.md` and cascade any boundary updates across the cut DAG. Because `concepts_brief.md` must be read numerous times to locate and edit the exact target sections during remediation, isolating this work in a separate subagent session avoids polluting the main conversation's context window with repeated reads of essentially the same document.
@@ -214,7 +214,7 @@ Consolidates 1-question-at-a-time Socratic requirement discovery and 3-stage str
    `sdd_egm_synthesizer_review` dispatches all 8 review lenses in parallel and writes `docs/openspec/specs/url_encoder/goldfish_review_report.md`, structured into 4 tables per review iteration (`Table 1: Macro Architecture Findings`, `Table 2: Implementation Deferrals`, `Table 3: Relitigation Findings`, and `Table 4: Minor Formatting & Mechanical Quality`).
 
 3. **Chat-Native Triage & Automated Design Remediation**:
-   * You select your triage path (`Fast Path`, `Focused Walkthrough`, or `Detailed Walkthrough`) and resolve findings (e.g., `REV-001`: raising `InvalidCodeError` on empty or non-Base62 strings).
+   * You select your triage path (`Upfront Batching`, `Focused Walkthrough`, or `Detailed Walkthrough`) and resolve findings (e.g., `REV-001`: raising `InvalidCodeError` on empty or non-Base62 strings).
    * The orchestrator dispatches `sdd_egm_remediator_design` to apply accepted safeguards into `docs/openspec/specs/url_encoder/design.md` and runs `scripts/sdd_egm_concordance_lint.py` to verify all findings are reconciled.
 
 #### Output Deliverables Generated
@@ -255,7 +255,7 @@ Crucially, `/sdd-egm-spec` is the authoritative classifier for **SDD-EGM's 4-Tie
 ### Step 6: `/sdd-egm-spec-apply` — 6-Step Red-Green TDD Engine & Dual Critic Swarms
 
 #### What Problem It Solves
-Executes a **6-step hermetic Red-Green TDD lifecycle** that prevents AI implementers from tampering with tests via cryptographic SHA-256 locking (`scripts/sdd_egm_test_lock.py`), reuses implementer workers statefully via `send_message`, enforces deterministic static linting (`ruff`, `mypy`, `eslint`, `cargo clippy`), and audits both test rigor (Gate 1) and production code quality (Gate 2).
+Executes a **6-step hermetic Red-Green TDD lifecycle** that detects and reverses test tampering by AI implementers with a SHA-256 test lock (`scripts/sdd_egm_test_lock.py`), reuses implementer workers statefully via `send_message`, enforces deterministic static linting (`ruff`, `mypy`, `eslint`, `cargo clippy`), and audits both test rigor (Gate 1) and production code quality (Gate 2).
 
 #### What Happens On Your Screen
 
@@ -267,16 +267,16 @@ Executes a **6-step hermetic Red-Green TDD lifecycle** that prevents AI implemen
 2. **6-Step Red-Green TDD Execution**:
    * **Step 1 (Pre-Flight & Test Unlock)**: Validates `spec.md` and runs `python3 scripts/sdd_egm_test_lock.py unlock` to open the test tree for Red-phase test authoring.
    * **Step 2 (Red Phase — Failing Test Compilation)**: Spawns `sdd_egm_red_implementer` to author unit tests (`tests/test_encoder.py`) from the Gherkin scenarios in `spec.md` and verifies a True Red failure state via the project test runner (`pytest`).
-   * **Step 3 (Gate 1 Test Audit Swarm & Cryptographic SHA-256 Lock)**:
+   * **Step 3 (Gate 1 Test Audit Swarm & SHA-256 Test Lock)**:
      * Dispatches `sdd_egm_synthesizer_test_audit`, which orchestrates the 3 Gate 1 test auditors in parallel to verify that compiled tests match their declared `spec.md` test tiers and exercise real production code:
        * `sdd_egm_code_auditor_test_provenance` (`model: inherit`) — enforces **4-Tier Perimeter Separation** and **SUT Call-Graph Grounding**, verifying that `tests/` directly calls `TargetProductionFiles` (banning sibling-test imports and prompt-scraping theater) and flagging any disposable `probe` or probabilistic LLM `eval` misrouted into `tests/`.
        * `sdd_egm_code_auditor_test_rigor` (`model: inherit`) — conducts sabotage/mutation analysis to catch vacuous assertions, circular mocks, missing negative fault checks (`pytest.raises`), and raw text-scraping of declarative configs that belong in the `linter` tier.
        * `sdd_egm_code_auditor_eval_rigor` (`model: flash`) — audits `eval`-tier suites in `tests/eval/` against their declared `* **Eval Harness:**` and `* **Grading Method:**` (tool-call trajectory checks and/or LLM judge rubrics) (fast-passing when no `tests/eval/` files are touched).
      * If Gate 1 identifies test defects, the orchestrator resumes the existing `sdd_egm_red_implementer` statefully via `send_message` to repair the tests.
-     * Once Gate 1 passes, executes `python3 scripts/sdd_egm_test_lock.py snapshot` to record cryptographic SHA-256 hashes of all test files in `.test_lock.json`.
+     * Once Gate 1 passes, executes `python3 scripts/sdd_egm_test_lock.py snapshot` to record SHA-256 hashes of all test files and the locked commit in `.test_lock.json`.
    * **Step 4 (Green Phase — Production Implementation, Static Linter Gate & Lock Verification)**:
      * Spawns `sdd_egm_green_implementer` to author production code (`src/encoder.py`) until the unit test suite and configured static linters pass 100% green.
-     * Runs `python3 scripts/sdd_egm_test_lock.py verify` after every Green turn—any unauthorized mutation to `tests/` is immediately detected and reverted.
+     * Runs `python3 scripts/sdd_egm_test_lock.py verify` after every Green turn—any unauthorized change to `tests/` is detected, the locked files are restored from the locked commit, and the tampered copies are kept in `.test_lock_quarantine/`.
    * **Step 5 (Gate 2 Code Critic Swarm)**:
      * Dispatches `sdd_egm_synthesizer_code_critic`, which orchestrates the 5 Gate 2 code critics in parallel:
        * `sdd_egm_code_auditor_authenticity` (`model: inherit`) — detects hardcoded stubs, fake returns, and mock traps

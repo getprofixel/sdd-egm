@@ -13,10 +13,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Canonical standalone CLI and library for SDD-EGM cryptographic test locking.
+"""Standalone CLI and library for the SDD-EGM test lock.
 
-Enforces test suite immutability via SHA-256 snapshotting, verification with
-automated git rollback upon detected tampering, and idempotent unlocking.
+Records SHA-256 digests of test files together with the commit they were locked
+against, verifies them, and on a mismatch restores the locked files from that
+commit while saving the tampered and added files to a quarantine folder instead
+of deleting them. The lock file lives in the workspace, so it detects edits
+rather than preventing them; callers compare the printed LOCK_DIGEST to notice a
+lock that was edited or re-sealed.
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from typing import Dict, List, Optional, Union
@@ -47,7 +52,13 @@ MATCH_SUFFIXES = (
     ".sql",
 )
 
-IGNORED_DIRS = ("__pycache__", ".pytest_cache", ".git")
+QUARANTINE_DIR_NAME = ".test_lock_quarantine"
+
+IGNORED_DIRS = ("__pycache__", ".pytest_cache", ".git", QUARANTINE_DIR_NAME)
+
+SUPPORTED_SCHEMA_VERSIONS = ("1.0.0", "1.1.0")
+
+GIT_COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}([0-9a-f]{24})?$")
 
 
 def _find_repo_root(
@@ -260,6 +271,213 @@ def _validate_test_dir_boundary(test_dir: Path, effective_root: Path) -> bool:
   return True
 
 
+def _lock_digest(lock_file: Path) -> str:
+  """Returns the SHA-256 hex digest of the lock file's bytes.
+
+  Args:
+    lock_file: Path to the JSON lock manifest.
+
+  Returns:
+    Lowercase hex SHA-256 digest of the file contents.
+
+  Preconditions:
+    lock_file exists and is readable.
+
+  Side Effects:
+    Reads lock_file.
+
+  Thread-Safety Invariant:
+    Read-only; thread-safe.
+  """
+  return hashlib.sha256(Path(lock_file).read_bytes()).hexdigest()
+
+
+def _git_head_commit(effective_root: Path) -> Optional[str]:
+  """Returns the full commit SHA of HEAD, or None when it cannot be resolved.
+
+  Args:
+    effective_root: Repository root used as the git working directory.
+
+  Returns:
+    The HEAD commit SHA, or None if git fails, times out, or HEAD is unborn.
+
+  Preconditions:
+    effective_root is inside a git working tree.
+
+  Side Effects:
+    Runs `git rev-parse HEAD` with a 30s timeout.
+
+  Thread-Safety Invariant:
+    Read-only git query; thread-safe.
+  """
+  try:
+    proc = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=effective_root,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+  except (subprocess.TimeoutExpired, OSError, subprocess.SubprocessError):
+    return None
+  commit = proc.stdout.strip()
+  if proc.returncode != 0 or not GIT_COMMIT_PATTERN.match(commit):
+    return None
+  return commit
+
+
+def _is_within(path: Path, directory: Path) -> bool:
+  """Returns True if path resolves to directory itself or a location inside it.
+
+  Args:
+    path: Candidate path, which may not exist yet.
+    directory: Directory that must contain the resolved path.
+
+  Returns:
+    True when the resolved path is inside directory; False otherwise.
+
+  Preconditions:
+    None.
+
+  Side Effects:
+    Resolves symlinks on the filesystem.
+
+  Thread-Safety Invariant:
+    Read-only; thread-safe.
+  """
+  try:
+    return path.resolve().is_relative_to(directory.resolve())
+  except OSError:
+    return False
+
+
+def _restore_from_lock(
+    expected_files: Dict[str, str],
+    modified: List[str],
+    deleted: List[str],
+    added: List[str],
+    test_dir: Path,
+    effective_root: Path,
+    lock_file: Path,
+    restore_commit: str,
+) -> bool:
+  """Restores locked test files from git and quarantines the tampered copies.
+
+  Nothing is deleted before a copy of it has been saved.
+
+  Args:
+    expected_files: Locked mapping of repo-relative POSIX path -> SHA-256.
+    modified: Locked paths whose current contents differ from the lock.
+    deleted: Locked paths that no longer exist.
+    added: Paths present now that were not locked.
+    test_dir: Locked test directory; every write stays inside it.
+    effective_root: Repository root used for git commands and relative paths.
+    lock_file: Lock manifest path, excluded from the post-restore scan.
+    restore_commit: Commit to restore from (HEAD for 1.0.0 manifests).
+
+  Returns:
+    True when the post-restore scan matches the lock exactly; False otherwise.
+
+  Preconditions:
+    test_dir has passed _validate_test_dir_boundary.
+
+  Side Effects:
+    Copies modified and added files to
+    <effective_root>/.test_lock_quarantine/<UTC timestamp>/, overwrites
+    modified and deleted files with their contents at restore_commit (read via
+    `git show`, which leaves the index untouched), removes the added files and
+    any directories they leave empty, and prints diagnostics to stdout.
+
+  Thread-Safety Invariant:
+    Not safe for concurrent invocation on the same working tree.
+  """
+  test_root = test_dir if test_dir.is_absolute() else effective_root / test_dir
+  timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+  quarantine_dir = effective_root / QUARANTINE_DIR_NAME / timestamp
+  unrestored: List[str] = []
+
+  for rel_path in sorted(set(modified) | set(added)):
+    source = effective_root / rel_path
+    if not _is_within(source, test_root):
+      unrestored.append(rel_path)
+      continue
+    try:
+      target = quarantine_dir / rel_path
+      target.parent.mkdir(parents=True, exist_ok=True)
+      shutil.copy2(source, target)
+    except OSError as exc:
+      print(f"QUARANTINE_FAILED: {rel_path} ({exc})")
+      unrestored.append(rel_path)
+
+  for rel_path in sorted(set(modified) | set(deleted)):
+    if rel_path in unrestored:
+      continue
+    destination = effective_root / rel_path
+    if not _is_within(destination, test_root):
+      unrestored.append(rel_path)
+      continue
+    try:
+      proc = subprocess.run(
+          ["git", "show", f"{restore_commit}:{rel_path}"],
+          cwd=effective_root,
+          capture_output=True,
+          timeout=30,
+      )
+    except (subprocess.TimeoutExpired, OSError, subprocess.SubprocessError):
+      unrestored.append(rel_path)
+      continue
+    if (
+        proc.returncode != 0
+        or hashlib.sha256(proc.stdout).hexdigest() != expected_files[rel_path]
+    ):
+      unrestored.append(rel_path)
+      continue
+    try:
+      destination.parent.mkdir(parents=True, exist_ok=True)
+      destination.write_bytes(proc.stdout)
+    except OSError:
+      unrestored.append(rel_path)
+
+  resolved_test_root = test_root.resolve()
+  for rel_path in sorted(added):
+    if rel_path in unrestored:
+      continue
+    added_file = effective_root / rel_path
+    try:
+      added_file.unlink()
+    except OSError:
+      unrestored.append(rel_path)
+      continue
+    parent = added_file.parent.resolve()
+    while parent != resolved_test_root and parent.is_relative_to(
+        resolved_test_root
+    ):
+      try:
+        parent.rmdir()
+      except OSError:
+        break
+      parent = parent.parent
+
+  saved_note = (
+      f"; tampered copies saved to {quarantine_dir}"
+      if quarantine_dir.exists()
+      else ""
+  )
+  current_files = _scan_and_hash_files(test_dir, effective_root, lock_file)
+  if current_files == expected_files and not unrestored:
+    print(
+        f"TEST_LOCK_RESTORED: {len(set(modified) | set(deleted))} restored and"
+        f" {len(added)} removed using {restore_commit[:12]}{saved_note}"
+    )
+    return True
+
+  print(
+      f"RESTORE_INCOMPLETE: {sorted(set(unrestored))}; compare {test_dir} with"
+      f" {restore_commit[:12]} manually{saved_note}"
+  )
+  return False
+
+
 def snapshot(
     test_dir: Path,
     lock_file: Path,
@@ -270,7 +488,7 @@ def snapshot(
 
   Args:
     test_dir: Target test directory to snapshot (must reside within repo tests/).
-    lock_file: Destination path for the JSON cryptographic lock manifest.
+    lock_file: Destination path for the JSON lock manifest.
     repo_root: Optional explicit workspace root path override.
     allow_empty: Preserved compatibility flag; unused.
 
@@ -282,8 +500,9 @@ def snapshot(
     git working tree status.
 
   Side Effects:
-    Invokes `git status --porcelain` with a 30s timeout, writes JSON manifest to
-    lock_file, and prints status diagnostics to stdout.
+    Invokes `git status --porcelain` and `git rev-parse HEAD` with 30s
+    timeouts, writes the JSON manifest (including the locked commit) to
+    lock_file, and prints status diagnostics plus a LOCK_DIGEST line to stdout.
 
   Thread-Safety Invariant:
     Not safe for concurrent writes to the same lock_file path.
@@ -322,6 +541,11 @@ def snapshot(
     )
     return 1
 
+  locked_commit = _git_head_commit(effective_root)
+  if locked_commit is None:
+    print("GIT_HEAD_UNAVAILABLE: commit the test baseline before snapshotting")
+    return 1
+
   files_map = _scan_and_hash_files(test_dir, effective_root, lock_file)
 
   try:
@@ -335,8 +559,9 @@ def snapshot(
       rel_test_dir = str(test_dir)
 
   manifest = {
-      "schema_version": "1.0.0",
+      "schema_version": "1.1.0",
       "created_at": datetime.now(timezone.utc).isoformat(),
+      "locked_commit": locked_commit,
       "test_directory": rel_test_dir,
       "file_count": len(files_map),
       "files": files_map,
@@ -353,6 +578,7 @@ def snapshot(
       f"TEST_LOCK_SNAPSHOT_CREATED: {len(files_map)} files locked into"
       f" {lock_file}"
   )
+  print(f"LOCK_DIGEST: {_lock_digest(lock_file)} (commit {locked_commit})")
   return 0
 
 
@@ -361,29 +587,31 @@ def verify(
     lock_file: Path,
     repo_root: Optional[Path] = None,
 ) -> int:
-  """Verifies test files against the SHA-256 lock manifest and rolls back on tampering.
+  """Verifies test files against the SHA-256 lock manifest and restores on tampering.
 
   Args:
     test_dir: Target test directory to verify against the lock manifest.
-    lock_file: Path to the existing JSON cryptographic lock manifest.
+    lock_file: Path to the existing JSON lock manifest.
     repo_root: Optional explicit workspace root path override.
 
   Returns:
     0 if all test files match the recorded SHA-256 digests; 1 on boundary,
-    schema, missing/corrupted manifest, tampering, or rollback failure.
+    schema, or missing/corrupted manifest errors, and on any tampering
+    (whether or not the restore succeeds).
 
   Preconditions:
     test_dir must reside within <effective_root>/tests and lock_file must exist
-    with schema_version '1.0.0'.
+    with schema_version '1.0.0' or '1.1.0'.
 
   Side Effects:
-    Reads lock_file and test files; on tampering detection, executes bounded
-    `git checkout HEAD -- <test_dir>` and `git clean -fd <test_dir>` subprocesses
-    to restore the baseline and prints diagnostics to stdout.
+    Reads lock_file and test files and prints a LOCK_DIGEST line. On tampering,
+    restores locked files from the locked commit (HEAD for 1.0.0 manifests),
+    saves the tampered and added files under .test_lock_quarantine/ before
+    overwriting or removing them, and prints diagnostics to stdout.
 
   Thread-Safety Invariant:
-    Not safe for concurrent invocation on the same working tree due to git
-    rollback side effects.
+    Not safe for concurrent invocation on the same working tree due to restore
+    side effects.
   """
   test_dir = Path(test_dir)
   lock_file = Path(lock_file)
@@ -401,6 +629,8 @@ def verify(
   except Exception as error:
     print(f"LOCK_FILE_CORRUPTED: {lock_file} ({error})")
     return 1
+
+  print(f"LOCK_DIGEST: {_lock_digest(lock_file)}")
 
   if not isinstance(manifest, dict):
     print(
@@ -421,12 +651,26 @@ def verify(
       print(f"LOCK_FILE_SCHEMA_ERROR: Missing required top-level key '{key}'")
       return 1
 
-  if manifest["schema_version"] != "1.0.0":
+  if manifest["schema_version"] not in SUPPORTED_SCHEMA_VERSIONS:
     print(
         "LOCK_FILE_SCHEMA_ERROR: Unsupported schema_version"
-        f" '{manifest['schema_version']}', expected '1.0.0'"
+        f" '{manifest['schema_version']}', expected one of"
+        f" {list(SUPPORTED_SCHEMA_VERSIONS)}"
     )
     return 1
+
+  restore_commit = "HEAD"
+  if manifest["schema_version"] != "1.0.0":
+    locked_commit = manifest.get("locked_commit")
+    if not isinstance(locked_commit, str) or not GIT_COMMIT_PATTERN.match(
+        locked_commit
+    ):
+      print(
+          "LOCK_FILE_SCHEMA_ERROR: 'locked_commit' must be a full git commit"
+          " SHA"
+      )
+      return 1
+    restore_commit = locked_commit
 
   if not isinstance(manifest["created_at"], str):
     print("LOCK_FILE_SCHEMA_ERROR: 'created_at' must be a string")
@@ -485,25 +729,16 @@ def verify(
       f" deleted={sorted(deleted)}, added={sorted(added)}"
   )
 
-  try:
-    subprocess.run(
-        ["git", "checkout", "HEAD", "--", str(test_dir)],
-        cwd=effective_root,
-        timeout=30,
-    )
-    subprocess.run(
-        ["git", "clean", "-fd", str(test_dir)],
-        cwd=effective_root,
-        timeout=30,
-    )
-  except (
-      subprocess.TimeoutExpired,
-      OSError,
-      subprocess.SubprocessError,
-  ) as exc:
-    print(f"GIT_ROLLBACK_FAILED: {exc}")
-    return 1
-
+  _restore_from_lock(
+      expected_files,
+      modified,
+      deleted,
+      added,
+      test_dir,
+      effective_root,
+      lock_file,
+      restore_commit,
+  )
   return 1
 
 
@@ -511,7 +746,7 @@ def unlock(lock_file: Path, repo_root: Optional[Path] = None) -> int:
   """Idempotently removes the test lock manifest file.
 
   Args:
-    lock_file: Path to the JSON cryptographic lock manifest to remove.
+    lock_file: Path to the JSON lock manifest to remove.
     repo_root: Optional workspace root path override (accepted for CLI parity).
 
   Returns:

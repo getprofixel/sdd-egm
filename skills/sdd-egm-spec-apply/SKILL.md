@@ -21,10 +21,11 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 
 ## Execution Constraints & Architectural Invariants
 
-1. **Pure SHA-256 Test Immutability Lock (`scripts/sdd_egm_test_lock.py`)**:
-   * Strictly AFTER Confirmation Gate 1 approval, cryptographic SHA-256 hashes of all test files and static fixtures under the repository's `tests/` directory (`*.py`, `*_test.go`, `*.test.ts`, `*.rs`, `.json`, `.yaml`, `.yml`, `.csv`, `.sql`) are recorded in `.test_lock.json` via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" snapshot --test-dir tests --lock-file .test_lock.json`. Test files outside `tests/` (for example Go `*_test.go` or `*.test.ts` files kept beside the source) are not hashed and not protected by the lock; say so at Gate 1 when any target test file is outside `tests/`.
+1. **SHA-256 Test Lock (`scripts/sdd_egm_test_lock.py`)**:
+   * Strictly AFTER Confirmation Gate 1 approval, SHA-256 hashes of all test files and static fixtures under the repository's `tests/` directory (`*.py`, `*_test.go`, `*.test.ts`, `*.rs`, `.json`, `.yaml`, `.yml`, `.csv`, `.sql`) and the locked commit are recorded in `.test_lock.json` via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" snapshot --test-dir tests --lock-file .test_lock.json`. Test files outside `tests/` (for example Go `*_test.go` or `*.test.ts` files kept beside the source) are not hashed and not protected by the lock; say so at Gate 1 when any target test file is outside `tests/`.
    * `sdd_egm_green_implementer` is strictly write-locked from modifying, editing, deleting, or creating test files under `tests/`.
-   * Any hash mismatch, test modification, or unauthorized test creation during Green phase detected by `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" verify --test-dir tests --lock-file .test_lock.json` triggers immediate rollback (`git checkout HEAD -- <test_dir>` and `git clean -fd <test_dir>`) with exit code 1 (`TAMPERING_DETECTED: modified=[...], deleted=[...], added=[...]`) and terminates the Green phase on Iteration 1 with status `BLOCKED`.
+   * Any hash mismatch, test modification, or unauthorized test creation during Green phase detected by `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" verify --test-dir tests --lock-file .test_lock.json` exits 1 (`TAMPERING_DETECTED: modified=[...], deleted=[...], added=[...]`) after restoring the locked files from the locked commit and saving the tampered and added files under `.test_lock_quarantine/` (nothing is deleted unsaved); the orchestrator then terminates the Green phase on Iteration 1 with status `BLOCKED`.
+   * The lock file lives in the workspace, so it detects edits rather than preventing them. Record the `LOCK_DIGEST` line printed by every snapshot you run; a verify that prints a different digest means the lock was edited or re-sealed: treat it as tampering.
 2. **Strict Fix Delegation Invariant**:
    * The root orchestrator MUST NOT directly edit production or test files during triage remediation.
    * The orchestrator MUST strictly delegate test fixes to `sdd_egm_red_implementer` (followed by Gate 1 re-audit, path-scoped commit amendment, and baseline hash update) and production code fixes to `sdd_egm_green_implementer` (followed by test immutability check and native test run).
@@ -82,7 +83,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 3. **Eval Execution Mode Selection & `EVAL_PENDING` Resume / Promotion Fast-Path**:
    * **Engineer Eval Mode Choice**: When `spec.md` declares one or more `Test Tier: eval` requirements, Step 1 captures the engineer's choice to either **Run Live LLM Evaluations** (default when credentials are available) or **Skip Live LLM Evaluations (`EVAL_PENDING`)**. Initial cuts (`sdd_status: DRAFT`) still run Steps 2–5 (`INV-6`).
    * **Step 1 `EVAL_PENDING` Resume / Promotion Fast-Path**: When `/sdd-egm-spec-apply <subsystem_id>` is re-invoked on a cut at `sdd_status: EVAL_PENDING` with live evaluations enabled:
-     1. **Bypass Stale Lock Cleanup & Verify Test Lock Integrity**: Step 1 MUST bypass pre-flight stale lock cleanup (`sdd_egm_test_lock.py unlock`). Verify `.test_lock.json` via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" verify --test-dir tests --lock-file .test_lock.json` (`VERIFIED_MATCH`), or snapshot a fresh `.test_lock.json` if superseded by an intervening cut when `git status --porcelain tests/` is empty (requiring Gate 1 re-audit only if `tests/` has uncommitted modifications).
+     1. **Bypass Stale Lock Cleanup & Verify Test Lock Integrity**: Step 1 MUST bypass pre-flight stale lock cleanup (`sdd_egm_test_lock.py unlock`). Verify `.test_lock.json` via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" verify --test-dir tests --lock-file .test_lock.json` (`TEST_LOCK_VERIFIED`; record its `LOCK_DIGEST`), or snapshot a fresh `.test_lock.json` if superseded by an intervening cut when `git status --porcelain tests/` is empty (requiring Gate 1 re-audit only if `tests/` has uncommitted modifications).
      2. **Offline Sanity Check (`Step 4a`)**: Execute `Step 4a` offline unit tests + static linters asserting `100%` pass.
      3. **Bypass Step 2 True Red Enforcement & Transition to `Step 4b`**: Bypass Step 2 True Red failure enforcement (preventing `False Positive Red State` deadlocks against already-implemented production code) and transition directly to `Step 4b` live evaluation verification (and Step 5 Gate 2 if any repair occurs) before Step 6 promotion to `sdd_status: VERIFIED` (`eval_status: LIVE_VERIFIED`).
 
@@ -111,7 +112,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 3. **Test Immutability Snapshot**:
    * Strictly AFTER Confirmation Gate 1 approval, run `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" snapshot --test-dir tests --lock-file .test_lock.json`.
    * Verifies git working tree cleanliness (`git status --porcelain tests`); aborts with exit code 1 (`GIT_BASELINE_UNCOMMITTED`) if uncommitted changes exist.
-   * Records `.test_lock.json` manifest with SHA-256 digests.
+   * Records `.test_lock.json` (SHA-256 digests plus the locked commit) and prints `LOCK_DIGEST`; record it (Invariant 1).
 
 #### Track B: Declarative Track (`declarative_infra`)
 * Gate 1, Confirmation Gate 1, and test locking are bypassed.
@@ -127,8 +128,8 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
    * If `IMPASSE_BROKEN_TEST` is received (whether from a unit test or an evaluation harness bug):
      - When a genuine test or eval harness bug is confirmed during Step 4.5 remediation, unlock `.test_lock.json` (`python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`), reuse `sdd_egm_red_implementer` via `send_message(Recipient=red_worker_id, Message=...)` to fix the test or `tests/eval/` harness, re-run Gate 1 audit, stage and amend only test files via `git add tests/ && git commit --amend --no-edit --no-verify --only -- tests/` so dirty production files are never swept into the Red test commit, and re-seal `.test_lock.json` via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" snapshot --test-dir tests --lock-file .test_lock.json`.
      - If the impasse cannot be resolved or represents a terminal test failure, immediately terminate the Green phase repair loop on the current iteration without retrying, print diagnostic in chat, and halt with status `BLOCKED`.
-   * Run `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" verify --test-dir tests --lock-file .test_lock.json`.
-   * If tampering detected (exit code 1): the script has already restored `tests/` (`git checkout HEAD` + `git clean`), so run no manual rollback commands; if it reports `GIT_ROLLBACK_FAILED`, list the affected test files for the engineer to restore. The orchestrator terminates Green phase on Iteration 1 with terminal status `BLOCKED`.
+   * Run `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" verify --test-dir tests --lock-file .test_lock.json` and compare its `LOCK_DIGEST` with the recorded one.
+   * If tampering is detected (exit code 1): the script has already restored `tests/` from the locked commit (`TEST_LOCK_RESTORED`) and saved the tampered copies under `.test_lock_quarantine/`, so run no manual rollback commands; if it reports `RESTORE_INCOMPLETE`, list the affected test files for the engineer to restore. If the digest differs, the lock itself was changed: show `git diff --stat <recorded commit> -- tests`. In both cases the orchestrator terminates Green phase on Iteration 1 with terminal status `BLOCKED`.
 3. **Confirmation Gate 2 & STOP**:
    * Present interactive options in chat:
      - `1. Proceed to Code Critic Swarm (Recommended)`
@@ -146,10 +147,12 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 1. **Critic Swarm & Track Hygiene**:
    * Look up and execute §Step 5 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"` (or `packaged-service.md`; read via `view_file` if not already loaded in Step 1.2) to dispatch `sdd_egm_synthesizer_code_critic` (with asymmetric repair scoping on Iteration >= 2, plus Mock Trap exemption and 4-point container recipe hygiene audit on `packaged_service`).
 2. **Executive Triage Menu**:
-   * Present 3-option triage menu:
-     - `Option 1: Fast Path`
-     - `Option 2: Focused Walkthrough (Recommended)`
-     - `Option 3: Detailed Walkthrough`
+   * If the report has zero findings, skip to Confirmation Gate 3. Otherwise present 3 options:
+     - `Option 1: Fast Path`: one table of all findings with a recommended disposition for each. 🔴 Blockers need an explicit decision; the engineer confirms or edits the rest in one reply.
+     - `Option 2: Focused Walkthrough (Recommended)`: one turn per 🔴 Blocker and 🟡 Major, then one confirmation table for the 🟢 Nits.
+     - `Option 3: Detailed Walkthrough`: one turn per finding, Nits included.
+   * In every option, show each finding as reported (ID, severity, lens, symbol, safeguard) next to the orchestrator's recommendation and rationale. Dispositions: `ACCEPTED`, `ACCEPTED (MODIFIED)`, `REJECTED` (with rationale), or `DEFERRED` (recorded, not fixed in this cut).
+   * After the last decision, print the disposition table in chat and send all accepted fixes through one Strict Fix Delegation pass (item 3).
 3. **Strict Fix Delegation Invariant (Single-Spawn Reuse & Regression Guard)**:
    * Test fixes: run the Step 4.5 test-amendment sequence (unlock `.test_lock.json` -> reuse `sdd_egm_red_implementer` -> Gate 1 re-audit -> path-scoped amend -> snapshot `.test_lock.json`) -> delegate production alignment to `sdd_egm_green_implementer` via `send_message(Recipient=green_worker_id, Message=...)`.
    * Production fixes (`INV-5`): reuse `sdd_egm_green_implementer` via `send_message(Recipient=green_worker_id, Message=...)`, then run the Step 4b regression-guarded verification (verify `.test_lock.json` -> `Step 4a` `100%` pass -> `Step 4b` when live evaluations are enabled).
@@ -170,7 +173,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 2. Retain `{openspec_root}/specs/<subsystem_id>/code_critic_report.md` on disk as an immutable milestone artifact (do NOT delete).
 3. **Conditional `.test_lock.json` Retention & Unlock**:
    * When `eval_pending_requirements == 0`: unlock and remove `.test_lock.json` via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json` (on Procedural tracks).
-   * When `eval_pending_requirements > 0` (`sdd_status: EVAL_PENDING`): retain `.test_lock.json` on disk without unlocking or removing it so the Step 1 `EVAL_PENDING` Resume / Promotion Fast-Path can verify `VERIFIED_MATCH`.
+   * When `eval_pending_requirements > 0` (`sdd_status: EVAL_PENDING`): retain `.test_lock.json` on disk without unlocking or removing it so the Step 1 `EVAL_PENDING` Resume / Promotion Fast-Path can verify `TEST_LOCK_VERIFIED`.
 4. Unlink and delete all Tier 1 Disposable Implementation Probes (`scratch/` or `.tmp_probes/`) and any remaining Tier 2 Transient Structural Scaffolding.
 
 #### Track A: Pure Procedural (`in_memory_library`)
