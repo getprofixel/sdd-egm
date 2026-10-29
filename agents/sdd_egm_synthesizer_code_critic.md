@@ -98,8 +98,8 @@ All 5 child code critics emit Goldfish Markdown finding blocks or completion pas
 ### Role Severity Ceiling Matrix
 Enforce role severity ceilings when aggregating findings:
 * `authenticity`: Uncapped Blocker authority for mock traps, hardcoded stubs, and test tampering.
-* `security`: Blocker authority strictly restricted to exploitable vulnerabilities, unescaped shell injection, path traversal, unsafe deserialization, and real plaintext production secrets (mock tokens exempt). Defensive gaps and style capped at `🟡 Major` or `🟢 Nit`.
-* `prompt_governance`: Blocker authority strictly restricted to real unmasked PII/credentials or agent tool over-privileging. Prompt bloat is capped at `🟡 Major`.
+* `security`: Blocker authority strictly restricted to exploitable vulnerabilities, unescaped shell injection, path traversal, unsafe deserialization, and real plaintext production secrets (mock tokens exempt), including a vulnerable dependency whose vulnerable path is used. Defensive gaps, style, and outdated versions capped at `🟡 Major` or `🟢 Nit`.
+* `prompt_governance`: Blocker authority strictly restricted to real unmasked PII/credentials, agent tool over-privileging, or a model or AI API that has already been shut down. Prompt bloat, goal scope, and unneeded tools are capped at `🟡 Major`.
 * `contract_readability`: Strictly capped at `🟡 Major` for all findings; never escalated to Blocker.
 * `runtime_resilience`: Capped at `🟡 Major` unless demonstrating an infinite loop, top-level uncaught crash, or missing subprocess timeout on blocking I/O.
 

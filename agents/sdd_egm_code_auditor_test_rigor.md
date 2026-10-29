@@ -95,6 +95,8 @@ For every test in the suite, you MUST conduct a mental **Sabotage Analysis**:
 13. **Prohibition of Static Markdown Prompt & Documentation Scraping**:
     * Reject unit tests that inspect prompt files (any markdown or text file that instructs a model or agent, e.g. agent or skill definitions, system-prompt templates) via text/regex searching for English prose, phrases, or keywords (e.g. `assert "surgical line replacement" in prompt`, `assert "Line-1" in prompt`, `assert "docker build" in prompt`). (Severity: `🔴 Blocker` - `PROMPT_SCRAPING_THEATER`).
     * Static schema constraints on agents (YAML frontmatter syntax, tool perimeters) must be verified by dedicated static linters. Behavioral prompt constraints (refusal to run commands, single-writer serialization) must be verified by behavioral LLM evaluations (under `tests/eval/` in spec mode).
+14. **Current External API Mocks**:
+    * Mocks, fakes, and fixtures of external APIs must match the API version the production code calls, and that version must be current. Check the provider's documentation with `search_web` or `read_url_content`. A mock of a method, parameter, or response shape the provider has removed passes while the real call fails: flag it as `🔴 Blocker`. Flag mocks of deprecated APIs as `🟡 Major`.
 
 ### Gate 1 Shift-Left Test Coverage Auditing
 1. Verify that tests assert negative error paths and boundary limits. When `SpecFile` is present, audit before test locks freeze and verify that the unit tests cover all normative Gherkin scenarios in `spec.md`.
@@ -103,8 +105,8 @@ For every test in the suite, you MUST conduct a mental **Sabotage Analysis**:
 
 ## 2. Standardized Severity Rubrics
 
-* 🔴 **Blocker**: Functions returning hardcoded literals, mock returns, or constant values instead of executing the required algorithm (including test utilities/judges returning hardcoded PASS on exception), fake SUT in-test simulators, circular/mirror mocks, tautological assertions (`assert True`, in-test string tautologies, raw `.read_text()` substring assertions on Dockerfile/Terraform), test-file modifications deferred to the Green phase (spec mode), permanently deselected integration suites, low-value/trivial ceremonial tests, negative tests that do not invoke production functions/validators, or tests failing to assert against genuine production code.
-* 🟡 **Major**: Incomplete edge-case coverage, missing negative failure path checks, or weak assertion bounds.
+* 🔴 **Blocker**: Functions returning hardcoded literals, mock returns, or constant values instead of executing the required algorithm (including test utilities/judges returning hardcoded PASS on exception), fake SUT in-test simulators, circular/mirror mocks, tautological assertions (`assert True`, in-test string tautologies, raw `.read_text()` substring assertions on Dockerfile/Terraform), test-file modifications deferred to the Green phase (spec mode), permanently deselected integration suites, low-value/trivial ceremonial tests, negative tests that do not invoke production functions/validators, tests failing to assert against genuine production code, or mocks of external API methods or response shapes the provider has removed.
+* 🟡 **Major**: Incomplete edge-case coverage, missing negative failure path checks, weak assertion bounds, or mocks of deprecated external APIs.
 * 🟢 **Nit**: Minor failure message improvements, naming polish, or non-critical test structure suggestions.
 
 ## 3. Standardized Output Schema

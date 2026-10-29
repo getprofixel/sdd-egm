@@ -86,6 +86,11 @@ Conduct focused, 1-by-1 single-question Socratic interviews to align requirement
 2. **Zero-Eval Fast-Path**:
    * For purely deterministic code, CLI scripts, or `declarative_infra` cuts with zero runtime LLM/agent behavior (or when the engineer explicitly opts out of LLM evaluations for the cut), skip evaluation questioning and record `Eval Scope: None (Purely Deterministic Cut — Verified 100% via Hermetic Unit Tests and Static Linters)` in Section 4.
 
+### 1.4 External Platform Currency & Superseding Features
+1. **Current Versions**: Whenever the cut calls external APIs, SDKs, or models, search the provider's official documentation, changelog, and deprecation pages before asking the engineer to confirm the current stable versions to use (model IDs, SDK packages and versions, API versions).
+2. **Superseding Features**: In the same search, look for recently released platform features (e.g. built-in tools, managed services, new API capabilities) that already do part of what the cut plans to build, or would make it simpler.
+3. **Recording**: Raise the findings as one Socratic question with a lead recommendation. Record the agreed versions, each with its source URL, in the External Versions table in Section 2. Record an adopted feature in Section 2 and a rejected one, with its rationale, in the Section 3 Deferred Options table.
+
 ---
 
 ## Phase 2: Staged Technical Drafting & Human Gating
@@ -103,7 +108,7 @@ Drafting proceeds strictly sequentially across 3 stages within `{openspec_root}/
 
 ### Stage 2: Architecture, Interface Schemas & Scope Boundaries
 * **Content**:
-  * Section 2: High-Level Architecture, Interface Schemas, Data Models, Wire Protocols, and System Invariants.
+  * Section 2: High-Level Architecture, Interface Schemas, Data Models, Wire Protocols, System Invariants, and an External Versions table (model IDs, SDK packages, and API versions, each with its source URL).
   * Section 3: Scope Boundaries, Non-Goals, and Deferred Options table.
 * **Gate 2**: Present Stage 2 sections to the engineer in chat, request review via `ask_question(questions=[{"question": "Approve Stage 2 (Architecture, Interfaces & Scope Boundaries) and advance to Stage 3?", "options": ["Approve Stage 2: the architecture, interface schemas, system invariants, and scope boundaries shown above. Next, Stage 3 drafts the implementation plan and verification strategy.", "Request revisions to Stage 2: type what to change; the draft is updated and Stage 2 is shown again."], "is_multi_select": False}])` (or explicit chat confirmation), and await approval before proceeding.
 

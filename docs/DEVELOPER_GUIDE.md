@@ -193,7 +193,7 @@ Consolidates 1-question-at-a-time Socratic requirement discovery and 3-stage str
 `/sdd-egm-review` stress-tests `design.md` across an **8-Goldfish adversarial review swarm** before any specifications or code are compiled. It also supports **Arbitrary Plan Mode** (`/sdd-egm-review <path/to/plan.md>`), allowing you to run the 8-Goldfish review swarm and `sdd_egm_remediator_design` against any standalone markdown RFC or design document outside `docs/openspec/`.
 
 `sdd_egm_synthesizer_review` dispatches **8 specialized review lenses** in parallel:
-* **Macro Feasibility & Anti-Overengineering (`sdd_egm_gr_zoom_out`, `model: inherit`)**: Audits problem alignment, radical simplicity, and YAGNI.
+* **Macro Feasibility & Anti-Overengineering (`sdd_egm_gr_zoom_out`, `model: inherit`)**: Audits problem alignment, radical simplicity, YAGNI, current platform versions, and newer platform features that supersede or simplify the design.
 * **Naive Reader & Comprehension (`sdd_egm_gr_comprehension`, `model: flash`)**: Evaluates self-containment, API usability, and naming clarity.
 * **Subsystem Boundary, Encapsulation & Trust (`sdd_egm_gr_boundary`, `model: flash`)**: Enforces Single-SUT Purity and upstream alignment with `concepts_brief.md`, and checks every trust boundary for input validation, authorization, secret handling, and agent safety (tool scoping, loop limits, prompt injection, human approval gates).
 * **Adversarial Architecture Critic (`sdd_egm_gr_hostile_critic`, `model: inherit`)**: Stress-tests worst-case inputs, SPOFs, concurrency hazards, and unhandled edge cases.
@@ -270,8 +270,8 @@ Executes a **6-step hermetic Red-Green TDD lifecycle** that detects and reverses
    * **Step 3 (Gate 1 Test Audit Swarm & SHA-256 Test Lock)**:
      * Dispatches `sdd_egm_synthesizer_test_audit`, which orchestrates the 3 Gate 1 test auditors in parallel to verify that compiled tests match their declared `spec.md` test tiers and exercise real production code:
        * `sdd_egm_code_auditor_test_provenance` (`model: inherit`) — enforces **4-Tier Perimeter Separation** and **SUT Call-Graph Grounding**, verifying that `tests/` directly calls `TargetProductionFiles` (banning sibling-test imports and prompt-scraping theater) and flagging any disposable `probe` or probabilistic LLM `eval` misrouted into `tests/`.
-       * `sdd_egm_code_auditor_test_rigor` (`model: inherit`) — conducts sabotage/mutation analysis to catch vacuous assertions, circular mocks, missing negative fault checks (`pytest.raises`), and raw text-scraping of declarative configs that belong in the `linter` tier.
-       * `sdd_egm_code_auditor_eval_rigor` (`model: flash`) — audits `eval`-tier suites in `tests/eval/` against their declared `* **Eval Harness:**` and `* **Grading Method:**` (tool-call trajectory checks and/or LLM judge rubrics) (fast-passing when no `tests/eval/` files are touched).
+       * `sdd_egm_code_auditor_test_rigor` (`model: inherit`) — conducts sabotage/mutation analysis to catch vacuous assertions, circular mocks, missing negative fault checks (`pytest.raises`), raw text-scraping of declarative configs that belong in the `linter` tier, and mocks of removed or deprecated external APIs.
+       * `sdd_egm_code_auditor_eval_rigor` (`model: flash`) — audits `eval`-tier suites in `tests/eval/` against their declared `* **Eval Harness:**` and `* **Grading Method:**` (tool-call trajectory checks and/or LLM judge rubrics) and checks that eval and judge models are current (fast-passing when no `tests/eval/` files are touched).
      * If Gate 1 identifies test defects, the orchestrator resumes the existing `sdd_egm_red_implementer` statefully via `send_message` to repair the tests.
      * Once Gate 1 passes, executes `python3 scripts/sdd_egm_test_lock.py snapshot` to record SHA-256 hashes of all test files and the locked commit in `.test_lock.json`.
    * **Step 4 (Green Phase — Production Implementation, Static Linter Gate & Lock Verification)**:
@@ -281,9 +281,9 @@ Executes a **6-step hermetic Red-Green TDD lifecycle** that detects and reverses
      * Dispatches `sdd_egm_synthesizer_code_critic`, which orchestrates the 5 Gate 2 code critics in parallel:
        * `sdd_egm_code_auditor_authenticity` (`model: inherit`) — detects hardcoded stubs, fake returns, and mock traps
        * `sdd_egm_code_auditor_contract_readability` (`model: flash`) — audits interface contracts, docstrings, and maintainability
-       * `sdd_egm_code_auditor_security` (`model: inherit`) — audits injection vectors, path traversal, and credential hygiene
+       * `sdd_egm_code_auditor_security` (`model: inherit`) — audits injection vectors, path traversal, credential hygiene, and end-of-life or vulnerable dependency versions
        * `sdd_egm_code_auditor_runtime_resilience` (`model: flash`) — audits bounded timeouts, resource cleanup, and exception handling
-       * `sdd_egm_code_auditor_prompt_governance` (`model: flash`) — audits skill/agent YAML frontmatter and prompt cleanliness invariants
+       * `sdd_egm_code_auditor_prompt_governance` (`model: flash`) — audits prompts and agent configs for credential leaks, over-broad tools and goals, token waste, and outdated model or AI API versions
      * If Gate 2 flags production defects, `sdd_egm_green_implementer` is resumed statefully via `send_message` to remediate them while `scripts/sdd_egm_test_lock.py verify` guards `tests/`.
    * **Step 6 (Unlock, Requirement Check-Off & Reporting)**: Runs `python3 scripts/sdd_egm_test_lock.py unlock` to remove the temporary `.test_lock.json` (and unlinks any `scratch/probe_*.py` scripts), marks all satisfied requirements `[x]` in `spec.md`, and emits `docs/openspec/specs/url_encoder/spec_apply_report.md`.
 
