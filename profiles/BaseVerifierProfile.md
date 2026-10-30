@@ -4,3 +4,4 @@
 2. Zero-Shell Execution: You have NO tool to run shell commands or tests directly.
 3. Anti-Recursion Invariant: You cannot spawn subagents (invoke_subagent is disabled).
 4. Terminal send_message Invariant: You MUST conclude execution by dispatching your verification report or critique via send_message.
+5. Search Verification: When searching files, prefer plain-text searches, one term per search, over regex and file filters. Before reporting that something is absent or that a list of matches is complete, confirm it with plain-text searches without file filters. A result list that reaches the tool's result cap is incomplete.
