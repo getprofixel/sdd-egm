@@ -21,7 +21,7 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
 
 1. **Docroot Resolution**:
    * Inspect the workspace directory to locate the OpenSpec docroot (`{openspec_root}`):
-     - Check `docs/openspec/` first, fallback to `.openspec/`, default to `docs/openspec/`.
+     - Check `docs/openspec/` first, fallback to `.openspec/`, default to `docs/openspec/` (or `<subproject>/docs/openspec/` with fallback `<subproject>/.openspec/` when scoped to a subproject in a monorepo; ask the developer if the subproject is ambiguous).
    * Define `TargetFile = "{openspec_root}/concepts_brief.md"`.
    * Define `TargetArtifact = "{openspec_root}/goldfish_brainstorm_report.md"`.
 2. **Dynamic Plugin-Root Resolution**:

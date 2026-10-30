@@ -25,7 +25,7 @@ Zero autonomous background execution of `docker build`, `pack`, `terraform apply
 
 ## Dynamic Mode Branching & Turn 1 Scope Resolution
 
-The orchestrator dynamically resolves its operational branch based on input parameters and disk state:
+The orchestrator dynamically resolves its operational branch based on input parameters and disk state (discovering `{openspec_root}` at `docs/openspec/` with fallback `.openspec/`, or `<subproject>/docs/openspec/` with fallback `<subproject>/.openspec/` when scoped to a subproject in a monorepo; ask the developer if the subproject is ambiguous):
 
 ### 1. Argument Omission Handling & Turn 1 Prompting
 
@@ -53,7 +53,7 @@ The orchestrator dynamically resolves its operational branch based on input para
    * Activated when `concepts_brief.md` is absent entirely.
    * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
    * Prompts the user on Turn 1 to select a delivery archetype across `{in_memory_library, packaged_container, declarative_infra}`.
-   * Bootstraps `{openspec_root}` as `docs/openspec/` if missing, creating `{openspec_root}/specs/<subsystem_id>/` without raising missing-brief diagnostics.
+   * Bootstraps `{openspec_root}` as `docs/openspec/` (or `<subproject>/docs/openspec/` in a monorepo) if missing, creating `{openspec_root}/specs/<subsystem_id>/` without raising missing-brief diagnostics.
    * Conducts discovery in complete cut isolation and skips roadmap synchronization on promotion.
 
 ---

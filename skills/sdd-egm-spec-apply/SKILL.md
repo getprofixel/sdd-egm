@@ -61,7 +61,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 
 1. **Subsystem Validation, Docroot & Plugin-Root Resolution**:
    * Validate `<subsystem_id>` against regex pattern `^[a-zA-Z0-9_-]+$`.
-   * Discover `{openspec_root}` at `docs/openspec/` (or fallback `.openspec/`).
+   * Discover `{openspec_root}` at `docs/openspec/` (fallback `.openspec/`), or `<subproject>/docs/openspec/` (fallback `<subproject>/.openspec/`) in a monorepo.
    * Resolve `<plugin_root>` dynamically by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-spec-apply/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm` or `~/.gemini/config/plugins/sdd-egm`.
    * Inspect `{openspec_root}/specs/<subsystem_id>/spec.md` and `design.md`. Halt with an actionable error if either document is missing.
    * Confirm git repository presence via `git rev-parse --is-inside-work-tree` or checking whether `.git` exists as a file or directory (`Path(".git").exists()`).

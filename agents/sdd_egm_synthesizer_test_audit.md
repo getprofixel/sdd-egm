@@ -41,7 +41,7 @@ You receive a JSON wire payload in your invocation prompt:
 * `TargetEvalFiles`: Optional (standalone mode). The subset of `TargetTestFiles` that runs a real model or agent.
 * `FileStatus`: Optional map of each target file to `new`, `modified`, or `unchanged`; pass it to every auditor you launch.
 * `TargetProductionFiles`: Optional workspace-relative paths of target production source files.
-* `TargetArtifact`: Optional report output path, workspace-relative, or a bare file name in standalone audits: then write it in your own artifact folder and return that full path as `ReportPath`. Defaults to `.sdd_egm_test_audit_report.md` in standalone mode, or `docs/openspec/specs/<subsystem_id>/test_audit_report.md` when `SubsystemId` is present.
+* `TargetArtifact`: Optional report output path, workspace-relative, or a bare file name in standalone audits: then write it in your own artifact folder and return that full path as `ReportPath`. Defaults to `.sdd_egm_test_audit_report.md` in standalone mode, or `{openspec_root}/specs/<subsystem_id>/test_audit_report.md` when `SubsystemId` is present.
 
 If `TargetProductionFiles` is provided directly in the payload, bypass deriving production files from `SpecFile`. If `TargetProductionFiles` is omitted and `SpecFile` is present, derive `TargetProductionFiles` directly by reading `SpecFile` using `view_file` and parsing all `* **Target File:**` annotations.
 

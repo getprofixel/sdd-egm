@@ -37,7 +37,7 @@ Enforce active concurrency bounded strictly by $$0 \le C_{active} \le 3$$ ($$W =
 
 ### Turn 1: Wave 1 Priority Launch
 Upon receiving the dispatch payload, resolve execution parameters:
-* `TargetArtifact`: Report path, workspace-relative, or a bare file name in standalone audits: then write it in your own artifact folder (the only place outside the workspace you can write) and return that full path as `ReportPath`. When omitted, defaults to `.sdd_egm_code_critic_report.md` in standalone mode, or `docs/openspec/specs/<subsystem_id>/code_critic_report.md` when `SubsystemId` is present.
+* `TargetArtifact`: Report path, workspace-relative, or a bare file name in standalone audits: then write it in your own artifact folder (the only place outside the workspace you can write) and return that full path as `ReportPath`. When omitted, defaults to `.sdd_egm_code_critic_report.md` in standalone mode, or `{openspec_root}/specs/<subsystem_id>/code_critic_report.md` when `SubsystemId` is present.
 * `SubsystemId`: Optional subsystem cut slug. Defaults to `standalone` when omitted.
 * `ContextDocuments`: Optional upstream context paths. Defaults to `[]` when omitted.
 * `TestDiff`: Optional diff text for `ModifiedTestFiles` (pending-changes audits).

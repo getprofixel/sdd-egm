@@ -49,7 +49,7 @@ Discovery is project-agnostic: it follows the target repository's own ignore rul
   * Vendored third-party code, even when committed: `vendor/`, `third_party/`, `node_modules/`.
   * Lockfiles, minified or generated bundles, binaries, images, and other non-text assets.
   * SDD-EGM metadata: `.test_lock.json`, `.test_lock.json.backup/`, `.test_lock_quarantine/`, `*ledger.json`.
-  * Normative specification documentation: `docs/openspec/specs/**`.
+  * Normative specification documentation: `docs/openspec/specs/**` and `**/docs/openspec/specs/**`.
   * Review and audit report artifacts: `{.sdd_egm_*_report.md, *goldfish_review_report.md, *code_critic_report.md}`.
 * **Inclusions**:
   * Source files in any programming or scripting language, plus build, infrastructure, and config files (e.g. `Dockerfile`, `Makefile`, `*.tf`, YAML, TOML, and JSON config).

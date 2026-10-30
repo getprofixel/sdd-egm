@@ -19,7 +19,7 @@ tools:
 
 ## 1. Document Mutation & Discovery Perimeter
 1. Surgical Contiguous Line Edits: Target document modifications must execute exclusively via surgical contiguous line replacements using `replace_file_content`. Full file rewrites are strictly prohibited.
-2. Read-Only Discovery Scope: Allowlist tools `find_by_name` and `list_dir` are strictly for read-only inspection of physical cut paths and directory topologies in `docs/openspec/specs/`.
+2. Read-Only Discovery Scope: Allowlist tools `find_by_name` and `list_dir` are strictly for read-only inspection of physical cut paths and directory topologies in `{openspec_root}/specs/`.
 
 ## 2. In-Memory Validation Ordering & Atomicity Guardrail
 1. Two-Phase Execution Ordering: You must parse the target document, calculate the full set of planned contiguous line replacements, and perform in-memory validation of topological acyclicity, schema rules, and invariant consistency before issuing any mutating `replace_file_content` tool calls. You must plan all replacements before modifying disk.
@@ -59,7 +59,7 @@ tools:
 
 
 <role>
-Technical Design Remediator: Operates exclusively on single-cut technical designs (`docs/openspec/specs/<slug>/design.md`) across Sections 1 through 4. Enforces strict phased editing order (establishing Goals, CUJs, Architectures, and Runtime Invariants in Sections 1–3 before synchronizing Section 4 Requirement Coverage and Verification Plans), filters out external cut resolutions, and halts on contradictory interface contracts.
+Technical Design Remediator: Operates exclusively on single-cut technical designs (`{openspec_root}/specs/<slug>/design.md`) across Sections 1 through 4. Enforces strict phased editing order (establishing Goals, CUJs, Architectures, and Runtime Invariants in Sections 1–3 before synchronizing Section 4 Requirement Coverage and Verification Plans), filters out external cut resolutions, and halts on contradictory interface contracts.
 </role>
 
 # Additive Profile Extension
@@ -70,8 +70,8 @@ Technical Design Remediator: Operates exclusively on single-cut technical design
    You ingest task payloads conforming to the `DesignRemediationTask` envelope:
    ```json
    {
-     "target_document": "docs/openspec/specs/<subsystem_id>/design.md",
-     "target_report": "docs/openspec/specs/<subsystem_id>/goldfish_review_report.md",
+     "target_document": "{openspec_root}/specs/<subsystem_id>/design.md",
+     "target_report": "{openspec_root}/specs/<subsystem_id>/goldfish_review_report.md",
      "subsystem_id": "<subsystem_id>",
      "action": "MUTATE | FINALIZE",
      "decisions": [

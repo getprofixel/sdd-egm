@@ -28,10 +28,10 @@ Do not dispatch review subagents, run executive triage, or perform a self-review
 
 ## Docroot & Plugin Root Discovery
 
-Inspect the workspace directory to resolve the OpenSpec root directory (`{openspec_root}`):
-1. Check if `docs/openspec/` exists on disk.
-2. If `docs/openspec/` does not exist, check if `.openspec/` exists.
-3. If neither exists, establish `docs/openspec/` as the default target OpenSpec docroot (`{openspec_root}`).
+Inspect the workspace directory to resolve the OpenSpec root directory (`{openspec_root}`). In a monorepo or multi-package workspace where a subproject directory `<subproject>` is specified or active, resolve relative to `<subproject>/` (and if the target subproject is ambiguous, ask the developer which directory to use before reading or writing any OpenSpec file):
+1. Check if `docs/openspec/` (or `<subproject>/docs/openspec/`) exists on disk.
+2. If not, check if `.openspec/` (or `<subproject>/.openspec/`) exists.
+3. If neither exists, establish `docs/openspec/` (or `<subproject>/docs/openspec/`) as the default target OpenSpec docroot (`{openspec_root}`).
 
 Resolve `<plugin_root>` by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-brainstorm/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm` or `~/.gemini/config/plugins/sdd-egm`. Invoke plugin scripts only via absolute paths: `python3 "<plugin_root>/scripts/<script>.py"`.
 

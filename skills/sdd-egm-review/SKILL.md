@@ -13,7 +13,7 @@ description: 8-Goldfish technical design review swarm. Dispatches parallel speci
 
 The `/sdd-egm-review` skill orchestrates multi-perspective architectural, implementation, and operational design reviews for the SDD-EGM Spec-Driven Development (SDD) framework.
 
-It operates polymorphically over both canonical OpenSpec cut specifications (`docs/openspec/specs/<subsystem_id>/design.md`) and arbitrary architecture plan documents (such as `/plan` output files). It enforces symlink-resolved physical workspace root containment, constructs the canonical `ReviewDispatchPayload`, delegates review to `sdd_egm_synthesizer_review`, renders executive triage, and applies plan remediation either via `sdd_egm_remediator_design` (for OpenSpec cuts) or direct bottom-up conversational plan editing (for arbitrary plans).
+It operates polymorphically over both canonical OpenSpec cut specifications (`{openspec_root}/specs/<subsystem_id>/design.md`) and arbitrary architecture plan documents (such as `/plan` output files). It enforces symlink-resolved physical workspace root containment, constructs the canonical `ReviewDispatchPayload`, delegates review to `sdd_egm_synthesizer_review`, renders executive triage, and applies plan remediation either via `sdd_egm_remediator_design` (for OpenSpec cuts) or direct bottom-up conversational plan editing (for arbitrary plans).
 
 ---
 
@@ -23,11 +23,11 @@ It operates polymorphically over both canonical OpenSpec cut specifications (`do
 
 1. **Target Resolution Cascade**:
    * **Tier 1 (Omitted Target)**: If `target` is omitted, prompt the user or infer the current cut from active workspace context.
-   * **Tier 2 (Bare Cut Slug)**: If `target` matches a cut directory `{openspec_root}/specs/<target>/`:
+   * **Tier 2 (Bare Cut Slug)**: Discover `{openspec_root}` at `docs/openspec/` with fallback `.openspec/` (or `<subproject>/docs/openspec/` with fallback `<subproject>/.openspec/` in a monorepo). If `target` matches a cut directory `{openspec_root}/specs/<target>/`:
      * Verify whether `design.md` physically exists on disk.
      * If `design.md` does NOT exist (e.g. only `.design_draft.md` or directory exists), emit a `DESIGN_NOT_FOUND` diagnostic instructing the user to complete or promote drafting via `/sdd-egm-draft-and-discuss <target>` before reviewing:
        ```markdown
-       DESIGN_NOT_FOUND: Canonical design document not found at `docs/openspec/specs/<target>/design.md`.
+       DESIGN_NOT_FOUND: Canonical design document not found at `{openspec_root}/specs/<target>/design.md`.
        If drafting is in-progress, please complete and promote the draft via `/sdd-egm-draft-and-discuss <target>`.
        ```
      * If `design.md` exists, resolve `target` to `{openspec_root}/specs/<target>/design.md` and activate **OpenSpec Cut Mode**.

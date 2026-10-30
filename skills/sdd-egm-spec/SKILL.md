@@ -38,7 +38,7 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
    * Validate `<subsystem_slug>` against regex `^[a-z0-9_]+$`. If invalid, halt immediately with `InvalidSubsystemSlugError`.
 2. **Resolve Docroot & Spec Root**:
    * If `--spec-root <path>` is supplied, verify directory existence and path containment within workspace root (`CanonicalPath(spec_root) <= CanonicalPath(workspace_root)`). If invalid, non-existent, or attempting path traversal outside project root, halt immediately with `InvalidSpecRootError`.
-   * Discover `{openspec_root}` by locating `docs/openspec/` with fallback to `.openspec/`. If neither exists, halt immediately with `OpenSpecRootNotFoundError`.
+   * Discover `{openspec_root}` by locating `docs/openspec/` with fallback to `.openspec/` (or `<subproject>/docs/openspec/` with fallback `<subproject>/.openspec/` when scoped to a subproject in a monorepo). If neither exists, halt immediately with `OpenSpecRootNotFoundError`.
 3. **Turn 1 Loading of `design.md`**:
    * Read `{openspec_root}/specs/<subsystem_slug>/design.md` on Turn 1.
 4. **Missing Design Document Error Handling**:

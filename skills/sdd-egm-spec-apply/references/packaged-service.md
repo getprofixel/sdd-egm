@@ -26,7 +26,7 @@
      ```json
      {
        "SubsystemId": "<subsystem_id>",
-       "SpecFile": "docs/openspec/specs/<subsystem_id>/spec.md",
+       "SpecFile": "{openspec_root}/specs/<subsystem_id>/spec.md",
        "TargetTestFiles": ["<target_test_files>"]
      }
      ```

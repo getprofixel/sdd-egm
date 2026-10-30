@@ -49,7 +49,7 @@ The skill dynamically activates one of 4 operational modes based on developer in
 
 ### Canonical Docroot Discovery
 
-`/sdd-egm-guide` discovers `{openspec_root}` by inspecting `docs/openspec/` with fallback to `.openspec/` (defaulting to `docs/openspec/`). If neither directory exists, the skill halts immediately with an actionable error.
+`/sdd-egm-guide` discovers `{openspec_root}` by inspecting `docs/openspec/` with fallback to `.openspec/` (defaulting to `docs/openspec/`), or `<subproject>/docs/openspec/` with fallback `<subproject>/.openspec/` when scoped to a subproject in a monorepo. If neither directory exists, the skill halts immediately with an actionable error.
 
 ---
 
@@ -137,7 +137,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 
 **Execution Steps**:
 1. Answer the developer's conceptual inquiry using the **Foundational Tenets** (Items 1–5 above: Elephant vs. Goldfish 10-skill / 35-subagent partitioning, `design.md` vs. `spec.md` separation, 10-lens concept review, 8-Goldfish design review, and 2-Gate hermetic TDD with SHA-256 test locking).
-2. Link developers to canonical specifications in `docs/openspec/specs/` and `docs/cheatsheet.md`.
+2. Link developers to canonical specifications in `{openspec_root}/specs/` and `docs/cheatsheet.md`.
 
 ---
 
