@@ -150,7 +150,7 @@ Before committing engineering time to detailed subsystem designs, `/sdd-egm-conc
 
 4. **Automated Concept Remediation & Concordance Linting**:
    * Dispatches `sdd_egm_remediator_concept` to apply your accepted safeguards across `docs/openspec/concepts_brief.md` and cascade any boundary updates across the cut DAG. Because `concepts_brief.md` must be read numerous times to locate and edit the exact target sections during remediation, isolating this work in a separate subagent session avoids polluting the main conversation's context window with repeated reads of essentially the same document.
-   * Executes `scripts/sdd_egm_concordance_lint.py` to deterministically verify that every triaged `RSK-XXX` item is reconciled and promotes `docs/openspec/concepts_brief.md` frontmatter to `sdd_status: HARDENED`.
+   * Executes `scripts/sdd_egm_concordance_lint.py` to deterministically verify relative links, Section 5 cut headings, and `DEFERRED_TO_CUT` slug concordance, then promotes `docs/openspec/concepts_brief.md` frontmatter to `sdd_status: HARDENED`.
 
 #### Output Deliverables Generated
 * `docs/openspec/goldfish_brainstorm_report.md`: Synthesized 10-lens review report structured into 4 tables per review iteration.
@@ -215,7 +215,7 @@ Consolidates 1-question-at-a-time Socratic requirement discovery and 3-stage str
 
 3. **Chat-Native Triage & Automated Design Remediation**:
    * You select your triage path (`Upfront Batching`, `Focused Walkthrough`, or `Detailed Walkthrough`) and resolve findings (e.g., `REV-001`: raising `InvalidCodeError` on empty or non-Base62 strings).
-   * The orchestrator dispatches `sdd_egm_remediator_design` to apply accepted safeguards into `docs/openspec/specs/url_encoder/design.md` and runs `scripts/sdd_egm_concordance_lint.py` to verify all findings are reconciled.
+   * The orchestrator dispatches `sdd_egm_remediator_design` to apply accepted safeguards into `docs/openspec/specs/url_encoder/design.md` and runs `scripts/sdd_egm_concordance_lint.py` to verify relative link integrity.
 
 #### Output Deliverables Generated
 * `docs/openspec/specs/url_encoder/goldfish_review_report.md`: 8-Goldfish review audit report structured into 4 tables per iteration.

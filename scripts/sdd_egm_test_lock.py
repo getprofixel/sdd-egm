@@ -37,24 +37,15 @@ import subprocess
 import sys
 from typing import Dict, List, Optional, Union
 
-MATCH_SUFFIXES = (
-    ".py",
-    "_test.go",
-    ".test.ts",
-    ".rs",
-    ".spec.ts",
-    ".spec.js",
-    ".test.js",
-    ".json",
-    ".yaml",
-    ".yml",
-    ".csv",
-    ".sql",
-)
-
 QUARANTINE_DIR_NAME = ".test_lock_quarantine"
 
-IGNORED_DIRS = ("__pycache__", ".pytest_cache", ".git", QUARANTINE_DIR_NAME)
+IGNORED_DIRS = (
+    "__pycache__",
+    ".pytest_cache",
+    ".git",
+    "node_modules",
+    QUARANTINE_DIR_NAME,
+)
 
 SUPPORTED_SCHEMA_VERSIONS = ("1.0.0", "1.1.0")
 
@@ -83,28 +74,62 @@ def _find_repo_root(
     Stateless and thread-safe when process working directory is unmodified.
   """
   if repo_root is not None:
-    return Path(repo_root)
+    return Path(repo_root).resolve()
 
-  base = Path(start_dir) if start_dir is not None else Path.cwd()
+  if start_dir is not None and Path(start_dir).is_absolute():
+    base = Path(start_dir)
+  else:
+    base = Path.cwd()
   search_dir = (base if base.is_dir() else base.parent).resolve()
   for parent in [search_dir] + list(search_dir.parents):
+    if "tests" in parent.parts:
+      continue
     if (parent / ".git").exists() or (parent / "plugin.json").exists():
       return parent
 
   return Path.cwd().resolve()
 
 
+def _purge_test_caches(test_root: Path) -> None:
+  """Removes transient pytest and Python bytecode caches inside test_root.
+
+  Args:
+    test_root: Resolved test directory path to clean before hashing or verifying.
+
+  Returns:
+    None.
+
+  Preconditions:
+    test_root has passed _validate_test_dir_boundary.
+
+  Side Effects:
+    Deletes __pycache__ and .pytest_cache directories under test_root.
+
+  Thread-Safety Invariant:
+    Not safe for concurrent invocation on the same test_root tree.
+  """
+  if not test_root.exists() or not test_root.is_dir():
+    return
+  for root, dirs, _ in os.walk(test_root, followlinks=False):
+    for cache_dir in ("__pycache__", ".pytest_cache"):
+      if cache_dir in dirs:
+        cache_path = Path(root) / cache_dir
+        if not cache_path.is_symlink():
+          shutil.rmtree(cache_path, ignore_errors=True)
+        dirs.remove(cache_dir)
+
+
 def _is_matching_test_file(
     path: Union[str, Path], lock_file: Optional[Path] = None
 ) -> bool:
-  """Returns True if file matches polyglot test/fixture extensions and is not cached.
+  """Returns True if path is a regular non-cached file inside the locked tree.
 
   Args:
-    path: Candidate file path to evaluate against test/fixture criteria.
+    path: Candidate file path to evaluate against lock inclusion criteria.
     lock_file: Optional path to the active lock manifest file to exclude.
 
   Returns:
-    True if candidate matches polyglot test/fixture suffixes and is not excluded.
+    True if candidate is a regular file and not an excluded cache or lock file.
 
   Preconditions:
     path is a valid string or Path object.
@@ -116,6 +141,8 @@ def _is_matching_test_file(
     Pure predicate with respect to in-memory state; thread-safe.
   """
   candidate = Path(path)
+  if candidate.is_symlink():
+    return False
   if candidate.exists() and not candidate.is_file():
     return False
 
@@ -129,7 +156,7 @@ def _is_matching_test_file(
   if candidate.name.startswith(".test_lock"):
     return False
 
-  if candidate.name.endswith(".pyc"):
+  if candidate.name.endswith((".pyc", ".pyo")):
     return False
 
   parts = candidate.parts
@@ -137,8 +164,7 @@ def _is_matching_test_file(
     if ignored in parts:
       return False
 
-  name = candidate.name
-  return any(name.endswith(suffix) for suffix in MATCH_SUFFIXES)
+  return True
 
 
 def _scan_and_hash_files(
@@ -168,21 +194,28 @@ def _scan_and_hash_files(
   """
   test_dir = Path(test_dir)
   root_path = (
-      Path(effective_root)
+      Path(effective_root).resolve()
       if effective_root is not None
       else _find_repo_root(test_dir)
   )
+  target_dir = (
+      test_dir if test_dir.is_absolute() else (root_path / test_dir)
+  )
 
   files_map: Dict[str, str] = {}
-  if not test_dir.exists():
+  if not target_dir.exists():
     return files_map
 
+  _purge_test_caches(target_dir)
+
   matching_file_paths: List[Path] = []
-  if test_dir.is_file():
-    if not test_dir.is_symlink() and _is_matching_test_file(test_dir, lock_file):
-      matching_file_paths.append(test_dir)
+  if target_dir.is_file():
+    if not target_dir.is_symlink() and _is_matching_test_file(
+        target_dir, lock_file
+    ):
+      matching_file_paths.append(target_dir)
   else:
-    for root, dirs, files in os.walk(test_dir, followlinks=False):
+    for root, dirs, files in os.walk(target_dir, followlinks=False):
       dirs[:] = [
           dir_name
           for dir_name in dirs
@@ -490,10 +523,10 @@ def snapshot(
     test_dir: Target test directory to snapshot (must reside within repo tests/).
     lock_file: Destination path for the JSON lock manifest.
     repo_root: Optional explicit workspace root path override.
-    allow_empty: Preserved compatibility flag; unused.
+    allow_empty: When False (default), fail if zero test files are found.
 
   Returns:
-    0 when the snapshot manifest is written; 1 on boundary, git, or I/O error.
+    0 when the snapshot manifest is written; 1 on boundary, git, empty-lock, or I/O error.
 
   Preconditions:
     test_dir must be contained within <effective_root>/tests and have a clean
@@ -507,7 +540,6 @@ def snapshot(
   Thread-Safety Invariant:
     Not safe for concurrent writes to the same lock_file path.
   """
-  del allow_empty
   test_dir = Path(test_dir)
   lock_file = Path(lock_file)
   effective_root = _find_repo_root(test_dir, repo_root)
@@ -515,7 +547,11 @@ def snapshot(
   if not _validate_test_dir_boundary(test_dir, effective_root):
     return 1
 
-  status_cmd = ["git", "status", "--porcelain", str(test_dir)]
+  resolved_test_dir = (
+      test_dir if test_dir.is_absolute() else (effective_root / test_dir)
+  ).resolve()
+
+  status_cmd = ["git", "status", "--porcelain", "--", str(resolved_test_dir)]
   try:
     git_status_proc = subprocess.run(
         status_cmd,
@@ -546,17 +582,17 @@ def snapshot(
     print("GIT_HEAD_UNAVAILABLE: commit the test baseline before snapshotting")
     return 1
 
-  files_map = _scan_and_hash_files(test_dir, effective_root, lock_file)
-
-  try:
-    rel_test_dir = (
-        test_dir.resolve().relative_to(effective_root.resolve()).as_posix()
+  files_map = _scan_and_hash_files(resolved_test_dir, effective_root, lock_file)
+  if not files_map and not allow_empty:
+    print(
+        f"EMPTY_TEST_LOCK: No test files found under {resolved_test_dir}"
+        " (pass --allow-empty to permit an empty lock)"
     )
-  except ValueError:
-    try:
-      rel_test_dir = test_dir.relative_to(effective_root).as_posix()
-    except ValueError:
-      rel_test_dir = str(test_dir)
+    return 1
+
+  rel_test_dir = (
+      resolved_test_dir.relative_to(effective_root.resolve()).as_posix()
+  )
 
   manifest = {
       "schema_version": "1.1.0",
@@ -578,7 +614,8 @@ def snapshot(
       f"TEST_LOCK_SNAPSHOT_CREATED: {len(files_map)} files locked into"
       f" {lock_file}"
   )
-  print(f"LOCK_DIGEST: {_lock_digest(lock_file)} (commit {locked_commit})")
+  print(f"LOCK_DIGEST: {_lock_digest(lock_file)}")
+  print(f"LOCK_COMMIT: {locked_commit}")
   return 0
 
 
@@ -691,6 +728,28 @@ def verify(
     return 1
 
   expected_files: Dict[str, str] = manifest["files"]
+  if manifest["file_count"] != len(expected_files):
+    print(
+        "LOCK_FILE_SCHEMA_ERROR: 'file_count'"
+        f" ({manifest['file_count']}) does not match len(files)"
+        f" ({len(expected_files)})"
+    )
+    return 1
+
+  resolved_test_dir = (
+      test_dir if test_dir.is_absolute() else (effective_root / test_dir)
+  ).resolve()
+  expected_rel_test_dir = (
+      resolved_test_dir.relative_to(effective_root.resolve()).as_posix()
+  )
+  if manifest["test_directory"] != expected_rel_test_dir:
+    print(
+        "LOCK_FILE_SCHEMA_ERROR: 'test_directory'"
+        f" ({manifest['test_directory']!r}) does not match target"
+        f" ({expected_rel_test_dir!r})"
+    )
+    return 1
+
   sha256_pattern = re.compile(r"^[a-f0-9]{64}$")
   for file_path, file_hash in expected_files.items():
     if (
@@ -699,12 +758,14 @@ def verify(
         or not sha256_pattern.match(file_hash)
     ):
       print(
-          f"LOCK_FILE_SCHEMA_ERROR: File '{file_path}' hash '{file_hash}' does"
+          f"LOCK_FILE_SCHEMA_ERROR: File {file_path!r} hash {file_hash!r} does"
           " not match ^[a-f0-9]{64}$"
       )
       return 1
 
-  current_files = _scan_and_hash_files(test_dir, effective_root, lock_file)
+  current_files = _scan_and_hash_files(
+      resolved_test_dir, effective_root, lock_file
+  )
 
   modified: List[str] = []
   deleted: List[str] = []
@@ -822,6 +883,12 @@ def main(argv: Optional[List[str]] = None) -> int:
       default=None,
       help="Workspace root path override",
   )
+  snapshot_parser.add_argument(
+      "--allow-empty",
+      action="store_true",
+      default=False,
+      help="Allow snapshotting an empty test directory",
+  )
 
   verify_parser = subparsers.add_parser(
       "verify", help="Verify test lock manifest"
@@ -864,7 +931,9 @@ def main(argv: Optional[List[str]] = None) -> int:
   args = parser.parse_args(argv)
 
   if args.subcommand == "snapshot":
-    return snapshot(args.test_dir, args.lock_file, args.repo_root)
+    return snapshot(
+        args.test_dir, args.lock_file, args.repo_root, args.allow_empty
+    )
   elif args.subcommand == "verify":
     return verify(args.test_dir, args.lock_file, args.repo_root)
   elif args.subcommand == "unlock":

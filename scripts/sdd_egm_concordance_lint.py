@@ -139,9 +139,16 @@ def validate_spec_eval_contracts(spec_text: str) -> List[str]:
       "Hybrid",
   }
 
+  raw_status_line = re.search(r"^\s*sdd_status:.*$", spec_text, re.MULTILINE)
   status_match = re.search(
-      r"^\s*sdd_status:\s*([A-Za-z0-9_-]+)", spec_text, re.MULTILINE
+      r"""^\s*sdd_status:\s*['"]?([A-Za-z0-9_-]+)['"]?\s*$""",
+      spec_text,
+      re.MULTILINE,
   )
+  if raw_status_line and not status_match:
+    validation_errors.append(
+        "Invalid or unparseable 'sdd_status:' frontmatter value."
+    )
   sdd_status = status_match.group(1).strip() if status_match else ""
 
   requirement_blocks = re.split(
@@ -204,7 +211,7 @@ def validate_spec_eval_contracts(spec_text: str) -> List[str]:
 
     has_checked_scenario = bool(
         re.search(
-            r"^\s*[-*]\s*\[[xX]\]\s*\*\*Scenario:",
+            r"(?:^\s*[-*]\s*\[[xX]\]\s*\*\*Scenario:|^####\s+\[[xX]\]\s*Scenario:)",
             requirement_block,
             re.MULTILINE,
         )
@@ -237,9 +244,34 @@ def validate_spec_structure(spec_text: str) -> List[str]:
 
   Returns:
     List of human-readable validation error strings; empty list when valid.
+
+  Preconditions:
+    spec_text is a string containing markdown specification text.
+
+  Side Effects:
+    None. Performs pure in-memory regular expression parsing.
+
+  Raises:
+    None.
+
+  Thread-Safety Invariant:
+    Pure stateless function; completely thread-safe across concurrent invocations.
   """
   validation_errors: List[str] = []
   allowed_tiers = {"unit", "eval", "probe", "linter"}
+  canonical_req_header = re.compile(
+      r"^###\s+(?:Requirement:\s*|\[[ xX]\]\s*)?REQ-\d+\b"
+  )
+
+  for heading_match in re.finditer(
+      r"^(#{2,6}\s+.*\bREQ-\d+.*)$", spec_text, re.MULTILINE
+  ):
+    heading_line = heading_match.group(1).strip()
+    if not canonical_req_header.match(heading_line):
+      validation_errors.append(
+          f"Malformed requirement heading '{heading_line}'; expected "
+          "'### [ ] REQ-XXXX: <Title>' or '### Requirement: REQ-XXXX'."
+      )
 
   requirement_blocks = re.split(
       r"(?=^###\s+(?:Requirement:\s*|\[[ xX]\]\s*)?REQ-\d+)",
@@ -305,6 +337,11 @@ def validate_spec_structure(spec_text: str) -> List[str]:
           validation_errors.append(
               f"{requirement_id}: Scenario missing required '* **{step_kw}**' step."
           )
+
+  if not seen_req_numbers:
+    validation_errors.append(
+        "Specification contains zero recognized '### REQ-XXXX' requirement blocks."
+    )
 
   seen_ids: Set[str] = set()
   for idx, (req_id, req_num) in enumerate(seen_req_numbers):
@@ -399,7 +436,7 @@ def lint_document(
       target.name == "spec.md"
       or bool(
           re.search(
-              r"^###\s+(?:Requirement:\s*|\[[ xX]\]\s*)?REQ-\d+",
+              r"^#{2,6}\s+.*\bREQ-\d+",
               content,
               re.MULTILINE,
           )
@@ -510,11 +547,26 @@ def lint_document(
       if clean_link in exempt_spec_paths:
         continue
 
-      docroot_target = (docroot_path / clean_link)
-      parent_target = (target.parent / clean_link)
-      if not (docroot_target.exists() or parent_target.exists()):
+      if clean_link.startswith("/"):
         sys.stderr.write(
-            f"[CONCORDANCE_ERROR: {target}:{line_number}: Broken relative link '{link}']\n"
+            f"[CONCORDANCE_ERROR: {target}:{line_number}: Link '{link}' escapes docroot]\n"
+        )
+        return 1
+
+      docroot_resolved = docroot_path.resolve()
+      docroot_target = (docroot_path / clean_link).resolve()
+      parent_target = (target.parent / clean_link).resolve()
+      docroot_ok = (
+          docroot_target.is_relative_to(docroot_resolved)
+          and docroot_target.exists()
+      )
+      parent_ok = (
+          parent_target.is_relative_to(docroot_resolved)
+          and parent_target.exists()
+      )
+      if not (docroot_ok or parent_ok):
+        sys.stderr.write(
+            f"[CONCORDANCE_ERROR: {target}:{line_number}: Broken or out-of-docroot relative link '{link}']\n"
         )
         return 1
 
@@ -551,9 +603,10 @@ def main(argv: Optional[List[str]] = None) -> int:
   )
   parser.add_argument("--target", required=True, help="Target specification markdown file to lint.")
   parser.add_argument("--docroot", default=None, help="Root repository directory.")
+  parser.add_argument("--cut-slug", default=None, help="Optional cut slug to verify against Section 5.")
 
   args = parser.parse_args(argv)
-  return lint_document(args.target, args.docroot)
+  return lint_document(args.target, args.docroot, args.cut_slug)
 
 
 if __name__ == "__main__":

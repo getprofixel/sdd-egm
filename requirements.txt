@@ -12,5 +12,4 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-pytest>=7.0.0
-pyyaml>=6.0
+pytest>=9.0.3

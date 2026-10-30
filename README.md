@@ -176,7 +176,7 @@ sdd-egm/
 │   ├── sdd_egm_remediator_concept.md  # Concept Brief Remediation Agent
 │   └── sdd_egm_remediator_design.md   # Technical Design Remediation Agent
 ├── scripts/                    # Deterministic runtime & verification CLI utilities
-│   ├── sdd_egm_concordance_lint.py    # Triage concordance, spec schema & status promotion verifier
+│   ├── sdd_egm_concordance_lint.py    # Relative link, DEFERRED_TO_CUT slug & spec schema verifier
 │   └── sdd_egm_test_lock.py           # SHA-256 test lock (unlock/snapshot/verify)
 ├── docs/                       # Package documentation
 │   ├── DEVELOPER_GUIDE.md          # Comprehensive developer guide & 6-step url_shortener walkthrough
