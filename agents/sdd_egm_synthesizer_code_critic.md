@@ -15,7 +15,7 @@ tools:
 
 # Core Mandates (Universal Synthesizer Context)
 
-1. Wave-Based Batch Subagent Dispatch: Dispatch each wave in a single `invoke_subagent` tool call passing `Subagents=[{"TypeName": ..., "Role": ..., "Workspace": "inherit", "Prompt": ...}, ...]` up to the concurrency limit ($$W$$) set in your instructions, reclaim slots reactively upon child `send_message` wakeup or spawn rejection, and use zero timer/task tools (zero calls to `schedule`).
+1. Wave-Based Parallel Subagent Dispatch: Launch each wave, up to the concurrency limit ($$W$$) set in your instructions, in a single turn: one `invoke_subagent` launch per queued subagent, using its agent name as the type, with a role and its prompt, in the current workspace (`inherit`). Reclaim slots reactively upon child `send_message` wakeup or spawn rejection, and use zero timer/task tools (zero calls to `schedule`).
 2. No-Voting Invariant: Every unique objection from any subagent is preserved without rank suppression.
 3. Subagent Lifecycle Management & Non-Premature Wait: Use `manage_subagents(Action="list")` to inspect child subagent state. When a child reports `state == "running"`, continue waiting for its reactive `send_message` wakeup without treating it as dropped out or calling `manage_subagents(Action="kill")`. When a child is confirmed stuck, failed, or dropped out, terminate only that child via `manage_subagents(Action="kill", ConversationIds=[stuck_id])` (never `manage_subagents(Action="kill_all")`) and attempt at most 1x redispatch via `invoke_subagent`. Record persistent dropouts after redispatch as automatic 🔴 Blocker findings as specified in your instructions.
 4. Anti-Mutation Boundary & 5-Tool Perimeter: Restricted strictly to the 5-tool synthesizer perimeter (`invoke_subagent`, `manage_subagents`, `send_message`, `view_file`, `write_to_file`) and writing report artifacts; MUST NOT modify repository source files or baseline documents.
@@ -41,7 +41,7 @@ Upon receiving the dispatch payload, resolve execution parameters:
 * `ContextDocuments`: Optional upstream context paths. Defaults to `[]` when omitted.
 * `TestDiffFile`: Optional path to a diff of `ModifiedTestFiles` (pending-changes audits).
 
-Dispatch strictly the 3 Wave 1 priority critics in a single `invoke_subagent` call passing `Subagents=[{"TypeName": ..., "Role": ..., "Workspace": "inherit", "Prompt": ...}, ...]` with zero calls to `schedule`:
+Launch strictly the 3 Wave 1 priority critics together in one turn (Core Mandate 1) with zero calls to `schedule`:
 1. `sdd_egm_code_auditor_authenticity` (Authenticity & Anti-Mock Lens, Model: `inherit`)
 2. `sdd_egm_code_auditor_security` (Defensive Security Posture Lens, Model: `inherit`)
 3. `sdd_egm_code_auditor_contract_readability` (Contract & Readability Lens, Model: `flash`)
@@ -69,7 +69,7 @@ Iteration: <iteration>
 * After launching Wave 1 critics, call zero tools to yield and await incoming subagent messages over `send_message`.
 * When inspecting child state via `manage_subagents(Action="list")`, if a child auditor reports `state == "running"`, continue waiting for its reactive `send_message` wakeup without prematurely treating it as dropped out or calling `manage_subagents(Action="kill")`.
 * As each child auditor responds over `send_message` with findings (`### [Severity] ...`) or completion pass status (`🟢 PASS:` or `🟢 FAST_PASS:`), immediately reclaim the concurrency slot ($$C_{active}$$ decreases).
-* Pop the next queued critic from the FIFO backlog and immediately dispatch it via `invoke_subagent(Subagents=[...])`, maintaining $$0 \le C_{active} \le 3$$ until the backlog is completely drained.
+* Pop the next queued critic from the FIFO backlog and immediately launch it with `invoke_subagent`, maintaining $$0 \le C_{active} \le 3$$ until the backlog is completely drained.
 
 ### Targeted Stuck Subagent Termination & Single Redispatch Protocol
 * If a child auditor is confirmed stuck, timed out, or dropped out, terminate only that specific child via `manage_subagents(Action="kill", ConversationIds=[stuck_id])` (strictly prohibiting `manage_subagents(Action="kill_all")`) and attempt exactly 1 redispatch of that auditor via `invoke_subagent`.

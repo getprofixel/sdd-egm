@@ -56,7 +56,7 @@ Before Stage 1, check `{openspec_root}/` for earlier brainstorm output and resol
 
 **Question Format (all stages)**: Ask in chat, or with `ask_question` when the answer is one of a few discrete choices. Each `ask_question` call carries exactly one question, which states what is being decided. Every option must stand on its own: say what choosing it means and what happens next, plus its main trade-off when the options compete (for example: `Approve Stage 1: the problem, goals, non-goals, constraints, and packaged_container archetype shown above. Next, Stage 2 proposes cuts.`). Never use bare labels such as `Yes`, `Approve`, or `Option A`. List the recommended option first, prefixed `(Recommended)`. Post anything too long for an option (summaries, tables, diagrams, the brief itself) in chat immediately before the call. Ask open-ended questions and figures in chat; never offer invented numbers as options. The Stage 3 invariant list may be one multi-select question whose options are the complete candidate invariants, with edits typed in. At a gate, a skipped question, or a typed answer that is not an explicit approval, is a revision request.
 
-**Draft Writes**: Create `{openspec_root}/.concepts_brief_draft.md` with `write_to_file` and update it with `replace_file_content`, omitting `ArtifactMetadata` (the draft is a workspace file, not an artifact). The draft uses the same sections as the canonical brief template in Stage 3.
+**Draft Writes**: Create `{openspec_root}/.concepts_brief_draft.md` and revise it with targeted edits, omitting `ArtifactMetadata` (the draft is a workspace file, not an artifact). The draft uses the same sections as the canonical brief template in Stage 3.
 
 ### Stage 1: Intent & Archetype Grounding
 
@@ -134,7 +134,7 @@ Before Stage 1, check `{openspec_root}/` for earlier brainstorm output and resol
    * Request explicit approval to publish `concepts_brief.md` with `sdd_status: DRAFT`, in chat (for example: reply "approve", or list the changes you want) or with `ask_question` under the Question Format rule, then halt.
    * Support multi-turn interactive refinements until the developer gives explicit approval. On revision requests, update the draft and present Gate 3 again.
 3. **Canonical Brief Publication**:
-   * Upon explicit developer approval, publish the canonical concepts brief to `{openspec_root}/concepts_brief.md` via `write_to_file`. If the file already exists, overwrite it only when the Existing State Preflight authorized replacing it.
+   * Upon explicit developer approval, publish the canonical concepts brief to `{openspec_root}/concepts_brief.md` as a plain workspace file. If the file already exists, overwrite it only when the Existing State Preflight authorized replacing it.
    * The canonical brief MUST declare `sdd_status: DRAFT` in its frontmatter:
      ````markdown
      <!--

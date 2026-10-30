@@ -29,7 +29,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 3. **10-Lens Ideation & Concept Review Swarm**:
    * Multi-perspective forward-engineering shootdowns across YAGNI, algorithms, agentic safety, DAG cuts, economics, migration, SRE, packaging, security, and infrastructure to bulletproof concepts before writing code.
 4. **8-Goldfish Architecture Review**:
-   * Concurrent macro architecture, execution grounding, and operability reviews with domain veto power to eliminate architectural oversights, dispatched in batch waves via `invoke_subagent(Subagents=[...])` and supervised via `manage_subagents`.
+   * Concurrent macro architecture, execution grounding, and operability reviews with domain veto power to eliminate architectural oversights, dispatched in parallel waves via `invoke_subagent` and supervised via `manage_subagents`.
 5. **2-Gate TDD Mechanics & Single-Spawn Worker Reuse**:
    * Gate 1 (Pre-Green): `sdd_egm_red_implementer` generates failing tests from `spec.md`, audited by the 3-lens Gate 1 Test Audit Swarm (`sdd_egm_synthesizer_test_audit`, `sdd_egm_code_auditor_test_provenance`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_eval_rigor`), followed by SHA-256 test locking (`scripts/sdd_egm_test_lock.py`) before production code is authored.
    * Gate 2 (Post-Green): `sdd_egm_green_implementer` implements minimal production code under strict test write-locks (reusing each spawned worker's `ConversationId` via `send_message` across repair iterations), followed by the 5-lens Gate 2 Code Critic Swarm (`sdd_egm_synthesizer_code_critic`).

@@ -36,7 +36,7 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
 ### Stage 1: Brief Ingestion, Validation & Dispatch Payload Construction
 
 1. **Document Ingestion & Validation Gate**:
-   * Inspect `{openspec_root}/concepts_brief.md` using `view_file`.
+   * Read `{openspec_root}/concepts_brief.md`.
    * If `{openspec_root}/concepts_brief.md` does not exist, halt immediately and direct the developer to run `/sdd-egm-brainstorm "<idea>"`.
    * Extract concept specification fields:
      - `Hypothesis`: Extracted from Section 1 (`## 1. Executive Summary & Core Tenets`).
@@ -54,7 +54,7 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
 ### Stage 2: Unconditional 10-Lens Review Swarm Dispatch
 
 1. **Unconditional Full Swarm Dispatch**:
-   * Dispatch `sdd_egm_synthesizer_brainstorm` in the background via `invoke_subagent(Subagents=[{"TypeName": "sdd_egm_synthesizer_brainstorm", "Role": "Brainstorm Review Synthesizer", "Workspace": "inherit", "Prompt": ...}])` passing `TargetFile`, `TargetArtifact`, and `InitialFindingIdSeed`.
+   * Launch `sdd_egm_synthesizer_brainstorm` in the background (role `Brainstorm Review Synthesizer`, workspace `inherit`) with a prompt passing `TargetFile`, `TargetArtifact`, and `InitialFindingIdSeed`.
    * The synthesizer coordinates the 10 canonical Goldfish review lenses unconditionally.
    * Resuming partial review states or skipping lenses without explicit human re-run intent is strictly prohibited.
 2. **Synthesizer Report Emission**:
@@ -84,7 +84,7 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
 ### Stage 4: Single-Writer Progressive Remediation Delegation
 
 1. **Remediator Tasking**:
-   * Format confirmed triage decisions into a `ConceptRemediationTask` payload and dispatch directly to `sdd_egm_remediator_concept` via `invoke_subagent(Subagents=[{"TypeName": "sdd_egm_remediator_concept", "Role": "Concept Brief Remediator", "Workspace": "inherit", "Prompt": ...}])`.
+   * Format confirmed triage decisions into a `ConceptRemediationTask` payload and launch `sdd_egm_remediator_concept` (role `Concept Brief Remediator`, workspace `inherit`) with that payload as its prompt.
    * Dispatch payload contains:
      - `target_document`: `{openspec_root}/concepts_brief.md`
      - `target_report`: `{openspec_root}/goldfish_brainstorm_report.md`
@@ -113,7 +113,7 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
 2. **Ephemeral Draft Cleanup**:
    * Idempotently unlink `{openspec_root}/.concepts_brief_draft.md` if present on disk.
 3. **Lifecycle Promotion to HARDENED**:
-   * Update `{openspec_root}/concepts_brief.md` frontmatter to `sdd_status: HARDENED` via `replace_file_content`.
+   * Update `{openspec_root}/concepts_brief.md` frontmatter to `sdd_status: HARDENED` with a targeted edit.
 4. **Downstream Handoff**:
    * Output confirmation of concept hardening and provide the clickable handoff link targeting the earliest unblocked candidate cut:
      ```markdown

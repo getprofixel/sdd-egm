@@ -54,10 +54,10 @@ It operates polymorphically over both canonical OpenSpec cut specifications (`do
      * `TargetArtifact`: `<target_dir>/<plan_stem>_goldfish_review_report.md`.
      * Pre-flight concordance check: **Bypassed entirely** (arbitrary plans are not required to follow OpenSpec markdown link schemas).
      * `ContextDocuments`: Pass `[]` (empty collection).
-     * Triage remediation: **Bypass `sdd_egm_remediator_design`**. Dispositions are recorded directly into `TargetArtifact` triage columns, and accepted changes are applied directly to the plan file via bottom-up or atomic re-read line replacements (`replace_file_content`) to prevent coordinate drift and avoid full-document rewriting.
+     * Triage remediation: **Bypass `sdd_egm_remediator_design`**. Dispositions are recorded directly into `TargetArtifact` triage columns, and accepted changes are applied directly to the plan file with targeted line edits, applied bottom-up or after a fresh re-read, to prevent coordinate drift and avoid full-document rewriting.
 
 4. **Document Loading & Frontmatter Ingestion**:
-   * Read `TargetFile` via `view_file`.
+   * Read `TargetFile`.
    * In OpenSpec Cut Mode, extract `sdd_cut_archetype` from Line-1 frontmatter metadata. In Arbitrary Plan Mode, set `TargetArchetype: null`.
 
 ---
@@ -82,17 +82,14 @@ It operates polymorphically over both canonical OpenSpec cut specifications (`do
      ```
 
 3. **Invoke Review Synthesizer**:
-   * Dispatch `sdd_egm_synthesizer_review` via batch `invoke_subagent`:
+   * Launch `sdd_egm_synthesizer_review` (role `Technical Design Review Synthesizer`, workspace `inherit`) with this JSON as its prompt:
      ```json
      {
-       "Subagents": [
-         {
-           "TypeName": "sdd_egm_synthesizer_review",
-           "Role": "Technical Design Review Synthesizer",
-           "Workspace": "inherit",
-           "Prompt": "{\"TargetFile\": \"<resolved_target_file>\", \"TargetArtifact\": \"<resolved_target_artifact>\", \"TargetArchetype\": \"<sdd_cut_archetype_or_null>\", \"ContextDocuments\": [\"<concepts_brief_or_empty>\"], \"InitialFindingIdSeed\": 1}"
-         }
-       ]
+       "TargetFile": "<resolved_target_file>",
+       "TargetArtifact": "<resolved_target_artifact>",
+       "TargetArchetype": "<sdd_cut_archetype_or_null>",
+       "ContextDocuments": ["<concepts_brief_or_empty>"],
+       "InitialFindingIdSeed": 1
      }
      ```
    * Display a status notification in chat indicating that the review swarm has been dispatched in the background.
@@ -127,7 +124,7 @@ It operates polymorphically over both canonical OpenSpec cut specifications (`do
        - Table 3 (Relitigations) mapped to `REJECTED`
        - Table 4 (Minor Formatting) mapped to `ACCEPTED`
      - Table 1 (Macro Architecture) and all 🔴 Blocker findings are presented for explicit human review and disposition.
-     - Dispatches batch `DesignRemediationTask` with `action: "MUTATE"` containing all staged decision records to `sdd_egm_remediator_design` via `invoke_subagent(Subagents=[{"TypeName": "sdd_egm_remediator_design", "Role": "Technical Design Document Remediator", "Workspace": "inherit", "Prompt": ...}])`.
+     - Dispatches a batch `DesignRemediationTask` with `action: "MUTATE"` containing all staged decision records to `sdd_egm_remediator_design` (role `Technical Design Document Remediator`, workspace `inherit`).
    * **Option 2: Focused Walkthrough (Recommended)**:
      - Interactive turn-by-turn resolution stepping through Table 1, 🔴 Blockers, and 🟡 Majors with orchestrator skepticism stress-tests.
      - Executes the **Pipelined Walkthrough Protocol** (defined in Stage 4.3: dispatch Finding $k$ to `sdd_egm_remediator_design` in the background and render Finding $k+1$ in the same turn without waiting).
@@ -154,8 +151,8 @@ It operates polymorphically over both canonical OpenSpec cut specifications (`do
    * Triage state is maintained directly between `goldfish_review_report.md` on disk and in-memory `DesignDecisionRecord` payloads dispatched to `sdd_egm_remediator_design`.
 
 3. **Delegation to `sdd_egm_remediator_design` & Pipelined Execution Protocol**:
-   * Spawn `sdd_egm_remediator_design` once via `invoke_subagent(Subagents=[{"TypeName": "sdd_egm_remediator_design", "Role": "Technical Design Document Remediator", "Workspace": "inherit", "Prompt": "<DesignRemediationTask>"}])` and dispatch subsequent `DesignRemediationTask` envelopes over `send_message` with `action: "MUTATE"` and `decisions: [...]`.
-   * `sdd_egm_remediator_design` executes fresh disk re-reads of `goldfish_review_report.md`, updates triage columns (`Disposition`, `Resolution / Invariant`), surgically patches `design.md` via `replace_file_content`, reconciles cross-section ripples live on disk, and emits `TurnAcknowledgment`.
+   * Launch `sdd_egm_remediator_design` once (role `Technical Design Document Remediator`, workspace `inherit`) with the first `DesignRemediationTask` as its prompt, and send subsequent `DesignRemediationTask` envelopes over `send_message` with `action: "MUTATE"` and `decisions: [...]`.
+   * `sdd_egm_remediator_design` executes fresh disk re-reads of `goldfish_review_report.md`, updates triage columns (`Disposition`, `Resolution / Invariant`), surgically patches `design.md` with targeted line edits, reconciles cross-section ripples live on disk, and emits `TurnAcknowledgment`.
    * **Pipelined Walkthrough Invariant ($N_{in\_flight} \le 1$)**:
      - The orchestrator dispatches remediation for Finding $k$ in the background and presents Finding $k+1$ to the user in the same turn without blocking.
      - When the user responds with a decision for Finding $k+1$, the orchestrator checks the incoming inbox for Finding $k$'s `TurnAcknowledgment`:

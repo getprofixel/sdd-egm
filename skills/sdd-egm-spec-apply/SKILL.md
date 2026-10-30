@@ -46,7 +46,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 7. **Offline Execution Perimeter**:
    * The orchestrator and all dispatched subagents MUST NOT execute mutating cloud commands (`terraform apply`, `gcloud`), container builds (`docker build`, `podman build`, `pack`), or background daemon processes during automated workflow phases. Verification is bounded strictly to local filesystem inspection, static linting, offline unit tests, and declared `tests/eval/` behavioral evaluation harnesses.
 8. **Single-Spawn Subagent Reuse, Serial Writer Barrier & Cold-Spawn Fallback Handover**:
-    * **Single-Spawn Subagent Reuse**: Spawn each implementer role (`sdd_egm_red_implementer`, `sdd_egm_green_implementer`) **once** via `invoke_subagent(Subagents=[{"TypeName": ..., "Role": ..., "Workspace": "inherit", "Prompt": ...}])`. Record each implementer's returned `ConversationId` (`red_worker_id`, `green_worker_id`) and reuse that `ConversationId` via `send_message(Recipient=<worker_conversation_id>, Message=...)` across all subsequent repair iterations rather than re-spawning fresh subagents on every loop. Audit synthesizers (`sdd_egm_synthesizer_test_audit`, `sdd_egm_synthesizer_code_critic`) are the exception: they finish after writing their report and discard later messages, so dispatch a fresh synthesizer via `invoke_subagent` for every audit and re-audit.
+    * **Single-Spawn Subagent Reuse**: Spawn each implementer role (`sdd_egm_red_implementer`, `sdd_egm_green_implementer`) **once** with `invoke_subagent` in the current workspace (`inherit`). Record the conversation ID each launch returns (`red_worker_id`, `green_worker_id`) and send every later repair turn to that ID with `send_message` instead of launching a fresh subagent each loop. Audit synthesizers (`sdd_egm_synthesizer_test_audit`, `sdd_egm_synthesizer_code_critic`) are the exception: they finish after writing their report and discard later messages, so dispatch a fresh synthesizer via `invoke_subagent` for every audit and re-audit.
     * **Single-Writer Serial Execution Barrier**: Never execute `sdd_egm_red_implementer` and `sdd_egm_green_implementer` concurrently. Wait for the active worker's 4-Part Worker Verification Report (`Outcome`, `What changed`, `Verification`, `Open items`) before transitioning phases or mutating `.test_lock.json`.
     * **Cold-Spawn Fallback Handover**: If `send_message(Recipient=<worker_conversation_id>, Message=...)` fails or the subagent context window is exhausted, cold-spawn a replacement worker via `invoke_subagent` (Invariant 8 format) passing a structured **4-Part Handover Context** (`Prior Diff`, `Failed Command`, `Exact Error Trace`, `Prior Hypothesis`).
 9. **Path-Scoped Test Commit Amendment & Batch Intake**:
@@ -63,7 +63,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
    * Validate `<subsystem_id>` against regex pattern `^[a-zA-Z0-9_-]+$`.
    * Discover `{openspec_root}` at `docs/openspec/` (or fallback `.openspec/`).
    * Resolve `<plugin_root>` dynamically by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-spec-apply/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm` or `~/.gemini/config/plugins/sdd-egm`.
-   * Inspect `{openspec_root}/specs/<subsystem_id>/spec.md` and `design.md` via `view_file`. Halt with an actionable error if either document is missing.
+   * Inspect `{openspec_root}/specs/<subsystem_id>/spec.md` and `design.md`. Halt with an actionable error if either document is missing.
    * Confirm git repository presence via `git rev-parse --is-inside-work-tree` or checking whether `.git` exists as a file or directory (`Path(".git").exists()`).
    * When starting a fresh cut from `sdd_status: DRAFT` (and NOT entering the `EVAL_PENDING` Resume / Promotion Fast-Path below), clear any stale `.test_lock.json` remaining in workspace root or subsystem directory from prior runs via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.
    * Preserve and use the engineer's configured git identity (`user.name` and `user.email`) for automated baseline and amend commits.
@@ -76,7 +76,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
      - `container_service` -> `packaged_service`
      - `deployed_cloud_app` -> `declarative_infra`
      - `cloud_infrastructure` -> `declarative_infra`
-   * Establish tri-state routing across `in_memory_library`, `packaged_service`, and `declarative_infra`, and load the matching track reference once via `view_file`:
+   * Establish tri-state routing across `in_memory_library`, `packaged_service`, and `declarative_infra`, and read the matching track reference once:
      - `in_memory_library`: read `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"`.
      - `packaged_service`: read `"<plugin_root>/skills/sdd-egm-spec-apply/references/packaged-service.md"`.
      - `declarative_infra`: if specification parsing extracts zero cloud resource declarations, halt immediately with `SPEC_NO_DECLARATIVE_DIRECTIVES`; otherwise read `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"`.
@@ -92,10 +92,10 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 ### Step 2: Red Phase (Test Compilation & Baseline Verification)
 
 #### Track A: Procedural Tracks (`in_memory_library`, `packaged_service`)
-* Look up and execute §Step 2 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"` (or `packaged-service.md`; read via `view_file` if not already loaded in Step 1.2): ensure `.test_lock.json` is unlocked, dispatch `sdd_egm_red_implementer` (`red_worker_id`), physically execute the test runner and (when declared) `Test Tier: eval` suites to confirm True Red failure (`exit code != 0`, rejecting any `False Positive Red State`), commit the Red test baseline (`git add <target_test_files> && git commit --no-verify -m "test: red-phase test baseline for <subsystem_id>"`), and render the Red Phase Execution Summary in chat.
+* Look up and execute §Step 2 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"` (or `packaged-service.md`; read it if not already loaded in Step 1.2): ensure `.test_lock.json` is unlocked, dispatch `sdd_egm_red_implementer` (`red_worker_id`), physically execute the test runner and (when declared) `Test Tier: eval` suites to confirm True Red failure (`exit code != 0`, rejecting any `False Positive Red State`), commit the Red test baseline (`git add <target_test_files> && git commit --no-verify -m "test: red-phase test baseline for <subsystem_id>"`), and render the Red Phase Execution Summary in chat.
 
 #### Track B: Declarative Track (`declarative_infra`)
-* Look up and execute §Step 2 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"` (read via `view_file` if not already loaded in Step 1.2).
+* Look up and execute §Step 2 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"` (read it if not already loaded in Step 1.2).
 
 ---
 
@@ -103,7 +103,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 
 #### Track A: Procedural Tracks (`in_memory_library`, `packaged_service`)
 1. **Gate 1 Test Rigor Audit & Remediation (Step 3.5)**:
-   * Look up and execute §Step 3 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"` (or `packaged-service.md`; read via `view_file` if not already loaded in Step 1.2): dispatch `sdd_egm_synthesizer_test_audit`, and if `Status == "CHANGES_REQUESTED"`, remediate via `sdd_egm_red_implementer`, stage and amend only `tests/` in the Red baseline commit (Invariant 9), and re-verify Gate 1 until `Status == "APPROVED"`.
+   * Look up and execute §Step 3 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"` (or `packaged-service.md`; read it if not already loaded in Step 1.2): dispatch `sdd_egm_synthesizer_test_audit`, and if `Status == "CHANGES_REQUESTED"`, remediate via `sdd_egm_red_implementer`, stage and amend only `tests/` in the Red baseline commit (Invariant 9), and re-verify Gate 1 until `Status == "APPROVED"`.
 2. **Present Interactive Confirmation Gate 1 & STOP**:
    * Present interactive options in chat and wait for user response:
      - `1. Proceed to Green Phase (Recommended)`
@@ -123,7 +123,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 
 #### Track A: Procedural Tracks (`in_memory_library`, `packaged_service`)
 1. **Green Implementation, Tampering Interception & Verification (`Step 4a` / `Step 4b`)**:
-   * Look up and execute §Step 4 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"` (or `packaged-service.md`; read via `view_file` if not already loaded in Step 1.2): spawn `sdd_egm_green_implementer` (`green_worker_id`) and iterate `Step 4a` (native unit tests, static linters, and `hadolint` on `packaged_service`) and `Step 4b` (live evaluations when enabled, recording `eval_status`).
+   * Look up and execute §Step 4 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"` (or `packaged-service.md`; read it if not already loaded in Step 1.2): spawn `sdd_egm_green_implementer` (`green_worker_id`) and iterate `Step 4a` (native unit tests, static linters, and `hadolint` on `packaged_service`) and `Step 4b` (live evaluations when enabled, recording `eval_status`).
 2. **Orchestrator Impasse, Broken-Test Amendment (Step 4.5) & Tampering Interception**:
    * If `IMPASSE_BROKEN_TEST` is received (whether from a unit test or an evaluation harness bug):
      - When a genuine test or eval harness bug is confirmed during Step 4.5 remediation, unlock `.test_lock.json` (`python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`), reuse `sdd_egm_red_implementer` via `send_message(Recipient=red_worker_id, Message=...)` to fix the test or `tests/eval/` harness, re-run Gate 1 audit, stage and amend only test files via `git add tests/ && git commit --amend --no-edit --no-verify --only -- tests/` so dirty production files are never swept into the Red test commit, and re-seal `.test_lock.json` via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" snapshot --test-dir tests --lock-file .test_lock.json`.
@@ -137,7 +137,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
      - `3. Refine Production Implementation (Green Phase)`
 
 #### Track B: Declarative Track (`declarative_infra`)
-* Look up and execute §Step 4 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"` (read via `view_file` if not already loaded in Step 1.2).
+* Look up and execute §Step 4 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"` (read it if not already loaded in Step 1.2).
 
 ---
 
@@ -145,7 +145,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 
 #### Track A & B: Procedural Tracks (`in_memory_library`, `packaged_service`)
 1. **Critic Swarm & Track Hygiene**:
-   * Look up and execute §Step 5 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"` (or `packaged-service.md`; read via `view_file` if not already loaded in Step 1.2) to dispatch `sdd_egm_synthesizer_code_critic` (with asymmetric repair scoping on Iteration >= 2, plus Mock Trap exemption and 4-point container recipe hygiene audit on `packaged_service`).
+   * Look up and execute §Step 5 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"` (or `packaged-service.md`; read it if not already loaded in Step 1.2) to dispatch `sdd_egm_synthesizer_code_critic` (with asymmetric repair scoping on Iteration >= 2, plus Mock Trap exemption and 4-point container recipe hygiene audit on `packaged_service`).
 2. **Executive Triage Menu**:
    * If the report has zero findings, skip to Confirmation Gate 3. Otherwise present 3 options:
      - `Option 1: Fast Path`: one table of all findings with a recommended disposition for each. 🔴 Blockers need an explicit decision; the engineer confirms or edits the rest in one reply.
@@ -160,7 +160,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
    * Present options: `1. Proceed to Finalization (Recommended)`, `2. Re-run Code Critic Swarm`, `3. Re-run Native Tests`.
 
 #### Track C: Declarative Track (`declarative_infra`)
-* Look up and execute §Step 5 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"` (read via `view_file` if not already loaded in Step 1.2).
+* Look up and execute §Step 5 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"` (read it if not already loaded in Step 1.2).
 
 ---
 

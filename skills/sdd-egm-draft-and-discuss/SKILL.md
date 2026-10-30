@@ -95,7 +95,7 @@ Conduct focused, 1-by-1 single-question Socratic interviews to align requirement
 
 ## Phase 2: Staged Technical Drafting & Human Gating
 
-Drafting proceeds strictly sequentially across 3 stages within `{openspec_root}/specs/<subsystem_id>/.design_draft.md` using standard workspace file mutations (`write_to_file` / `replace_file_content` with `ArtifactMetadata` omitted), separated by explicit human feedback halts (`ask_question(questions=[{"question": ..., "options": [...], "is_multi_select": False}])` or chat confirmation) before advancing.
+Drafting proceeds strictly sequentially across 3 stages within `{openspec_root}/specs/<subsystem_id>/.design_draft.md` using plain workspace file writes and targeted edits (with `ArtifactMetadata` omitted), separated by explicit human feedback halts (`ask_question(questions=[{"question": ..., "options": [...], "is_multi_select": False}])` or chat confirmation) before advancing.
 
 **Approval Option Format**: Show the content being approved in chat first; the `ask_question` modal cannot display tables or full draft sections. Every option must stand on its own, saying what it covers and what happens next (as in the gate examples below); never use bare labels such as `Approve` or `Yes`. A skipped question, or a typed answer that is not an explicit approval, is a revision request.
 

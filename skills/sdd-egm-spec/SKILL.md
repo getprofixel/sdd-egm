@@ -39,14 +39,14 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
 2. **Resolve Docroot & Spec Root**:
    * If `--spec-root <path>` is supplied, verify directory existence and path containment within workspace root (`CanonicalPath(spec_root) <= CanonicalPath(workspace_root)`). If invalid, non-existent, or attempting path traversal outside project root, halt immediately with `InvalidSpecRootError`.
    * Discover `{openspec_root}` by locating `docs/openspec/` with fallback to `.openspec/`. If neither exists, halt immediately with `OpenSpecRootNotFoundError`.
-3. **Turn 1 Loading of `design.md` via `view_file`**:
-   * Inspect `{openspec_root}/specs/<subsystem_slug>/design.md` using `view_file` on Turn 1.
+3. **Turn 1 Loading of `design.md`**:
+   * Read `{openspec_root}/specs/<subsystem_slug>/design.md` on Turn 1.
 4. **Missing Design Document Error Handling**:
    * If `design.md` does not exist on disk, is missing, or is 0 bytes:
      * Halt immediately on Turn 1 without creating or modifying any files with `MissingDesignArtifactError`.
      * Emit an informative error message directing the user to draft the technical design first via `/sdd-egm-draft-and-discuss <subsystem_slug>`:
        ```text
-       Error [MissingDesignArtifactError]: Technical design document not found at docs/openspec/specs/<subsystem_slug>/design.md.
+       Error [MissingDesignArtifactError]: Technical design document not found at {openspec_root}/specs/<subsystem_slug>/design.md.
        Please run /sdd-egm-draft-and-discuss <subsystem_slug> to author the technical design before compiling specifications.
        ```
 5. **Frontmatter Ingestion & Archetype Alias Normalization**:
@@ -114,7 +114,7 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
        * ☁️ **Operational Deployment Scenarios**: Subsystems targeting cloud infrastructure MUST specify explicit deployment scenarios.
        * ❌ **Prohibition on Synthetic Fault-Injection & Latency Scenarios**: Do NOT author abstract in-memory fault-injection or static file latency scenarios.
 4. **Draft Persistence & Pre-Critic Concordance Linting**:
-   * Write the compiled draft specification to `{openspec_root}/specs/<subsystem_slug>/spec.md` via `write_to_file` retaining `sdd_status: DRAFT` in frontmatter.
+   * Write the compiled draft specification to `{openspec_root}/specs/<subsystem_slug>/spec.md` as a plain workspace file, retaining `sdd_status: DRAFT` in frontmatter.
    * Execute pre-critic structural concordance linting:
      ```bash
      python3 "<plugin_root>/scripts/sdd_egm_concordance_lint.py" --target "{openspec_root}/specs/<subsystem_slug>/spec.md"
@@ -126,42 +126,17 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
 ### Step 3: Automated Parity Audit (`sdd_egm_spec_critic`) & Closed-Loop Reconciliation
 
 1. **Dispatch Spec Verifier Subagent**:
-   * Dispatch `sdd_egm_spec_critic` via `invoke_subagent` using the Antigravity `Subagents` list schema with TargetArtifact `{openspec_root}/specs/<subsystem_slug>/spec.md`:
-     ```json
-     {
-       "Subagents": [
-         {
-           "TypeName": "sdd_egm_spec_critic",
-           "Role": "Specification Parity Critic",
-           "Workspace": "inherit",
-           "Prompt": "Audit docs/openspec/specs/<subsystem_slug>/spec.md for parity with docs/openspec/specs/<subsystem_slug>/design.md."
-         }
-       ]
-     }
-     ```
+   * Launch `sdd_egm_spec_critic` (role `Specification Parity Critic`, workspace `inherit`) with TargetArtifact `{openspec_root}/specs/<subsystem_slug>/spec.md` and the prompt: `Audit {openspec_root}/specs/<subsystem_slug>/spec.md for parity with {openspec_root}/specs/<subsystem_slug>/design.md.`
 2. **Await Verification Report, Structured JSON Payload Extraction & Model-Upgrade Retry**:
    * Await critique findings via `send_message`. Extract structured `CriticResponseReport` JSON payload containing `parity_verdict` (`"PASS"` or `"FAIL"`) and `defects`.
-   * If response payload cannot be extracted or deserialized as JSON, or if a verifier/remediator subagent retry requires a model-upgrade override, retry the invocation via `invoke_subagent(Subagents=[...])` passing the explicit `Model` override parameter (`"Model": "inherit"`) inside the `Subagents` entry:
-     ```json
-     {
-       "Subagents": [
-         {
-           "TypeName": "sdd_egm_spec_critic",
-           "Role": "Specification Parity Critic (Model Upgrade Retry)",
-           "Workspace": "inherit",
-           "Model": "inherit",
-           "Prompt": "Re-format and emit the CriticResponseReport JSON payload for docs/openspec/specs/<subsystem_slug>/spec.md."
-         }
-       ]
-     }
-     ```
+   * If response payload cannot be extracted or deserialized as JSON, or if a verifier/remediator subagent retry requires a model-upgrade override, retry once: launch `sdd_egm_spec_critic` again (role `Specification Parity Critic (Model Upgrade Retry)`, workspace `inherit`) with the model override set to `inherit`, so it runs on your model instead of its default `flash`, and the prompt: `Re-format and emit the CriticResponseReport JSON payload for {openspec_root}/specs/<subsystem_slug>/spec.md.`
    * If parsing fails on the second attempt, halt deterministically with `CriticResponseParseError`.
 3. **Closed-Loop Discrepancy Reconciliation**:
    * If `sdd_egm_spec_critic` reports parity discrepancies, missing requirements, numbering gaps, or non-RFC 2119 keywords:
      * Execute a closed-loop reconciliation cycle (capped at a maximum of 5 iterations).
      * Update `{openspec_root}/specs/<subsystem_slug>/spec.md` on disk to resolve defects and align with `design.md`.
      * Renumber requirements to maintain sequential, gapless `REQ-XXXX` continuity and re-run `python3 "<plugin_root>/scripts/sdd_egm_concordance_lint.py" --target "{openspec_root}/specs/<subsystem_slug>/spec.md"` asserting exit code `0`.
-     * Re-use `sdd_egm_spec_critic` via `send_message` (or re-dispatch via `invoke_subagent(Subagents=[{"TypeName": "sdd_egm_spec_critic", "Role": "Specification Parity Critic", "Workspace": "inherit", "Model": "inherit", "Prompt": ...}])`) for verification.
+     * Re-use `sdd_egm_spec_critic` via `send_message` (or launch it again with role `Specification Parity Critic`, workspace `inherit`, and the model override `inherit`) for verification.
 4. **Final Clean Pass**:
    * Upon clean audit (`parity_verdict == "PASS"`) and clean concordance lint (`exit code 0`), retain `{openspec_root}/specs/<subsystem_slug>/spec.md` on disk with `sdd_status: DRAFT`.
 
