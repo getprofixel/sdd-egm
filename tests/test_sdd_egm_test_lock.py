@@ -1,0 +1,364 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Tests for scripts/sdd_egm_test_lock.py.
+
+Runs with `python3 -m unittest discover -s tests -t .` or with pytest.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import io
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from typing import Callable, Tuple
+import unittest
+
+from scripts import sdd_egm_test_lock as test_lock
+
+GIT = shutil.which("git")
+
+
+def _run(fn: Callable[..., int], *args, **kwargs) -> Tuple[int, str]:
+  """Calls fn and returns its exit code and captured stdout."""
+  buffer = io.StringIO()
+  with contextlib.redirect_stdout(buffer):
+    code = fn(*args, **kwargs)
+  return code, buffer.getvalue()
+
+
+def _git(repo: Path, *args: str) -> str:
+  """Runs a git command in repo with a fixed identity and returns stdout."""
+  proc = subprocess.run(
+      [
+          "git",
+          "-c",
+          "user.name=Test",
+          "-c",
+          "user.email=test@example.com",
+          "-c",
+          "commit.gpgsign=false",
+          *args,
+      ],
+      cwd=repo,
+      check=True,
+      capture_output=True,
+      text=True,
+  )
+  return proc.stdout.strip()
+
+
+class TestLockTest(unittest.TestCase):
+  """End-to-end tests of snapshot, verify, and unlock on temporary trees."""
+
+  def setUp(self):
+    super().setUp()
+    self._tmp = tempfile.TemporaryDirectory()
+    base = Path(self._tmp.name).resolve()
+    self.root = base / "repo"
+    self.scratch = base / "scratch"
+    self.root.mkdir()
+    self.scratch.mkdir()
+    self.tests_dir = self.root / "tests"
+    self.tests_dir.mkdir()
+    (self.tests_dir / "test_alpha.py").write_bytes(b"def test_alpha():\n  pass\n")
+    (self.tests_dir / "fixtures").mkdir()
+    (self.tests_dir / "fixtures" / "data.json").write_bytes(b'{"a": 1}\n')
+    self.lock_file = self.scratch / ".test_lock.json"
+
+  def tearDown(self):
+    self._tmp.cleanup()
+    super().tearDown()
+
+  def _snapshot(self, **kwargs) -> Tuple[int, str]:
+    kwargs.setdefault("test_dir", self.tests_dir)
+    kwargs.setdefault("lock_file", self.lock_file)
+    kwargs.setdefault("repo_root", self.root)
+    return _run(test_lock.snapshot, **kwargs)
+
+  def _verify(self, **kwargs) -> Tuple[int, str]:
+    kwargs.setdefault("test_dir", self.tests_dir)
+    kwargs.setdefault("lock_file", self.lock_file)
+    kwargs.setdefault("repo_root", self.root)
+    return _run(test_lock.verify, **kwargs)
+
+  def _manifest(self) -> dict:
+    return json.loads(self.lock_file.read_text(encoding="utf-8"))
+
+  def test_snapshot_without_git_writes_backup_and_manifest(self):
+    code, out = self._snapshot()
+
+    self.assertEqual(code, 0, out)
+    manifest = self._manifest()
+    self.assertEqual(manifest["schema_version"], "1.2.0")
+    self.assertIsNone(manifest["locked_commit"])
+    self.assertEqual(manifest["test_globs"], [])
+    self.assertEqual(
+        set(manifest["files"]),
+        {"tests/test_alpha.py", "tests/fixtures/data.json"},
+    )
+    backup = Path(manifest["backup_dir"])
+    self.assertEqual(backup, self.scratch / ".test_lock.json.backup")
+    self.assertEqual(
+        (backup / "tests/test_alpha.py").read_bytes(),
+        (self.tests_dir / "test_alpha.py").read_bytes(),
+    )
+    self.assertTrue((backup / test_lock.BACKUP_MARKER_NAME).is_file())
+    self.assertIn("LOCK_DIGEST: ", out)
+    self.assertIn("LOCK_COMMIT: none", out)
+    self.assertIn(f"LOCK_BACKUP: {backup}", out)
+    self.assertEqual(list(self.root.glob(".test_lock*")), [])
+
+  def test_verify_intact_tree_passes(self):
+    self._snapshot()
+
+    code, out = self._verify()
+
+    self.assertEqual(code, 0, out)
+    self.assertIn("TEST_LOCK_VERIFIED: 2 files verified intact.", out)
+
+  def test_verify_restores_modified_and_deleted_files_from_backup(self):
+    self._snapshot()
+    original = (self.tests_dir / "test_alpha.py").read_bytes()
+    (self.tests_dir / "test_alpha.py").write_bytes(b"def test_alpha():\n  assert True\n")
+    (self.tests_dir / "fixtures" / "data.json").unlink()
+
+    code, out = self._verify()
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("TAMPERING_DETECTED", out)
+    self.assertIn("TEST_LOCK_RESTORED: 2 restored and 0 removed using backup", out)
+    self.assertEqual((self.tests_dir / "test_alpha.py").read_bytes(), original)
+    self.assertTrue((self.tests_dir / "fixtures" / "data.json").is_file())
+    quarantined = list(
+        (self.scratch / test_lock.QUARANTINE_DIR_NAME).glob(
+            "*/tests/test_alpha.py"
+        )
+    )
+    self.assertEqual(len(quarantined), 1)
+    self.assertIn(b"assert True", quarantined[0].read_bytes())
+    self.assertFalse((self.root / test_lock.QUARANTINE_DIR_NAME).exists())
+    code, out = self._verify()
+    self.assertEqual(code, 0, out)
+
+  def test_verify_quarantines_and_removes_added_files(self):
+    self._snapshot()
+    (self.tests_dir / "new_dir").mkdir()
+    (self.tests_dir / "new_dir" / "test_added.py").write_bytes(b"x = 1\n")
+
+    code, out = self._verify()
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("added=['tests/new_dir/test_added.py']", out)
+    self.assertIn("1 removed", out)
+    self.assertFalse((self.tests_dir / "new_dir").exists())
+    self.assertEqual(
+        len(
+            list(
+                (self.scratch / test_lock.QUARANTINE_DIR_NAME).glob(
+                    "*/tests/new_dir/test_added.py"
+                )
+            )
+        ),
+        1,
+    )
+
+  def test_verify_reports_incomplete_restore_when_backup_was_tampered(self):
+    self._snapshot()
+    backup = Path(self._manifest()["backup_dir"])
+    (backup / "tests/test_alpha.py").write_bytes(b"forged\n")
+    (self.tests_dir / "test_alpha.py").write_bytes(b"tampered\n")
+
+    code, out = self._verify()
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("RESTORE_INCOMPLETE: ['tests/test_alpha.py']", out)
+    self.assertEqual((self.tests_dir / "test_alpha.py").read_bytes(), b"tampered\n")
+
+  def test_glob_locks_only_matching_files_outside_tests_dir(self):
+    package = self.root / "pkg"
+    (package / "sub").mkdir(parents=True)
+    (package / "lib.py").write_bytes(b"VALUE = 1\n")
+    (package / "lib_test.py").write_bytes(b"def test_lib():\n  pass\n")
+    (package / "sub" / "util_test.py").write_bytes(b"def test_util():\n  pass\n")
+
+    code, out = self._snapshot(test_dir=package, test_globs=["*_test.py"])
+
+    self.assertEqual(code, 0, out)
+    self.assertEqual(
+        set(self._manifest()["files"]),
+        {"pkg/lib_test.py", "pkg/sub/util_test.py"},
+    )
+    (package / "lib.py").write_bytes(b"VALUE = 2\n")
+    code, out = self._verify(test_dir=package)
+    self.assertEqual(code, 0, out)
+    (package / "sub" / "util_test.py").write_bytes(b"broken\n")
+    code, out = self._verify(test_dir=package)
+    self.assertEqual(code, 1, out)
+    self.assertIn("modified=['pkg/sub/util_test.py']", out)
+
+  def test_directory_outside_tests_requires_glob(self):
+    package = self.root / "pkg"
+    package.mkdir()
+    (package / "lib_test.py").write_bytes(b"pass\n")
+
+    code, out = self._snapshot(test_dir=package)
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("INVALID_TEST_DIR_BOUNDARY", out)
+    self.assertIn("--test-glob", out)
+    self.assertFalse(self.lock_file.exists())
+
+  def test_directory_outside_repository_is_rejected(self):
+    code, out = self._snapshot(test_dir=self.scratch, test_globs=["*"])
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("INVALID_TEST_DIR_BOUNDARY", out)
+
+  def test_backup_dir_inside_test_dir_is_rejected(self):
+    code, out = self._snapshot(backup_dir=self.tests_dir / "backup")
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("INVALID_BACKUP_DIR", out)
+
+  def test_backup_dir_containing_repository_is_rejected(self):
+    code, out = self._snapshot(backup_dir=self.root.parent)
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("contains the repository root", out)
+
+  def test_non_empty_folder_without_marker_is_never_used_as_backup(self):
+    foreign = self.scratch / "foreign"
+    foreign.mkdir()
+    (foreign / "keep.txt").write_text("keep", encoding="utf-8")
+
+    code, out = self._snapshot(backup_dir=foreign)
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("INVALID_BACKUP_DIR", out)
+    self.assertTrue((foreign / "keep.txt").is_file())
+
+  def test_resnapshot_replaces_previous_backup(self):
+    self._snapshot()
+    (self.tests_dir / "test_beta.py").write_bytes(b"def test_beta():\n  pass\n")
+
+    code, out = self._snapshot()
+
+    self.assertEqual(code, 0, out)
+    backup = Path(self._manifest()["backup_dir"])
+    self.assertTrue((backup / "tests/test_beta.py").is_file())
+    self.assertEqual(self._manifest()["file_count"], 3)
+
+  def test_verify_rejects_mismatched_test_globs(self):
+    package = self.root / "pkg"
+    package.mkdir()
+    (package / "lib_test.py").write_bytes(b"pass\n")
+    self._snapshot(test_dir=package, test_globs=["*_test.py"])
+
+    code, out = self._verify(test_dir=package, test_globs=["*.py"])
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("does not match the locked test_globs", out)
+
+  def test_unlock_removes_lock_and_backup_and_is_idempotent(self):
+    self._snapshot()
+    backup = Path(self._manifest()["backup_dir"])
+
+    code, out = _run(test_lock.unlock, self.lock_file)
+
+    self.assertEqual(code, 0, out)
+    self.assertFalse(self.lock_file.exists())
+    self.assertFalse(backup.exists())
+    code, out = _run(test_lock.unlock, self.lock_file)
+    self.assertEqual(code, 0, out)
+
+  def test_unlock_keeps_folder_without_marker(self):
+    foreign = self.scratch / "foreign"
+    foreign.mkdir()
+    (foreign / "keep.txt").write_text("keep", encoding="utf-8")
+
+    code, out = _run(test_lock.unlock, self.lock_file, backup_dir=foreign)
+
+    self.assertEqual(code, 0, out)
+    self.assertIn("BACKUP_DIR_KEPT", out)
+    self.assertTrue((foreign / "keep.txt").is_file())
+
+  def test_cli_round_trip(self):
+    args = [
+        "--test-dir",
+        str(self.tests_dir),
+        "--lock-file",
+        str(self.lock_file),
+        "--repo-root",
+        str(self.root),
+    ]
+    self.assertEqual(_run(test_lock.main, ["snapshot", *args])[0], 0)
+    self.assertEqual(_run(test_lock.main, ["verify", *args])[0], 0)
+    self.assertEqual(
+        _run(test_lock.main, ["unlock", "--lock-file", str(self.lock_file)])[0],
+        0,
+    )
+    self.assertFalse(self.lock_file.exists())
+
+  @unittest.skipIf(GIT is None, "git is not installed")
+  def test_snapshot_records_commit_inside_git_repository(self):
+    _git(self.root, "init", "-q")
+    _git(self.root, "add", "-A")
+    _git(self.root, "commit", "-q", "-m", "baseline")
+    head = _git(self.root, "rev-parse", "HEAD")
+
+    code, out = self._snapshot()
+
+    self.assertEqual(code, 0, out)
+    self.assertEqual(self._manifest()["locked_commit"], head)
+    self.assertIn(f"LOCK_COMMIT: {head}", out)
+
+  @unittest.skipIf(GIT is None, "git is not installed")
+  def test_legacy_1_1_0_lock_still_restores_from_git(self):
+    _git(self.root, "init", "-q")
+    _git(self.root, "add", "-A")
+    _git(self.root, "commit", "-q", "-m", "baseline")
+    head = _git(self.root, "rev-parse", "HEAD")
+    files = {
+        rel: hashlib.sha256((self.root / rel).read_bytes()).hexdigest()
+        for rel in ("tests/test_alpha.py", "tests/fixtures/data.json")
+    }
+    self.lock_file.write_text(
+        json.dumps({
+            "schema_version": "1.1.0",
+            "created_at": "2026-01-01T00:00:00+00:00",
+            "locked_commit": head,
+            "test_directory": "tests",
+            "file_count": len(files),
+            "files": files,
+        }),
+        encoding="utf-8",
+    )
+    original = (self.tests_dir / "test_alpha.py").read_bytes()
+    (self.tests_dir / "test_alpha.py").write_bytes(b"tampered\n")
+
+    code, out = self._verify()
+
+    self.assertEqual(code, 1, out)
+    self.assertIn(f"using {head[:12]}", out)
+    self.assertEqual((self.tests_dir / "test_alpha.py").read_bytes(), original)
+
+
+if __name__ == "__main__":
+  unittest.main()

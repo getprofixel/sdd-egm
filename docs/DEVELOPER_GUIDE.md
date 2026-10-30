@@ -273,10 +273,10 @@ Executes a **6-step hermetic Red-Green TDD lifecycle** that detects and reverses
        * `sdd_egm_code_auditor_test_rigor` (`model: inherit`) — conducts sabotage/mutation analysis to catch vacuous assertions, circular mocks, missing negative fault checks (`pytest.raises`), raw text-scraping of declarative configs that belong in the `linter` tier, and mocks of removed or deprecated external APIs.
        * `sdd_egm_code_auditor_eval_rigor` (`model: flash`) — audits `eval`-tier suites in `tests/eval/` against their declared `* **Eval Harness:**` and `* **Grading Method:**` (tool-call trajectory checks and/or LLM judge rubrics) and checks that eval and judge models are current (fast-passing when no `tests/eval/` files are touched).
      * If Gate 1 identifies test defects, the orchestrator resumes the existing `sdd_egm_red_implementer` statefully via `send_message` to repair the tests.
-     * Once Gate 1 passes, executes `python3 scripts/sdd_egm_test_lock.py snapshot` to record SHA-256 hashes of all test files and the locked commit in `.test_lock.json`.
+     * Once Gate 1 passes, executes `python3 scripts/sdd_egm_test_lock.py snapshot` to record SHA-256 hashes of all test files in `.test_lock.json` and copy the files to `.test_lock.json.backup/` (no git required).
    * **Step 4 (Green Phase — Production Implementation, Static Linter Gate & Lock Verification)**:
      * Spawns `sdd_egm_green_implementer` to author production code (`src/encoder.py`) until the unit test suite and configured static linters pass 100% green.
-     * Runs `python3 scripts/sdd_egm_test_lock.py verify` after every Green turn—any unauthorized change to `tests/` is detected, the locked files are restored from the locked commit, and the tampered copies are kept in `.test_lock_quarantine/`.
+     * Runs `python3 scripts/sdd_egm_test_lock.py verify` after every Green turn—any unauthorized change to `tests/` is detected, the locked files are restored from the backup copy, and the tampered copies are kept in `.test_lock_quarantine/`.
    * **Step 5 (Gate 2 Code Critic Swarm)**:
      * Dispatches `sdd_egm_synthesizer_code_critic`, which orchestrates the 5 Gate 2 code critics in parallel:
        * `sdd_egm_code_auditor_authenticity` (`model: inherit`) — detects hardcoded stubs, fake returns, and mock traps
@@ -285,7 +285,7 @@ Executes a **6-step hermetic Red-Green TDD lifecycle** that detects and reverses
        * `sdd_egm_code_auditor_runtime_resilience` (`model: flash`) — audits bounded timeouts, resource cleanup, and exception handling
        * `sdd_egm_code_auditor_prompt_governance` (`model: flash`) — audits prompts and agent configs for credential leaks, over-broad tools and goals, token waste, and outdated model or AI API versions
      * If Gate 2 flags production defects, `sdd_egm_green_implementer` is resumed statefully via `send_message` to remediate them while `scripts/sdd_egm_test_lock.py verify` guards `tests/`.
-   * **Step 6 (Unlock, Requirement Check-Off & Reporting)**: Runs `python3 scripts/sdd_egm_test_lock.py unlock` to remove the temporary `.test_lock.json` (and unlinks any `scratch/probe_*.py` scripts), marks all satisfied requirements `[x]` in `spec.md`, and emits `docs/openspec/specs/url_encoder/spec_apply_report.md`.
+   * **Step 6 (Unlock, Requirement Check-Off & Reporting)**: Runs `python3 scripts/sdd_egm_test_lock.py unlock` to remove the temporary `.test_lock.json` and its backup (and unlinks any `scratch/probe_*.py` scripts), marks all satisfied requirements `[x]` in `spec.md`, and emits `docs/openspec/specs/url_encoder/spec_apply_report.md`.
 
 #### Output Deliverables Generated
 * `src/encoder.py` & `tests/test_encoder.py`: Verified production code and Gate 1-audited unit test suite.
