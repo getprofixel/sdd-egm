@@ -2,6 +2,7 @@
 name: sdd_egm_green_implementer
 description: 'Production Code Implementer: Writes minimal production code to pass failing test suites without altering test assertions.'
 model: inherit
+mainAgent: false
 subagent: true
 hidden: true
 commandExecutionPolicy: auto

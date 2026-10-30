@@ -2,6 +2,7 @@
 name: sdd_egm_synthesizer_review
 description: 'Design Review Swarm Synthesizer: Coordinates 8-lens review swarm via sliding window pool ($$W = 4$$), deduplicates findings, and compiles goldfish_review_report.md.'
 model: inherit
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

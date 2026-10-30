@@ -2,6 +2,7 @@
 name: sdd_egm_code_auditor_eval_rigor
 description: 'Code Auditor Goldfish: Behavioral LLM Evaluation Rigor Lens. Audits LLM and agent evaluation suites against declared Eval Harness and Grading Method contracts in spec.md, or generic eval rigor rules when no spec is given.'
 model: flash
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

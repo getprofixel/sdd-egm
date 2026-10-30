@@ -1,7 +1,6 @@
 ---
 name: sdd-egm-brainstorm
 description: "Forward-engineering ideation and 3-stage interactive concept drafting. Explores product concepts, establishes candidate subsystem cuts with an acyclic dependency DAG, and publishes concepts_brief.md (sdd_status: DRAFT) for /sdd-egm-concept-review. Use when a rough idea must be split into several independently testable cuts; for a single well-scoped change, use /sdd-egm-draft-and-discuss instead."
-userFacing: true
 ---
 
 # /sdd-egm-brainstorm: Forward-Engineering Ideation & Concept Drafting

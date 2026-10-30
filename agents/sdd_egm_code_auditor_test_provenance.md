@@ -2,6 +2,7 @@
 name: sdd_egm_code_auditor_test_provenance
 description: 'Code Auditor Goldfish: SUT Provenance & Anti-Theater Lens. Audits unit tests for genuine production call-graph grounding and bans prompt-scraping theater.'
 model: inherit
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

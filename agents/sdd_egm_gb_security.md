@@ -1,6 +1,7 @@
 ---
 name: sdd_egm_gb_security
 description: 'Brainstorm Goldfish: Application Security & Attack Surface Lens. Audits IAM roles, secret management, process isolation, and deserialization hazards.'
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

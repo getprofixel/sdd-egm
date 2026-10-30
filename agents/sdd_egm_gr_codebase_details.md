@@ -1,6 +1,7 @@
 ---
 name: sdd_egm_gr_codebase_details
 description: 'Review Goldfish: Physical Codebase Grounding Lens (Tier 2). Verifies physical repository file paths, type signatures, and imports in Section 4 Implementation Plan via code search.'
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

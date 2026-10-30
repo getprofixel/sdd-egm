@@ -1,6 +1,7 @@
 ---
 name: sdd_egm_gr_comprehension
 description: 'Review Goldfish: Naive Reader & Comprehension Lens (Tier 1). Audits Sections 1–4 of design.md for document self-containment, clarity, and readability.'
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

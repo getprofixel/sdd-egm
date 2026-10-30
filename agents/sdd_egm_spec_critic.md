@@ -2,6 +2,7 @@
 name: sdd_egm_spec_critic
 description: 'Spec Compliance Auditor: Validates translation parity between design.md and spec.md, enforcing continuous REQ-XXXX numbering and testable Gherkin scenarios.'
 model: flash
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

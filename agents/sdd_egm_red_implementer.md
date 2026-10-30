@@ -2,6 +2,7 @@
 name: sdd_egm_red_implementer
 description: 'TDD Test Suite Compiler: Converts specification scenarios into failing native unit test suites with syntax validation.'
 model: inherit
+mainAgent: false
 subagent: true
 hidden: true
 commandExecutionPolicy: auto

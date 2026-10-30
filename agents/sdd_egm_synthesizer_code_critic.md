@@ -2,6 +2,7 @@
 name: sdd_egm_synthesizer_code_critic
 description: 'Code Critic Swarm Synthesizer: Coordinates 5-lens code critic swarm via reactive slot reclamation, deduplicates findings, and compiles code audit report.'
 model: inherit
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

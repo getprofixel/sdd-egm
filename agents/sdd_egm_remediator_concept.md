@@ -2,6 +2,7 @@
 name: sdd_egm_remediator_concept
 description: "Roadmap & Concept Brief Remediator: Reconciles candidate cut schemas, updates Mermaid dependency flowcharts, and protects completed cuts in concepts_brief.md."
 model: flash
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

@@ -1,6 +1,7 @@
 ---
 name: sdd_egm_gb_agentic_safety
 description: 'Brainstorm Goldfish: Autonomous Safety & Execution Perimeter Lens. Audits autonomous tool execution hazards, runaway loop ceilings, prompt injections, and human verification gates.'
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

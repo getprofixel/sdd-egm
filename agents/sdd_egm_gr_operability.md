@@ -1,6 +1,7 @@
 ---
 name: sdd_egm_gr_operability
 description: Cross-Tier Operational Architecture Review Specialist
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

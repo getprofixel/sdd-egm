@@ -2,6 +2,7 @@
 name: sdd_egm_code_auditor_test_rigor
 description: 'Code Auditor Goldfish: Test Rigor & Edge Cases Lens. Audits branch coverage, edge conditions, boundary limits, and negative failure paths.'
 model: inherit
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

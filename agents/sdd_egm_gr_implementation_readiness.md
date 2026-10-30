@@ -1,6 +1,7 @@
 ---
 name: sdd_egm_gr_implementation_readiness
 description: 'Review Goldfish: Zero-Decision Implementation Readiness Lens (Tier 2). Audits Section 4 Implementation Plan for exhaustive file lists, complete step-by-step logic, and agentic AI evaluation plans.'
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

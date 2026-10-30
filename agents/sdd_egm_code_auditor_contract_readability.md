@@ -2,6 +2,7 @@
 name: sdd_egm_code_auditor_contract_readability
 description: 'Code Auditor Goldfish: Contract & Readability Lens. Audits API ergonomics, type signatures, error handling branches, doc comments, and clean code idioms.'
 model: flash
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

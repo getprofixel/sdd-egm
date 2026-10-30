@@ -1,6 +1,7 @@
 ---
 name: sdd_egm_gb_migration
 description: 'Brainstorm Goldfish: Migration & Backward Compatibility Lens. Audits schema evolution, protocol versioning, rollout safety, and backward compatibility.'
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

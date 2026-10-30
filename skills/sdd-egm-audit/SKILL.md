@@ -1,7 +1,6 @@
 ---
 name: sdd-egm-audit
 description: Standalone whole-codebase and pending changes pre-commit audit engine. Dispatches Gate 1 Test Rigor and Gate 2 Code Critic Swarms against arbitrary repositories and diffs with unified executive triage reporting.
-userFacing: true
 ---
 
 # /sdd-egm-audit: Standalone Pre-Commit Codebase & Diff Audit Engine

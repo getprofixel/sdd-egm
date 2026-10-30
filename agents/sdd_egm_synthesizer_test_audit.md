@@ -2,6 +2,7 @@
 name: sdd_egm_synthesizer_test_audit
 description: 'Gate 1 Test Audit Synthesizer: Dispatches Gate 1 specialist audit swarm, enforces zero-test guardrails, deduplicates findings, and compiles test audit report.'
 model: inherit
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

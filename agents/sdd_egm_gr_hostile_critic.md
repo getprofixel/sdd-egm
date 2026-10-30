@@ -1,6 +1,7 @@
 ---
 name: sdd_egm_gr_hostile_critic
 description: 'Review Goldfish: Adversarial Architecture Critic (Tier 1). Stress-tests Sections 1–4 against SPOFs, unbacked SLAs, and edge failure conditions.'
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

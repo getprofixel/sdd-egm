@@ -1,7 +1,6 @@
 ---
 name: sdd-egm-concept-review
 description: Dedicated Goldfish review swarm orchestrator and concept hardening engine.
-userFacing: true
 ---
 
 # /sdd-egm-concept-review: Dedicated Goldfish Review Swarm Orchestrator & Concept Hardening Engine

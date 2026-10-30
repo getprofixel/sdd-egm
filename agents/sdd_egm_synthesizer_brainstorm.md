@@ -2,6 +2,7 @@
 name: sdd_egm_synthesizer_brainstorm
 description: 'Brainstorm Swarm Synthesizer: Coordinates 10-lens ideation swarm via sliding window pool ($$W = 4$$), deduplicates findings, and compiles goldfish_brainstorm_report.md.'
 model: inherit
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

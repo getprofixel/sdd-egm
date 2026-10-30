@@ -1,6 +1,7 @@
 ---
 name: sdd_egm_gr_zoom_out
 description: 'Review Goldfish: Macro Feasibility & Anti-Overengineering Lens (Tier 1). Audits Sections 1–4 of design.md for problem alignment, YAGNI, simplicity, current platform versions, and newer platform features that supersede or simplify the design.'
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

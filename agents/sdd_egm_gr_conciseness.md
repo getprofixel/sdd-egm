@@ -1,6 +1,7 @@
 ---
 name: sdd_egm_gr_conciseness
 description: 'Review Goldfish: Text Economy & Anti-Bloat Conciseness Lens (Tier 1). Audits technical designs for prose duplication, tabular redundancy, and legalese layering.'
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

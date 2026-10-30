@@ -1,6 +1,7 @@
 ---
 name: sdd_egm_gr_boundary
 description: 'Review Goldfish: Subsystem Boundary, Encapsulation & Trust Lens (Tier 1). Audits Sections 1–4 of design.md for alignment with concepts brief DAG cuts, trust-boundary security, and agent safety.'
+mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true

@@ -1,7 +1,6 @@
 ---
 name: sdd-egm-draft-and-discuss
 description: Consolidated Socratic requirement discovery and 3-stage structured technical design drafting. Explores boundaries through single-question Socratic pacing and directly authors design.md with human promotion gating.
-userFacing: true
 ---
 
 # /sdd-egm-draft-and-discuss: Consolidated Problem Discovery & Architecture Drafting
