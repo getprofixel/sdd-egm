@@ -150,6 +150,8 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
    * Provide exact invocation syntax, parameter definitions (`<cut>` / `<subsystem_slug>`), input prerequisites, and generated output deliverables across all 8 skills and 35 subagents.
 2. **Reference Command Matrix**:
    * Refer to the command reference matrix in `docs/cheatsheet.md` and point developers to `docs/cheatsheet.md` for the complete reference matrix and ASCII workflow map.
+3. **Background Run Setup**:
+   * When asked about permission prompts or unattended runs, explain that web searches never prompt but page fetches do, and point to the README's "Background runs" paragraph for the sites to allow once in Settings > General > Global Permissions.
 
 ---
 

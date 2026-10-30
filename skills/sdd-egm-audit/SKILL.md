@@ -36,7 +36,7 @@ The orchestrator dynamically parses CLI flags and natural language queries to re
    * If `target_path` escapes the repository perimeter, immediately halt execution with an `OUT_OF_BOUNDS_TARGET` exception prior to file scanning or critic dispatch.
 
 3. **Output Location**:
-   * `<artifact_dir>` is this conversation's artifact directory (absolute path). Audit reports and the captured test diff go there; the audit never writes into the target repository.
+   * The audit never writes into the target repository. Each synthesizer saves its report in its own artifact folder (subagents can only write there) and returns the full path as `ReportPath`; link that path in the dashboard.
 
 ---
 
@@ -75,6 +75,7 @@ Partition discovered files using the target project's own conventions:
 * **Test Files (`TargetTestFiles`)**: Files under a test or eval directory (any path segment named `test`, `tests`, `__tests__`, `spec`, `e2e`, `eval`, or `evals`), files named like tests (`test_*`, `*_test.*`, `*.test.*`, `*.spec.*`, `*_spec.*`, `*Test.*`, `*Tests.*`, `conftest.py`), and any other locations the project's test configuration declares (e.g. pytest `testpaths`, Jest `testMatch`).
 * **Eval Files (`TargetEvalFiles`)**: The test files that run a real model or agent (an LLM SDK or API client, an LLM judge, an eval framework, or an agent harness) instead of a mock. Find candidates by searching the test files for model SDK imports and calls (e.g. `google.genai`, `openai`, `anthropic`, `langchain`, `@google/genai`), then read each match to rule out mocked clients.
 * **Production Files (`TargetProductionFiles`)**: All remaining candidate files, including markdown and text prompt candidates.
+* **File Status (`FileStatus`)**: In a git or Mercurial repository, record each target file as `new`, `modified`, or `unchanged` relative to the last commit (from `git status --porcelain` or `hg status`) and pass it to both gates, so reviewers never need to read `.git/`.
 
 Execution proceeds strictly sequentially across Gate 1 and Gate 2 without inter-gate concurrency:
 
@@ -86,15 +87,16 @@ Execution proceeds strictly sequentially across Gate 1 and Gate 2 without inter-
     "TargetProductionFiles": ["<discovered_source_file_path>", "..."],
     "TargetTestFiles": ["<discovered_test_file_path>", "..."],
     "TargetEvalFiles": ["<detected_eval_file_path>", "..."],
-    "TargetArtifact": "<artifact_dir>/sdd_egm_test_audit_report.md"
+    "FileStatus": {"<target_file_path>": "new | modified | unchanged"},
+    "TargetArtifact": "sdd_egm_test_audit_report.md"
   }
   ```
 * Evaluates assertion soundness, circular mocks, mutation insensitivity, and provenance.
-* Persists the report at `TargetArtifact`.
+* Saves the report in its own artifact folder and returns the path as `ReportPath`.
 * Awaits Gate 1 completion envelope before initiating Gate 2.
 
 ### Gate 2: Code Critic Swarm Synthesizer
-* **Test Diff Capture** (pending-changes mode only): save the diff of pending test files that already exist at the base revision (`git diff HEAD -- <files>` or `hg diff <files>`) to `<artifact_dir>/sdd_egm_test_changes.diff`. These files are `ModifiedTestFiles` and the diff path is `TestDiffFile`. Omit both in whole-codebase mode.
+* **Test Diff Capture** (pending-changes mode only): collect the diff of pending test files that already exist at the base revision (`git diff HEAD -- <files>` or `hg diff <files>`). These files are `ModifiedTestFiles`; pass the diff text itself as `TestDiff` (if it is very long, keep the hunks that change assertions, skips, or expected values). Omit both in whole-codebase mode.
 * Executed when `critic_scope` in `{all, code}` and either `TargetProductionFiles` or `ModifiedTestFiles` is non-empty.
 * Dispatches `sdd_egm_synthesizer_code_critic` via `invoke_subagent` with payload:
   ```json
@@ -102,13 +104,14 @@ Execution proceeds strictly sequentially across Gate 1 and Gate 2 without inter-
     "TargetProductionFiles": ["<discovered_source_file_path>", "..."],
     "TargetTestFiles": ["<discovered_test_file_path>", "..."],
     "ModifiedTestFiles": ["<pending_test_file_path>", "..."],
-    "TestDiffFile": "<artifact_dir>/sdd_egm_test_changes.diff",
-    "TargetArtifact": "<artifact_dir>/sdd_egm_code_critic_report.md",
+    "TestDiff": "<diff text>",
+    "FileStatus": {"<target_file_path>": "new | modified | unchanged"},
+    "TargetArtifact": "sdd_egm_code_critic_report.md",
     "ContextDocuments": []
   }
   ```
 * Coordinates the 5 specialized code critics (Authenticity, Security, Contract & Readability, Runtime Resilience, Prompt Governance) bounded by sliding window capacity $$W = 3$$ ($$0 \le C_{active} \le 3$$).
-* Persists the report at `TargetArtifact`.
+* Saves the report in its own artifact folder and returns the path as `ReportPath`.
 
 ---
 
@@ -127,10 +130,10 @@ Upon completion of Gate 1 and/or Gate 2, compile findings and emit a unified exe
 ## Gate Breakdown
 * **Gate 1 (Test Rigor Audit)**: [APPROVED | CHANGES_REQUESTED | SKIPPED (<reason, e.g. no test files found>)]
   * Blocker: <count> | Major: <count> | Nit: <count>
-  * Report: [sdd_egm_test_audit_report.md](file://<artifact_dir>/sdd_egm_test_audit_report.md)
+  * Report: [sdd_egm_test_audit_report.md](file://<ReportPath>)
 * **Gate 2 (Code Critic Swarm)**: [APPROVED | CHANGES_REQUESTED | SKIPPED (<reason>)]
   * Blocker: <count> | Major: <count> | Nit: <count>
-  * Report: [sdd_egm_code_critic_report.md](file://<artifact_dir>/sdd_egm_code_critic_report.md)
+  * Report: [sdd_egm_code_critic_report.md](file://<ReportPath>)
 
 ## Summary of Active Blockers & Major Findings
 (Tabular listing of top defects with symbol locations and recommended safeguards)

@@ -93,6 +93,8 @@ Step 6: /sdd-egm-spec-apply ─────────────► Verified 
 
 Install the whole repository, not just `skills/`: the skills dispatch the agents in `agents/` and run the scripts in `scripts/`. Check the package with `agy plugin validate /path/to/sdd-egm`, then restart Antigravity and run `/sdd-egm-guide` to verify.
 
+**Background runs.** Reviewers run unattended. Web searches never prompt, but fetching a page does, so reviewers fetch only when a search does not answer the question and stop fetching after the first denied fetch. To let those fetches run without prompting you, allow these sites once in Settings > General > Global Permissions: `read_url(python.org)`, `read_url(endoflife.date)`, `read_url(pypi.org)`, `read_url(npmjs.com)`, `read_url(pkg.go.dev)`, `read_url(crates.io)`, `read_url(osv.dev)`, `read_url(ai.google.dev)`, `read_url(cloud.google.com)`. Allow specific sites rather than `read_url(*)`: every allowed site also becomes reachable from sandboxed terminal commands.
+
 ---
 
 ## 🛠️ Step-by-Step Usage Guide

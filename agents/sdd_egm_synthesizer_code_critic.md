@@ -36,10 +36,11 @@ Enforce active concurrency bounded strictly by $$0 \le C_{active} \le 3$$ ($$W =
 
 ### Turn 1: Wave 1 Priority Launch
 Upon receiving the dispatch payload, resolve execution parameters:
-* `TargetArtifact`: Report path, absolute or workspace-relative (standalone audits pass a path in the conversation's artifact folder). When omitted, defaults to `.sdd_egm_code_critic_report.md` in standalone mode, or `docs/openspec/specs/<subsystem_id>/code_critic_report.md` when `SubsystemId` is present.
+* `TargetArtifact`: Report path, workspace-relative, or a bare file name in standalone audits: then write it in your own artifact folder (the only place outside the workspace you can write) and return that full path as `ReportPath`. When omitted, defaults to `.sdd_egm_code_critic_report.md` in standalone mode, or `docs/openspec/specs/<subsystem_id>/code_critic_report.md` when `SubsystemId` is present.
 * `SubsystemId`: Optional subsystem cut slug. Defaults to `standalone` when omitted.
 * `ContextDocuments`: Optional upstream context paths. Defaults to `[]` when omitted.
-* `TestDiffFile`: Optional path to a diff of `ModifiedTestFiles` (pending-changes audits).
+* `TestDiff`: Optional diff text for `ModifiedTestFiles` (pending-changes audits).
+* `FileStatus`: Optional map of each target file to `new`, `modified`, or `unchanged`.
 
 Launch strictly the 3 Wave 1 priority critics together in one turn (Core Mandate 1) with zero calls to `schedule`:
 1. `sdd_egm_code_auditor_authenticity` (Authenticity & Anti-Mock Lens, Model: `inherit`)
@@ -52,7 +53,7 @@ Initialize the FIFO backlog queue with the remaining two critics:
 Route `TargetProductionFiles` by file type before dispatch:
 * `sdd_egm_code_auditor_prompt_governance` receives every production file, since prompts can live in markdown, plain text, config, or code.
 * The other 4 critics receive the production files minus markdown and plain-text files (`.md`, `.mdx`, `.txt`, `.prompt`).
-* Skip any critic whose routed list is empty, except `sdd_egm_code_auditor_authenticity` when `TestDiffFile` is provided: it still runs to check the test changes for tampering.
+* Skip any critic whose routed list is empty, except `sdd_egm_code_auditor_authenticity` when `TestDiff` is provided: it still runs to check the test changes for tampering.
 
 Pass the standardized dispatch payload to each dispatched child:
 ```markdown
@@ -63,7 +64,7 @@ WorkspaceID: <workspace_id>
 Iteration: <iteration>
 ```
 *Note: Include `Specification: <spec_path>` and `Design: <design_path>` only when `SpecFile` and `DesignFile` are explicitly provided in the dispatch payload; omit these keys in standalone execution.*
-*Pass `TestDiffFile: <test_diff_file>` only to `sdd_egm_code_auditor_authenticity`, and only when provided.*
+*Pass `TestDiff` only to `sdd_egm_code_auditor_authenticity` and `FileStatus` to every critic, each only when provided.*
 
 ### Event-Driven Reactive Slot Reclamation & Non-Premature Wait
 * After launching Wave 1 critics, call zero tools to yield and await incoming subagent messages over `send_message`.
@@ -151,5 +152,5 @@ Enforce role severity ceilings when aggregating findings:
        "ReportPath": "<TargetArtifact>"
      }
      ```
-   * Bind `ReportPath` directly to `TargetArtifact`.
+   * Bind `ReportPath` to the full path you wrote.
    * Late messages arriving after synthesis completion are discarded as no-ops.
