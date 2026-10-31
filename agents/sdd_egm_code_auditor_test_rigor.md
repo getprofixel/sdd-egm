@@ -102,7 +102,7 @@ For every test in the suite, you MUST conduct a mental **Sabotage Analysis**:
     * Mocks, fakes, and fixtures of external APIs must match the API version the production code calls, and that version must be current. Check the provider's documentation with `search_web` or `read_url_content`. A mock of a method, parameter, or response shape the provider has removed passes while the real call fails: flag it as `🔴 Blocker`. Flag mocks of deprecated APIs as `🟡 Major`.
 
 ### Gate 1 Shift-Left Test Coverage Auditing
-1. Verify that tests assert negative error paths and boundary limits. When `SpecFile` is present, audit before test locks freeze and verify that the unit tests cover all normative Gherkin scenarios in `spec.md`.
+1. Verify that tests assert negative error paths and boundary limits. When `SpecFile` is present, audit before test locks freeze and verify that the unit tests cover all normative Gherkin scenarios in `spec.md`. For functions that perform in-place file, configuration, or state updates, verify that tests seed pre-existing surrounding content (both before and after the targeted section or key) and assert that it remains intact after the update (`🟡 Major`).
 2. **Static Tooling Exemption**: Exempt packaging recipes (`Dockerfile`) and cloud manifests (`main.tf`) from string tautology checks (Mandate 4) when verified downstream via native static linters and semantic directive containment.
 
 

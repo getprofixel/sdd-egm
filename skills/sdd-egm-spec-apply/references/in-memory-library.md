@@ -7,7 +7,7 @@
 2. **Physical Test Execution & True Red Proof**:
    * **Unit Tests**: Physically execute the newly compiled unit test suite directly via the project test runner:
      `pytest <test_file> -v` (or `npm test`, `cargo test`, `go test ./...`).
-     Confirm True Red failure (`exit code != 0`). If `0 failed` (`exit code 0`) is returned before production code exists, reject as a `False Positive Red State` and delegate back to `sdd_egm_red_implementer` via `send_message(Recipient=red_worker_id, Message=...)`.
+     Confirm True Red failure (`exit code != 0` on the net-new/delta requirement assertions; pre-existing baseline or preservation tests in a modified test file may pass). If `0 failed` (`exit code 0`) is returned or a net-new capability test passes before production code exists, reject as a `False Positive Red State` and delegate back to `sdd_egm_red_implementer` via `send_message(Recipient=red_worker_id, Message=...)`.
    * **Behavioral Evaluations (`Test Tier: eval`) — When Live Evaluations Are Enabled**:
      Execute each unique `* **Eval Harness:**` suite declared in `spec.md` directly via `<eval_runner_cmd>` against the pre-Green codebase to confirm True Red (`exit code != 0`):
      - Reject exit code `0` before Green implementation as a `False Positive Red State` and delegate back to `sdd_egm_red_implementer` via `send_message(Recipient=red_worker_id, Message=...)`.
@@ -33,7 +33,7 @@
    * Read the synthesizer's JSON completion envelope: `Status` (`APPROVED` | `CHANGES_REQUESTED`), `ReportPath`, `BlockerCount`, `MajorCount`.
 2. **Test Remediation & Path-Scoped Amend Commit (Step 3.5)**:
    * If `Status == "CHANGES_REQUESTED"`, reuse `sdd_egm_red_implementer` by sending the blocking findings via `send_message(Recipient=red_worker_id, Message=...)`.
-   * Stage and amend only `tests/` in the Red baseline commit (Invariant 9).
+   * Stage and amend only `<target_test_files>` in the Red baseline commit (Invariant 9).
    * Re-verify Gate 1 until `Status == "APPROVED"`.
    * Then return to `SKILL.md` Step 3 Track A to present Interactive Confirmation Gate 1 and snapshot `.test_lock.json`.
 
@@ -69,7 +69,7 @@
 1. **Dispatch Synthesizer Critic Swarm & Asymmetric Repair Scoping**:
    * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (`Role: "Gate 2 Code Critic Synthesizer"`, Invariant 8 format) with `SubsystemId: <subsystem_id>`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1`.
    * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd_egm_synthesizer_code_critic` with the same `SubsystemId` and `TargetArtifact`, and:
-     - Compute repair delta via `git diff --name-only HEAD~1` (or uncommitted diffs).
+     - Compute repair delta from the files modified during the repair turn (or via `git diff --name-only HEAD` against the Red baseline commit).
      - Scope `TargetProductionFiles` strictly to production files modified in the repair delta.
      - Populate `ModifiedTestFiles` with test files modified during the repair delta.
      - Preserve full `TargetTestFiles` context to maintain broader regression assertions.

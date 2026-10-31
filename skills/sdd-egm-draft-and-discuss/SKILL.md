@@ -63,10 +63,12 @@ The orchestrator dynamically resolves its operational branch based on input para
 Conduct focused, 1-by-1 single-question Socratic interviews to align requirements, constraints, and operational architecture:
 
 ### 1.1 Single-Question Pacing & Lead Recommendations
-1. **Single-Question Pacing**:
+1. **Brownfield Codebase Reconnaissance**:
+   * When modifying existing files in a workspace, inspect the target modules, their callers, and existing tests before Turn 1 questioning, and record non-destructive state/behavior preservation invariants (`INV-X`) for `MODIFY` target files in Stage 2.
+2. **Single-Question Pacing**:
    * Enforce strict 1-by-1 question pacing. Ask strictly 1 high-impact question per conversational turn.
    * Never bundle multiple architectural questions into a single turn.
-2. **Lead Recommendations**:
+3. **Lead Recommendations**:
    * For every question asked, present concrete lead recommendations and trade-off options.
    * Provide opinionated defaults grounded in system invariants and archetype boundaries.
 

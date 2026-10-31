@@ -71,7 +71,7 @@ Discovery is project-agnostic: it follows the target repository's own ignore rul
 ## 3. Roster Partitioning & Sequential Gate Execution
 
 Partition discovered files using the target project's own conventions:
-* **Test Files (`TargetTestFiles`)**: Files under a test or eval directory (any path segment named `test`, `tests`, `__tests__`, `spec`, `e2e`, `eval`, or `evals`), files named like tests (`test_*`, `*_test.*`, `*.test.*`, `*.spec.*`, `*_spec.*`, `*Test.*`, `*Tests.*`, `conftest.py`), and any other locations the project's test configuration declares (e.g. pytest `testpaths`, Jest `testMatch`).
+* **Test Files (`TargetTestFiles`)**: Files under a test or eval directory (any path segment named `test`, `tests`, `__tests__`, `spec`, `e2e`, `eval`, or `evals`), files named like tests (`test_*`, `*_test.*`, `*.test.*`, `*.spec.*`, `*_spec.*`, `*Test.*`, `*Tests.*`, `conftest.py`), and any other locations the project's test configuration declares (e.g. pytest `testpaths`, Jest `testMatch`). If `TargetTestFiles` is empty and a file in `TargetProductionFiles` embeds inline self-tests (`def test_*`, `def run_*self_test*`, `unittest.TestCase`), include that file in `TargetTestFiles` as well so Gate 1 audits its test rigor.
 * **Eval Files (`TargetEvalFiles`)**: The test files that run a real model or agent (an LLM SDK or API client, an LLM judge, an eval framework, or an agent harness) instead of a mock. Find candidates by searching the test files for model SDK imports and calls (e.g. `google.genai`, `openai`, `anthropic`, `langchain`, `@google/genai`), then read each match to rule out mocked clients.
 * **Production Files (`TargetProductionFiles`)**: All remaining candidate files, including markdown and text prompt candidates.
 * **File Status (`FileStatus`)**: In a git or Mercurial repository, record each target file as `new`, `modified`, or `unchanged` relative to the last commit (from `git status --porcelain` or `hg status`) and pass it to both gates, so reviewers never need to read `.git/`.
@@ -79,7 +79,7 @@ Partition discovered files using the target project's own conventions:
 Execution proceeds strictly sequentially across Gate 1 and Gate 2 without inter-gate concurrency:
 
 ### Gate 1: Test Rigor Audit Synthesizer
-* Executed when `TargetTestFiles` is non-empty and `critic_scope` in `{all, tests}`.
+* Executed when `critic_scope` in `{all, tests}` and either `TargetTestFiles` is non-empty or `TargetProductionFiles` contains executable code (activating the Zero-Test Guardrail in `sdd_egm_synthesizer_test_audit` when executable production code has zero tests).
 * Dispatches `sdd_egm_synthesizer_test_audit` via `invoke_subagent` with payload:
   ```json
   {
@@ -95,7 +95,7 @@ Execution proceeds strictly sequentially across Gate 1 and Gate 2 without inter-
 * Awaits Gate 1 completion envelope before initiating Gate 2.
 
 ### Gate 2: Code Critic Swarm Synthesizer
-* **Test Diff Capture** (pending-changes mode only): collect the diff of pending test files that already exist at the base revision (`git diff HEAD -- <files>` or `hg diff <files>`). These files are `ModifiedTestFiles`; pass the diff text itself as `TestDiff` (if it is very long, keep the hunks that change assertions, skips, or expected values). Omit both in whole-codebase mode.
+* **Diff Capture** (pending-changes mode only): collect the diff of pending test files that already exist at the base revision (`git diff HEAD -- <test_files>` or `hg diff <test_files>`) as `TestDiff` (`ModifiedTestFiles`), and collect the diff of modified production files (`git diff HEAD -- <prod_files>` or `hg diff <prod_files>`) as `ProductionDiff` (if very long, keep the modified function/hunk context). Omit these in whole-codebase mode.
 * Executed when `critic_scope` in `{all, code}` and either `TargetProductionFiles` or `ModifiedTestFiles` is non-empty.
 * Dispatches `sdd_egm_synthesizer_code_critic` via `invoke_subagent` with payload:
   ```json
@@ -103,6 +103,7 @@ Execution proceeds strictly sequentially across Gate 1 and Gate 2 without inter-
     "TargetProductionFiles": ["<discovered_source_file_path>", "..."],
     "TargetTestFiles": ["<discovered_test_file_path>", "..."],
     "ModifiedTestFiles": ["<pending_test_file_path>", "..."],
+    "ProductionDiff": "<diff text>",
     "TestDiff": "<diff text>",
     "FileStatus": {"<target_file_path>": "new | modified | unchanged"},
     "TargetArtifact": "sdd_egm_code_critic_report.md",

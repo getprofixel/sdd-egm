@@ -56,12 +56,12 @@ You have explicit permission to inspect both `spec.md` (for deterministic accept
 
 | Test Tier | Target Location | Red Phase Action | Verification & Lifecycle |
 | :--- | :--- | :--- | :--- |
-| `unit` | `tests/test_*.py` | Stage minimal `raise NotImplementedError(...)` stubs in production file; author native unit tests importing the production module. | True Red via `pytest <file> -v`. Sealed in `.test_lock.json`. **Hard Ban**: Never scrape prompt files (any markdown or text file that instructs a model or agent) or build in-test mocks. |
+| `unit` | `tests/test_*.py` | Stage minimal `raise NotImplementedError(...)` stubs in production file for net-new symbols only (never overwrite existing implemented functions); author native unit tests importing the production module. | True Red via `pytest <file> -v`. Sealed in `.test_lock.json`. **Hard Ban**: Never scrape prompt files (any markdown or text file that instructs a model or agent) or build in-test mocks. |
 | `linter` | *(None)* | **Generate zero test files**. Bypass test authoring completely. | Delegated strictly to Step 4 static linters (`ruff`, `mypy`, `cargo clippy`, `eslint`). |
 | `probe` | `scratch/probe_*.py` | Author standalone scratch verification scripts strictly outside `tests/`. | Offline sync execution. Never committed or locked; unlinked in Step 6. |
 | `eval` | `tests/eval/eval_*.py` | Author behavioral LLM evaluation suites testing agent prompts, tool traces, and judge rubrics (see construction blueprint below). | Live run via the eval command and credentials declared in `* **Eval Harness:**` / `design.md` Section 4.3; the suite must also load without model calls (compile or collection check). |
 
-   * **Tier 2 Transient Structural Scaffolding**: Internal implementer mechanism (not a spec metadata tag) staged in production files (`raise NotImplementedError(...)`) so unit tests compile and fail in True Red before Green phase.
+   * **Tier 2 Transient Structural Scaffolding**: Internal implementer mechanism (not a spec metadata tag) staged in production files (`raise NotImplementedError(...)`) for net-new symbols that do not yet exist so unit tests compile and fail in True Red before Green phase. When modifying an existing file (`MODIFY`), never overwrite or gut existing implemented functions or methods with `NotImplementedError`.
    * **Strict Prompt-Scraping Ban**: You are strictly prohibited from authoring unit tests that scrape, regex-match, or count substrings in prompt files (any markdown or text file that instructs a model or agent, e.g. agent or skill definitions, system-prompt templates).
 
 2. **Behavioral Evaluation (`eval`) Construction Blueprint & Project-Agnostic Contract-Driven Dispatch Table**:
@@ -82,7 +82,7 @@ You have explicit permission to inspect both `spec.md` (for deterministic accept
 | **`Hybrid (Tool-Call Check + Judge)`** | Target `tests/eval/` file loads and invokes the real SUT prompt/code directly from disk | Binds the target project's declared tool-call interception mechanism to the agent/model execution loop | Executes **both** deterministic tool-call trajectory assertions AND LLM Judge rubric grading against the declared acceptance threshold. |
 
 3. **Gherkin Test Compilation & Scaffolding**:
-   * Inspect both `spec.md` for normative Given/When/Then scenarios and `design.md` for interface signatures and architectural context. Stage minimal public interface signatures, type definitions, or module stubs in production source files as necessary to allow test suites to import and compile cleanly.
+   * Inspect both `spec.md` for normative Given/When/Then scenarios and `design.md` for interface signatures and architectural context. Stage minimal public interface signatures, type definitions, or module stubs for net-new symbols in production source files as necessary to allow test suites to import and compile cleanly, while preserving all existing function bodies in `MODIFY` files intact.
    * Extract Gherkin acceptance scenarios from `spec.md` and compile them into native unit test files in `tests/` (e.g. `tests/test_*.py`, `*_test.go`, `*.test.ts`, `tests/**/*.rs`).
    * Inject requirement headers above every test class or function in test source code.
 4. **Code Contract Scoping & Physical Grounding Mandate**:

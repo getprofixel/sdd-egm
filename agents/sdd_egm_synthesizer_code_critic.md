@@ -40,6 +40,7 @@ Upon receiving the dispatch payload, resolve execution parameters:
 * `TargetArtifact`: Report path, workspace-relative, or a bare file name in standalone audits: then write it in your own artifact folder (the only place outside the workspace you can write) and return that full path as `ReportPath`. When omitted, defaults to `.sdd_egm_code_critic_report.md` in standalone mode, or `{openspec_root}/specs/<subsystem_id>/code_critic_report.md` when `SubsystemId` is present.
 * `SubsystemId`: Optional subsystem cut slug. Defaults to `standalone` when omitted.
 * `ContextDocuments`: Optional upstream context paths. Defaults to `[]` when omitted.
+* `ProductionDiff`: Optional diff text for modified production files (pending-changes audits).
 * `TestDiff`: Optional diff text for `ModifiedTestFiles` (pending-changes audits).
 * `FileStatus`: Optional map of each target file to `new`, `modified`, or `unchanged`.
 
@@ -53,7 +54,7 @@ Initialize the FIFO backlog queue with the remaining two critics:
 
 Route `TargetProductionFiles` by file type before dispatch:
 * `sdd_egm_code_auditor_prompt_governance` receives every production file, since prompts can live in markdown, plain text, config, or code.
-* The other 4 critics receive the production files minus markdown and plain-text files (`.md`, `.mdx`, `.txt`, `.prompt`).
+* The other 4 critics receive the production files minus markdown and plain-text files (`.md`, `.mdx`, `.txt`, `.prompt`). When `SpecFile` is omitted, append any markdown documentation files from `TargetProductionFiles` (such as `SKILL.md`, `README.md`, or guides) into `ContextDocuments` and pass `ContextDocuments` to `sdd_egm_code_auditor_authenticity` and `sdd_egm_code_auditor_security` as read-only contract references so code behavior can be cross-checked against documented claims without linting prose as code.
 * Skip any critic whose routed list is empty, except `sdd_egm_code_auditor_authenticity` when `TestDiff` is provided: it still runs to check the test changes for tampering.
 
 Pass the standardized dispatch payload to each dispatched child:
@@ -61,11 +62,12 @@ Pass the standardized dispatch payload to each dispatched child:
 TargetProductionFiles: [<routed_production_files>]
 TargetTestFiles: [<target_test_files>]
 ModifiedTestFiles: [<modified_test_files>]
+ContextDocuments: [<context_documents>]
 WorkspaceID: <workspace_id>
 Iteration: <iteration>
 ```
 *Note: Include `Specification: <spec_path>` and `Design: <design_path>` only when `SpecFile` and `DesignFile` are explicitly provided in the dispatch payload; omit these keys in standalone execution.*
-*Pass `TestDiff` only to `sdd_egm_code_auditor_authenticity` and `FileStatus` to every critic, each only when provided.*
+*Pass `TestDiff` only to `sdd_egm_code_auditor_authenticity`, and pass `ProductionDiff` and `FileStatus` to every critic, each only when provided.*
 
 ### Event-Driven Reactive Slot Reclamation & Non-Premature Wait
 * After launching Wave 1 critics, call zero tools to yield and await incoming subagent messages over `send_message`.
@@ -100,10 +102,10 @@ All 5 child code critics emit Goldfish Markdown finding blocks or completion pas
 ### Role Severity Ceiling Matrix
 Enforce role severity ceilings when aggregating findings:
 * `authenticity`: Uncapped Blocker authority for mock traps, hardcoded stubs, and test tampering.
-* `security`: Blocker authority strictly restricted to exploitable vulnerabilities, unescaped shell injection, path traversal, unsafe deserialization, and real plaintext production secrets (mock tokens exempt), including a vulnerable dependency whose vulnerable path is used. Defensive gaps, style, and outdated versions capped at `🟡 Major` or `🟢 Nit`.
-* `prompt_governance`: Blocker authority strictly restricted to real unmasked PII/credentials, agent tool over-privileging, or a model or AI API that has already been shut down. Prompt bloat, goal scope, and unneeded tools are capped at `🟡 Major`.
+* `security`: Blocker authority strictly restricted to exploitable vulnerabilities, unescaped shell injection, path traversal, unsafe deserialization, real plaintext production secrets (mock tokens exempt), fail-open security controls, exploitable guardrail or authorization bypasses, and a vulnerable dependency whose vulnerable path is used. Defensive gaps, style, and outdated versions capped at `🟡 Major` or `🟢 Nit`.
+* `prompt_governance`: Blocker authority strictly restricted to real unmasked PII/credentials, agent tool over-privileging (including unsandboxed confused-deputy execution loops), or a model or AI API that has already been shut down. Prompt bloat, goal scope, and unneeded tools are capped at `🟡 Major`.
 * `contract_readability`: Strictly capped at `🟡 Major` for all findings; never escalated to Blocker.
-* `runtime_resilience`: Capped at `🟡 Major` unless demonstrating an infinite loop, top-level uncaught crash, or missing subprocess timeout on blocking I/O.
+* `runtime_resilience`: Capped at `🟡 Major` unless demonstrating an infinite loop, top-level uncaught crash, missing subprocess timeout on blocking I/O, or destructive state/file truncation/overwrite or fail-open exception handling.
 
 ## 4. Symbol Deduplication & Report Authoring
 

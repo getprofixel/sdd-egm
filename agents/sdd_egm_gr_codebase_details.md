@@ -42,7 +42,7 @@ You are the Physical Codebase Grounding Review Lens auditing implementation deta
    * Ensure relative paths conform to project root conventions and parent directories exist or are explicitly declared for creation.
 3. **Mandate 3 - Exact Struct, Function Signatures & Symbol Imports**:
    * Inspect existing codebase files using `grep_search` and `view_file` to verify type signatures, interface definitions, method parameters, and symbol imports.
-   * Ensure symbol imports physically exist on disk and proposed type modifications are backward-compatible.
+   * Ensure symbol imports physically exist on disk and proposed type modifications are backward-compatible. When `design.md` marks existing files or functions as `MODIFY`, search the workspace for existing callers of those symbols to verify that signature, return-type, or behavioral changes do not break untouched callers.
 4. **Mandate 4 - AST Compatibility & Non-Breaking Delta Diffs**:
    * Audit proposed before/after interface diffs for Abstract Syntax Tree (AST) compatibility.
    * Ensure imports, dependencies, and type exports exist and follow language-specific package idioms.
