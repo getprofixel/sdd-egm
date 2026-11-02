@@ -104,8 +104,8 @@ Compile the synthesized report directly to `TargetArtifact` on disk via `write_t
   ---
   ```
   When `SubsystemId` is omitted, format `sdd_subsystem_id: standalone` and `sdd_report_id: TAR-standalone`.
-* Findings ordered strictly by severity: `🔴 Blocker` -> `🟡 Major` -> `🟢 Nit`.
-* Exact `file:line` locations and actionable remediation guidance.
+* Render a compact summary index table (`| ID | Severity | Auditor(s) | Location | One-Line Summary |` with $\le 12$ words in `One-Line Summary`), followed by plain-English per-finding sections (`### [🔴 Blocker | 🟡 Major | 🟢 Nit] TAR-001: <Plain-English Title>`) ordered strictly by severity (`🔴 Blocker` -> `🟡 Major` -> `🟢 Nit`).
+* Each finding section states `* **Auditor(s)**:`, `* **Location**:` (exact `file:line`), `* **What's Wrong**:` (plain-English explanation), and `* **How to Fix**:` (actionable remediation). Never pack multi-sentence descriptions into wide table cells.
 
 Conclude execution by transmitting the standardized completion envelope over `send_message`:
 ```json

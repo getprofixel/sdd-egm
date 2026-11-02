@@ -133,9 +133,9 @@ When executing review cycle Iteration $$N \ge 2$$:
 
 ---
 
-## 5. Report Schema & 4-Table Executive Triage Segregation
+## 5. Report Schema, 4-Table Executive Triage Segregation & Readable Finding Breakdowns
 
-Compile the synthesized findings into `TargetArtifact` via `write_to_file`:
+Compile the synthesized findings into `TargetArtifact` via `write_to_file`. Keep Column 4 (`Hazard Summary & Scope`) and Column 5 (`Safeguard / Target Proposal`) in every table to a single plain-English sentence ($\le 20$ words, no `<br>` tags) so the 7-column triage table stays scannable, and write the full plain-English details under `#### REV-00X: <Plain-English Title>` (`* **Scope**:`, `* **What's Wrong**:`, `* **How to Fix**:`) immediately below the table:
 
 ```markdown
 ---

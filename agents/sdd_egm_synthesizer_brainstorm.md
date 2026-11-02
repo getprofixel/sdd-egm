@@ -60,8 +60,8 @@ You receive execution tasking containing:
 Upon dispatch:
 1. Inspect `TargetFile` directly using `view_file` to extract:
    - `Hypothesis`: Extracted from Section 1 (`## 1. Executive Summary & Core Tenets`).
-   - `DeliveryArchetype`: Extracted from frontmatter (`sdd_delivery_archetype`). If the delivery archetype is missing, omitted, or ambiguous, evaluate and flag `Ambiguous Delivery Archetype`.
    - `CandidateCuts`: Extracted from Section 5 headings (`### Cut: ...`).
+   - `CutArchetypes`: Extracted from each Section 5 cut's `* **Archetype:**` bullet (`in_memory_library`, `packaged_service` [legacy alias: `packaged_container`], or `declarative_infra`; falling back to legacy frontmatter `sdd_delivery_archetype` only if Section 5 omits per-cut `Archetype:`). If any cut's archetype is missing, omitted, or ambiguous, evaluate and flag `Ambiguous Delivery Archetype`.
 2. Pass `TargetFile` directly to child Goldfish reviewers. Child reviewers inspect `TargetFile` directly on demand via `view_file`.
 
 ---
@@ -120,8 +120,8 @@ Upon dispatch:
    * **Step E: Macro Architecture Findings (Table 1)**:
      All remaining unsettled structural hazards, cross-subsystem dependency cycles, topological DAG violations, and valid architectural blockers route to `### Table 1: Macro Architecture Findings`.
 
-3. **Report Schema & 4-Table Executive Triage Segregation**:
-   Compile the synthesized findings into `{openspec_root}/goldfish_brainstorm_report.md` via `write_to_file`:
+3. **Report Schema, 4-Table Executive Triage Segregation & Readable Finding Breakdowns**:
+   Compile the synthesized findings into `{openspec_root}/goldfish_brainstorm_report.md` via `write_to_file`. Keep Column 4 (`Hazard Summary & Scope`) and Column 5 (`Safeguard / Target Proposal`) in every table to a single plain-English sentence ($\le 20$ words, no `<br>` tags) so the 7-column triage table stays scannable, and write the full plain-English details under `#### RSK-00X: <Plain-English Title>` (`* **Scope**:`, `* **What's Wrong**:`, `* **How to Fix**:`) immediately below the table:
 
 ```markdown
 ---

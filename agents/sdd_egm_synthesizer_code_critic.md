@@ -109,14 +109,18 @@ Enforce role severity ceilings when aggregating findings:
 
 ## 4. Symbol Deduplication & Report Authoring
 
-1. **Symbol Deduplication & Column 4 Formatting**:
-   * Group findings by code symbol (`TargetSymbol`: `<file_path>:<symbol_name>`).
-   * In Column 4 (Target Symbol / Risk Description), format each entry as:
-     `**<TargetSymbol>**: <RiskDescription>`
-   * When multiple findings target the same symbol, delimit multiple risk descriptions with `"<br><br>"`.
-   * Join contributing lenses with `" / "` (e.g. `authenticity / security`).
-   * Join architectural safeguards with `"<br><br>"`.
-   * Inherit the highest severity among grouped findings subject to role ceilings.
+1. **Symbol Deduplication & Readable Section Formatting**:
+   * Group findings by code symbol (`TargetSymbol`: `<file_path>:<symbol_name>`), inheriting the highest severity among grouped findings subject to role ceilings and joining contributing lenses with `" / "` (e.g. `authenticity / security`).
+   * Never cram multi-sentence risk descriptions, safeguard paragraphs, or `<br><br>` breaks into wide Markdown table cells.
+   * Under `## 2. Findings Matrix`, first render a compact 5-column index table (`| ID | Severity | Contributing Lenses | Target Symbol | One-Line Summary |` indexed by `CRIT-001`, `CRIT-002`...), keeping `One-Line Summary` to a single plain-English phrase ($\le 12$ words, zero `<br>` tags).
+   * Immediately below the index table, render one plain-English subsection per finding ordered by severity (`🔴 Blocker` -> `🟡 Major` -> `🟢 Nit`):
+     ```markdown
+     ### [🔴 Blocker | 🟡 Major | 🟢 Nit] CRIT-001: <Plain-English Title>
+     * **Target Symbol**: `<TargetSymbol>`
+     * **Contributing Lenses**: `<contributing_lenses>`
+     * **What's Wrong**: <Plain-English explanation of the defect. When multiple findings share the same symbol, list each one as a numbered sub-bullet instead of joining paragraphs with `<br><br>`.>
+     * **How to Fix**: <Concrete safeguard or remediation steps.>
+     ```
 
 2. **Artifact Publication**:
    * Persist the synthesized report directly to `TargetArtifact` on disk using `write_to_file`.
@@ -138,7 +142,7 @@ Enforce role severity ceilings when aggregating findings:
      * `sdd_code_verdict`: `APPROVED` if Blocker count == 0; `CHANGES_REQUESTED` if Blocker count > 0.
    * Document structure:
      * `## 1. Executive Summary`
-     * `## 2. Findings Matrix` (5 columns indexed by `CRIT-001`, `CRIT-002`...: `| ID | Severity | Contributing Lenses | Target Symbol / Risk Description | Architectural Safeguard / Fix |`)
+     * `## 2. Findings Matrix` (compact 5-column index table `| ID | Severity | Contributing Lenses | Target Symbol | One-Line Summary |` followed by `### [Severity] CRIT-001: <Plain-English Title>` subsections with `Target Symbol`, `Contributing Lenses`, `What's Wrong`, and `How to Fix`)
      * `## 3. Recommended Action Plan`
 
 3. **Standardized Terminal Completion Envelope**:

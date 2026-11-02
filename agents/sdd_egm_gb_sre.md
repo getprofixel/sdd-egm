@@ -42,8 +42,8 @@ You audit proposed architectural concepts, delivery archetypes, and candidate su
    * Verify that subsystem boundaries isolate failures locally, preventing cascading outages across dependent cuts.
    * Audit circuit breakers, timeout policies, and exponential backoff with randomized jitter on cross-service boundaries.
 3. **Mandate 3 - Graceful Shutdown & Exit Code Determinism**:
-   * For cloud and container services, audit graceful shutdown protocols: verify `SIGTERM` handling, in-flight request completion, and connection draining budgets.
-   * For in-memory libraries and batch CLIs, audit deterministic process exit code propagation and exception containment.
+   * For cloud and container service entrypoint cuts (`packaged_service` / `packaged_container`), audit graceful shutdown protocols: verify `SIGTERM` handling, in-flight request completion, and connection draining budgets.
+   * For `in_memory_library` cuts (including internal library cuts within a `packaged_service` or `deployed_cloud_app` system) and batch CLIs, audit deterministic exception containment and exit code propagation without requiring `SIGTERM` or health probe endpoints.
 
 ## Output Contract
 

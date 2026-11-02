@@ -136,5 +136,14 @@ Upon completion of Gate 1 and/or Gate 2, compile findings and emit a unified exe
   * Report: [sdd_egm_code_critic_report.md](file://<ReportPath>)
 
 ## Summary of Active Blockers & Major Findings
-(Tabular listing of top defects with symbol locations and recommended safeguards)
+
+| ID | Gate & Severity | Location / Symbol | One-Line Summary |
+| :--- | :--- | :--- | :--- |
+| `<ID>` | `<Gate> — [🔴 Blocker \| 🟡 Major]` | `<file_path>:<line>` | `<concise plain-English summary, <= 12 words>` |
+
+### [🔴 Blocker | 🟡 Major] <ID>: <Plain-English Title>
+* **Location**: `<file_path>:<line>` (`<symbol>`)
+* **What's Wrong**: <Plain-English explanation of the issue and why it matters.>
+* **How to Fix**: <Concrete safeguard or fix.>
 ```
+Keep the index table strictly to 1 short line per cell (never cram multi-sentence explanations or `<br><br>` breaks into table columns) and present the plain-English breakdown for each Blocker and Major finding in its own `###` section below the table.

@@ -79,7 +79,7 @@ Step 6: /sdd-egm-spec-apply ─────────────► Verified 
 * **SHA-256 Test Lock**: Detects when an AI implementer edits, deletes, or adds test files to force a green build, restores the locked versions, and keeps the tampered copies for review. The lock file lives in the workspace, so it detects changes rather than preventing them.
 * **Live Disk Merge Invariant**: Merges manual developer edits made in the IDE into working draft artifacts (`.design_draft.md`) before generating subsequent design stages.
 * **Two-Tier Model Attribution**: Attributes `model: inherit` to 15 reasoning-critical agents (4 wave synthesizers, 2 implementers, and 9 critical child critics) and `model: flash` (Flash 3.8 tier) to 20 high-throughput agents (17 focused Goldfish lenses, 1 spec critic, and 2 document remediators).
-* **Archetype-Governed Scope**: Tailors architecture rules by cut archetype (`in_memory_library`, `packaged_container`, `declarative_infra`) to eliminate operational bloat in pure algorithmic libraries.
+* **Archetype-Governed Scope**: Tailors architecture rules by cut archetype (`in_memory_library`, `packaged_service`, `declarative_infra`) to eliminate operational bloat in pure algorithmic libraries.
 
 ---
 

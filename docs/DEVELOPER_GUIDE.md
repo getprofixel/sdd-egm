@@ -86,7 +86,7 @@ When given a rough idea for a new system, AI models tend to produce agreeable su
 
 6. **3-Stage Interactive Concept Drafting into `docs/openspec/concepts_brief.md`**. Each stage ends with an approval gate, and the agent does not move on until you approve:
    * **Stage 1 (Intent & Archetype)**: Captures the problem, goals, non-goals, and hard constraints, and confirms the delivery archetype. Drafts the frontmatter, Section 1, and Section 2.
-   * **Stage 2 (Architecture & Candidate Cuts)**: Proposes independently testable cuts (you decide how many), each with a cut archetype (`in_memory_library`, `packaged_container`, `declarative_infra`) and its dependencies, declared in build order (`url_encoder` $\rightarrow$ `redirect_api` $\rightarrow$ `database_infra`). Drafts Section 3 (Mermaid DAG) and Section 5.
+   * **Stage 2 (Architecture & Candidate Cuts)**: Proposes independently testable cuts (you decide how many), each with a cut archetype (`in_memory_library`, `packaged_service`, `declarative_infra`) and its dependencies, declared in build order (`url_encoder` $\rightarrow$ `redirect_api` $\rightarrow$ `database_infra`). Drafts Section 3 (Mermaid DAG) and Section 5.
    * **Stage 3 (Invariants & Synthesis)**: Proposes cross-cut invariants (`CINV-1`, ...) from your constraints for you to accept, edit, or drop, links each one to the cuts it applies to, then presents the full brief. On approval, writes `docs/openspec/concepts_brief.md` with frontmatter `sdd_status: DRAFT` and checks it with `scripts/sdd_egm_concordance_lint.py`. Section 4 stays empty for `/sdd-egm-concept-review`.
 
 #### Output Deliverable Generated
@@ -331,7 +331,7 @@ Provides a read-only, 4-mode ambient navigator that inspects your workspace and 
 | Subsystem Cut | Archetype | Design | Review | Spec | Applied | Next Slash Command |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `url_encoder` | `in_memory_library` | `[DONE]` | `[DONE]` | `[DONE]` | `[DONE]` | Complete |
-| `redirect_api` | `packaged_container` | `[TODO]` | `[TODO]` | `[TODO]` | `[TODO]` | `/sdd-egm-draft-and-discuss redirect_api` |
+| `redirect_api` | `packaged_service` | `[TODO]` | `[TODO]` | `[TODO]` | `[TODO]` | `/sdd-egm-draft-and-discuss redirect_api` |
 | `database_infra` | `declarative_infra` | `[TODO]` | `[TODO]` | `[TODO]` | `[TODO]` | Blocked (waiting on: `redirect_api`) |
 
 ---

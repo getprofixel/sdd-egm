@@ -34,25 +34,25 @@ The orchestrator dynamically resolves its operational branch based on input para
   * Automatically infer the earliest unblocked cut lacking `design.md` from the roadmap DAG.
   * If all roadmap cuts are already drafted, prompt the user on Turn 1 for an ad-hoc cut slug or feature intent.
 * **Standalone Context (`concepts_brief.md` absent)**:
-  * If invoked without arguments (`None`), interactively prompt the user on Turn 1 for feature intent prior to delivery archetype selection.
+  * If invoked without arguments (`None`), interactively prompt the user on Turn 1 for feature intent.
 
 ### 2. Execution Modes
 
 1. **Roadmap Cut Mode**:
    * Activated when `concepts_brief.md` is present and the target matches a declared Section 5 cut slug.
    * Anchors scope strictly to declared Section 5 capabilities, constraints, and assigned architectural decisions.
-   * Bypasses Turn 1 delivery archetype selection prompts (inheriting the declared archetype from Section 5).
+   * Bypasses cut archetype selection prompts (inheriting the declared cut archetype from Section 5 of `concepts_brief.md`—never the legacy top-level `sdd_delivery_archetype` unless Section 5 omits `Archetype:`—and normalizing legacy `packaged_container` -> `packaged_service`).
    * Resolves every `CINV-` ID on the cut's `Upholds:` line against `### Core Invariants` in Section 1 of `concepts_brief.md`, and carries each rule into the design's System Invariants (Section 2) as an `INV-` entry that cites its `CINV-` ID, so Subsection 4.2 maps it to a verification tier. If an ID is missing from Section 1, report it in chat instead of guessing the rule.
 2. **Ad-Hoc Roadmap Cut Mode**:
    * Activated when `concepts_brief.md` is present but the input is freeform intent or an undeclared slug.
    * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
-   * Prompts the user on Turn 1 to select a delivery archetype across `{in_memory_library, packaged_container, declarative_infra}`.
+   * Confirms the cut archetype across `{in_memory_library, packaged_service, declarative_infra}` during Phase 1 Socratic discovery before staging `.design_draft.md` (recommending `in_memory_library` for internal domain or algorithmic cuts and reserving `packaged_service` for the network/daemon entrypoint cut, without hijacking Turn 1).
    * Conducts discovery in cut isolation.
    * Upon final `design.md` promotion, atomically appends the new cut block and corresponding Mermaid DAG node to Section 5 of `concepts_brief.md`. Write the block in the `/sdd-egm-brainstorm` Section 5 format: a `### Cut:` heading followed by the slug in backticks (``### Cut: `<subsystem_id>` ``), then the `* **Label:**` bullets `Target Spec`, `Core Role`, `Archetype`, `Status` (`Proposed`), `Depends on`, `Data Boundaries`, `Key Capabilities`, `Verification Invariant`, and `Upholds` (`None` unless the developer names `CINV-` IDs). Use the slug as its Section 3 Mermaid node ID and draw each edge from prerequisite to dependent.
 3. **Standalone Zero-Brief Mode**:
    * Activated when `concepts_brief.md` is absent entirely.
    * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
-   * Prompts the user on Turn 1 to select a delivery archetype across `{in_memory_library, packaged_container, declarative_infra}`.
+   * Confirms the cut archetype across `{in_memory_library, packaged_service, declarative_infra}` during Phase 1 Socratic discovery before staging `.design_draft.md` (recommending `in_memory_library` for internal domain or algorithmic cuts and reserving `packaged_service` for the network/daemon entrypoint cut, without hijacking Turn 1).
    * Bootstraps `{openspec_root}` as `docs/openspec/` (or `<subproject>/docs/openspec/` in a monorepo) if missing, creating `{openspec_root}/specs/<subsystem_id>/` without raising missing-brief diagnostics.
    * Conducts discovery in complete cut isolation and skips roadmap synchronization on promotion.
 
@@ -96,22 +96,22 @@ Conduct focused, 1-by-1 single-question Socratic interviews to align requirement
 
 ## Phase 2: Staged Technical Drafting & Human Gating
 
-Drafting proceeds strictly sequentially across 3 stages within `{openspec_root}/specs/<subsystem_id>/.design_draft.md` using plain workspace file writes and targeted edits (with `ArtifactMetadata` omitted), separated by explicit human feedback halts (`ask_question(questions=[{"question": ..., "options": [...], "is_multi_select": False}])` or chat confirmation) before advancing.
+Drafting proceeds strictly sequentially across 3 stages within `{openspec_root}/specs/<subsystem_id>/.design_draft.md` using plain workspace file writes and targeted edits (with `ArtifactMetadata` omitted), separated by explicit human approval gates in plain chat before advancing.
 
-**Approval Option Format**: Show the content being approved in chat first; the `ask_question` modal cannot display tables or full draft sections. Every option must stand on its own, saying what it covers and what happens next (as in the gate examples below); never use bare labels such as `Approve` or `Yes`. A skipped question, or a typed answer that is not an explicit approval, is a revision request.
+**Gate Approval Format**: Show the content being approved in chat first and request stage approval in plain chat (never via `ask_question` modal gate prompts). Use `ask_question` only during Phase 1 when resolving a discrete architectural trade-off among 2–4 competing design options, listing the recommended option first prefixed `(Recommended)` with its primary trade-off. Any reply short of explicit approval (questions, partial feedback, requested edits) is treated as a revision request.
 
 ### Stage 1: Problem Statement, Goals & Operational Flows
 * **Content**:
   * YAML Frontmatter (`sdd_cut_archetype`, `sdd_spec_id: SPEC-<subsystem_id>`, `sdd_level: COMPONENT`, `sdd_implements`).
   * Section 1: Overview, Problem Statement, Measurable Goals (G-1..G-N).
   * Critical User Journey (CUJ) Operational Matrix table (`CUJ ID / Flow`, `CLI Invocation`, `Disk State Transition`, `Exit / Error Behavior`).
-* **Gate 1**: Present Stage 1 sections to the engineer in chat, request review via `ask_question(questions=[{"question": "Approve Stage 1 (Problem Statement, Goals & CUJs) and advance to Stage 2?", "options": ["Approve Stage 1: the problem statement, measurable goals, and CUJ matrix shown above. Next, Stage 2 drafts the architecture, interfaces, and scope boundaries.", "Request revisions to Stage 1: type what to change; the draft is updated and Stage 1 is shown again."], "is_multi_select": False}])` (or explicit chat confirmation), and await approval before proceeding.
+* **Gate 1**: Present Stage 1 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 2 (for example: ask the engineer to reply `"approve"` to advance to Stage 2, or state any edits they want), and await approval before proceeding. Do not invoke `ask_question` for Gate 1.
 
 ### Stage 2: Architecture, Interface Schemas & Scope Boundaries
 * **Content**:
   * Section 2: High-Level Architecture, Interface Schemas, Data Models, Wire Protocols, System Invariants, and an External Versions table (model IDs, SDK packages, and API versions, each with its source URL).
   * Section 3: Scope Boundaries, Non-Goals, and Deferred Options table.
-* **Gate 2**: Present Stage 2 sections to the engineer in chat, request review via `ask_question(questions=[{"question": "Approve Stage 2 (Architecture, Interfaces & Scope Boundaries) and advance to Stage 3?", "options": ["Approve Stage 2: the architecture, interface schemas, system invariants, and scope boundaries shown above. Next, Stage 3 drafts the implementation plan and verification strategy.", "Request revisions to Stage 2: type what to change; the draft is updated and Stage 2 is shown again."], "is_multi_select": False}])` (or explicit chat confirmation), and await approval before proceeding.
+* **Gate 2**: Present Stage 2 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 3 (for example: ask the engineer to reply `"approve"` to advance to Stage 3, or state any edits they want), and await approval before proceeding. Do not invoke `ask_question` for Gate 2.
 
 ### Stage 3: Implementation Delta, Coverage & Verification
 * **Content**:
@@ -124,7 +124,7 @@ Drafting proceeds strictly sequentially across 3 stages within `{openspec_root}/
         1. `Eval Runner & SDK Stack`: Exact CLI/framework command and agent/model SDK executing the target project's evaluation suite.
         2. `Tool-Call & Trajectory Interception Mechanism`: Runtime mechanism intercepting and recording tool calls, arguments, and state mutations in the target project.
         3. `LLM Judge Framework & Grading Policy`: SDK/model invoking the judge (or `N/A — Pure Deterministic Checks Only` if zero invariants require a judge), scoring/threshold policy, and the invariant-level boundary between `Deterministic Tool-Call Check` assertions and `LLM-as-a-Judge` semantic grading.
-* **Gate 3**: Present completed Stage 3 draft to the engineer in chat, requesting final promotion approval via `ask_question(questions=[{"question": "Approve completed Stage 3 draft and promote .design_draft.md to canonical design.md?", "options": ["Promote to design.md: publish the full draft shown above as the canonical design (an ad-hoc cut is also added to Section 5 of the brief). Next, run /sdd-egm-review <subsystem_id>.", "Request revisions to Stage 3: type what to change; the draft is updated and Stage 3 is shown again."], "is_multi_select": False}])` (or explicit chat confirmation).
+* **Gate 3**: Present completed Stage 3 draft to the engineer in chat and request final promotion approval in plain chat to promote `.design_draft.md` to canonical `design.md` (for example: ask the engineer to reply `"approve"` to publish `design.md`, or state any edits they want). Do not invoke `ask_question` for Gate 3.
 
 ---
 
