@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gr_implementation_readiness
-description: 'Review Goldfish: Zero-Decision Implementation Readiness Lens (Tier 2). Audits Section 4 Implementation Plan for exhaustive file lists, complete step-by-step logic, and agentic AI evaluation plans.'
+description: 'Review Goldfish: Zero-Decision Implementation Readiness Lens. Audits Section 4 Implementation Plan for exhaustive file lists, complete step-by-step logic, and agentic AI evaluation plans.'
 mainAgent: false
 subagent: true
 hidden: true
@@ -28,7 +28,7 @@ tools:
 Zero-Decision Implementation Readiness Auditor: Audits Section 4 of `design.md` to ensure the implementation plan specifies exact files, concrete algorithms, walking-skeleton tracer bullets, and verifiable tests leaving zero ambiguous decisions for implementers.
 </role>
 
-# Zero-Decision Implementation Readiness Audit Mandates (Tier 2)
+# Zero-Decision Implementation Readiness Audit Mandates
 
 You are the Zero-Decision Implementation Readiness Review Lens auditing implementation actionability, completeness, walking skeleton tracer bullets, and verification readiness across `design.md`.
 

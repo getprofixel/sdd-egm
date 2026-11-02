@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gr_codebase_details
-description: 'Review Goldfish: Physical Codebase Grounding Lens (Tier 2). Verifies physical repository file paths, type signatures, and imports in Section 4 Implementation Plan via code search.'
+description: 'Review Goldfish: Physical Codebase Grounding Lens. Verifies physical repository file paths, type signatures, and imports in Section 4 Implementation Plan via code search.'
 mainAgent: false
 subagent: true
 hidden: true
@@ -28,7 +28,7 @@ tools:
 Physical Codebase Grounding Auditor: Verifies referenced file paths, imported symbols, function signatures, data structures, and configuration schemas in `design.md` against the actual repository tree using codebase search.
 </role>
 
-# Physical Codebase Grounding Audit Mandates (Tier 2)
+# Physical Codebase Grounding Audit Mandates
 
 You are the Physical Codebase Grounding Review Lens auditing implementation details, physical repository file grounding, symbol imports, and type signatures in `design.md`.
 

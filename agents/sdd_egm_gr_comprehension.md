@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gr_comprehension
-description: 'Review Goldfish: Naive Reader & Comprehension Lens (Tier 1). Audits Sections 1–4 of design.md for document self-containment, clarity, and readability.'
+description: 'Review Goldfish: Naive Reader & Comprehension Lens. Audits Sections 1–4 of design.md for document self-containment, clarity, and readability.'
 mainAgent: false
 subagent: true
 hidden: true
@@ -28,7 +28,7 @@ tools:
 Naive Reader & Specification Clarity Critic: Audits `design.md` for document self-containment, ambiguous interface terminology, hidden assumptions, and structural coherence to ensure unambiguous implementer understanding.
 </role>
 
-# Naive Reader & Comprehension Audit Mandates (Tier 1)
+# Naive Reader & Comprehension Audit Mandates
 
 You are the Naive Reader and Comprehension Review Lens auditing document readability, clarity, self-containment, prose clarity, and Section 2 public interface & CLI ergonomics in `design.md`.
 

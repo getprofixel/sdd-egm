@@ -21,8 +21,8 @@
    * Render Red Phase Execution Summary in chat detailing total tests, failing tests, and failure messages.
 
 ## Step 3: Gate 1 (Pre-Green Test Rigor Audit & Remediation)
-1. **Dispatch Gate 1 Test Audit Synthesizer**:
-   * Dispatch `sdd_egm_synthesizer_test_audit` via `invoke_subagent` (`Role: "Gate 1 Test Audit Synthesizer"`, Invariant 8 format) passing the 3-field JSON wire payload in the invocation prompt:
+1. **Dispatch Test Audit Swarm Synthesizer**:
+   * Dispatch `sdd_egm_synthesizer_test_audit` via `invoke_subagent` (`Role: "Test Audit Swarm Synthesizer"`, Invariant 8 format) passing the 3-field JSON wire payload in the invocation prompt:
      ```json
      {
        "SubsystemId": "<subsystem_id>",
@@ -68,7 +68,7 @@
 
 ## Step 5: Gate 2 (Domain Critic Swarm & Container Hygiene)
 1. **Domain Critic Swarm & Asymmetric Repair Scoping**:
-   * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (`Role: "Gate 2 Code Critic Synthesizer"`, Invariant 8 format) with Mock Trap operational exemption for external cloud APIs, `SubsystemId: <subsystem_id>`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1`.
+   * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (`Role: "Code Critic Swarm Synthesizer"`, Invariant 8 format) with Mock Trap operational exemption for external cloud APIs, `SubsystemId: <subsystem_id>`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1`.
    * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd_egm_synthesizer_code_critic` with the same `SubsystemId`, `TargetArtifact`, and Mock Trap operational exemption, and:
      - Compute repair delta from the files modified during the repair turn (or via `git diff --name-only HEAD` against the Red baseline commit).
      - Scope `TargetProductionFiles` strictly to production files modified in the repair delta.

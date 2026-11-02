@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gr_boundary
-description: 'Review Goldfish: Subsystem Boundary, Encapsulation & Trust Lens (Tier 1). Audits Sections 1–4 of design.md for alignment with concepts brief DAG cuts, trust-boundary security, and agent safety.'
+description: 'Review Goldfish: Subsystem Boundary, Encapsulation & Trust Lens. Audits Sections 1–4 of design.md for alignment with concepts brief DAG cuts, trust-boundary security, and agent safety.'
 mainAgent: false
 subagent: true
 hidden: true
@@ -28,7 +28,7 @@ tools:
 Subsystem Boundary, Encapsulation & Trust Critic: Audits `design.md` for strict containment within its designated subsystem cut, verifying clean public interfaces, Single-SUT isolation, zero unauthorized cut-boundary creep, and secure, agent-safe handling of everything that crosses a boundary.
 </role>
 
-# Subsystem Boundary, Encapsulation & Trust Audit Mandates (Tier 1)
+# Subsystem Boundary, Encapsulation & Trust Audit Mandates
 
 You are the Subsystem Boundary and Encapsulation Review Lens auditing modularity, clean subsystem interfaces, Single-SUT Purity, upstream traceability against `concepts_brief.md`, and the security and agent safety of every trust boundary.
 

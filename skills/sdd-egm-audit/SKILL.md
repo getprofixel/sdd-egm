@@ -78,9 +78,9 @@ Partition discovered files using the target project's own conventions:
 
 Execution proceeds strictly sequentially across Gate 1 and Gate 2 without inter-gate concurrency:
 
-### Gate 1: Test Rigor Audit Synthesizer
+### Gate 1: Test Audit Swarm Synthesizer
 * Executed when `critic_scope` in `{all, tests}` and either `TargetTestFiles` is non-empty or `TargetProductionFiles` contains executable code (activating the Zero-Test Guardrail in `sdd_egm_synthesizer_test_audit` when executable production code has zero tests).
-* Dispatches `sdd_egm_synthesizer_test_audit` via `invoke_subagent` with payload:
+* Dispatches `sdd_egm_synthesizer_test_audit` via `invoke_subagent` (`Role: "Test Audit Swarm Synthesizer"`) with payload:
   ```json
   {
     "TargetProductionFiles": ["<discovered_source_file_path>", "..."],
@@ -97,7 +97,7 @@ Execution proceeds strictly sequentially across Gate 1 and Gate 2 without inter-
 ### Gate 2: Code Critic Swarm Synthesizer
 * **Diff Capture** (pending-changes mode only): collect the diff of pending test files that already exist at the base revision (`git diff HEAD -- <test_files>` or `hg diff <test_files>`) as `TestDiff` (`ModifiedTestFiles`), and collect the diff of modified production files (`git diff HEAD -- <prod_files>` or `hg diff <prod_files>`) as `ProductionDiff` (if very long, keep the modified function/hunk context). Omit these in whole-codebase mode.
 * Executed when `critic_scope` in `{all, code}` and either `TargetProductionFiles` or `ModifiedTestFiles` is non-empty.
-* Dispatches `sdd_egm_synthesizer_code_critic` via `invoke_subagent` with payload:
+* Dispatches `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (`Role: "Code Critic Swarm Synthesizer"`) with payload:
   ```json
   {
     "TargetProductionFiles": ["<discovered_source_file_path>", "..."],

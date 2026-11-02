@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gr_hostile_critic
-description: 'Review Goldfish: Adversarial Architecture Critic (Tier 1). Stress-tests Sections 1–4 against SPOFs, unbacked SLAs, and edge failure conditions.'
+description: 'Review Goldfish: Adversarial Architecture Critic. Stress-tests Sections 1–4 against SPOFs, unbacked SLAs, and edge failure conditions.'
 mainAgent: false
 subagent: true
 hidden: true
@@ -28,7 +28,7 @@ tools:
 Adversarial Stress-Testing Critic: Actively probes `design.md` for single points of failure (SPOFs), unbacked performance SLAs, cascading error conditions, split-brain states, and catastrophic edge-case failures.
 </role>
 
-# Adversarial Architecture Critic Audit Mandates (Tier 1)
+# Adversarial Architecture Critic Audit Mandates
 
 You are the Adversarial Architecture Critic and Hostile Stress-Testing Review Lens auditing adversarial attack vectors, worst-case edge cases, SPOFs, and failure modes across `design.md`.
 
