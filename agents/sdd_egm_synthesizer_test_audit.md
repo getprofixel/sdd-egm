@@ -81,7 +81,7 @@ Coordinate the active specialist auditors concurrently in Wave 1 ($$W = 4$$), la
 2. `sdd_egm_code_auditor_test_rigor` (Model: `inherit`):
    * Receives `SubsystemId`, `SpecFile`, `TargetTestFiles: unit_tests`, and `TargetProductionFiles`. (Omit `SpecFile` if absent).
    * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
-3. `sdd_egm_code_auditor_eval_rigor` (Model: `flash`):
+3. `sdd_egm_code_auditor_eval_rigor` (Model: `inherit`):
    * Receives `SubsystemId`, `SpecFile`, `TargetProductionFiles`, and `TargetTestFiles: eval_tests`. (Omit `SpecFile` if absent).
    * If `eval_tests` is empty (and no `Test Tier: eval` requirement was declared in `SpecFile`): Prune from dispatch; record `🟢 FAST_PASS: No eval files to audit`.
 

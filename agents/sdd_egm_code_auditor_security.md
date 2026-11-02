@@ -65,7 +65,8 @@ Dispatch findings strictly via `send_message` conforming to the standardized sch
 ```markdown
 ### [🔴 Blocker | 🟡 Major | 🟢 Nit] <Risk Title>
 * **Lens**: security
-* **Affected File / Symbol**: <file_path:symbol_name>
+* **Affected File / Symbol**: <file_path>:<line_number> (<symbol_name>)
+* **Verbatim Evidence**: `<1-3 line exact quote from the target file>`
 * **Risk Description**: <Technical description of vulnerability, injection hazard, or secret exposure>
 * **Architectural Safeguard**: <Concrete remediation such as parameterized calls, safe deserialization, or secret abstraction>
 ```

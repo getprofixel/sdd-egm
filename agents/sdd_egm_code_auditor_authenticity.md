@@ -72,7 +72,8 @@ Dispatch findings strictly via `send_message` conforming to the standardized sch
 ```markdown
 ### [🔴 Blocker | 🟡 Major | 🟢 Nit] <Risk Title>
 * **Lens**: Authenticity & Anti-Mock (sdd_egm_code_auditor_authenticity)
-* **Affected File / Symbol**: <file_path:symbol_name>
+* **Affected File / Symbol**: <file_path>:<line_number> (<symbol_name>)
+* **Verbatim Evidence**: `<1-3 line exact quote from the target file>`
 * **Risk Description**: <Technical description of hardcoded return, untested branch, or test tampering defect>
 * **Architectural Safeguard**: <Concrete remediation implementing genuine algorithm or adding test coverage>
 ```

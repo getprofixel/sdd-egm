@@ -59,7 +59,8 @@ Dispatch findings strictly via `send_message` conforming to the standardized sch
 ```markdown
 ### [🟡 Major | 🟢 Nit] <Risk Title>
 * **Lens**: Contract & Readability (sdd_egm_code_auditor_contract_readability)
-* **Affected File / Symbol**: <file_path:symbol_name>
+* **Affected File / Symbol**: <file_path>:<line_number> (<symbol_name>)
+* **Verbatim Evidence**: `<1-3 line exact quote from the target file>`
 * **Risk Description**: <Technical description of missing doc comment, tautological comment, or naming defect>
 * **Architectural Safeguard**: <Concrete remediation improving contract documentation or code readability>
 ```

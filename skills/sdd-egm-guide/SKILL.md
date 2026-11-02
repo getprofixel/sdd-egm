@@ -20,9 +20,9 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 
 ### Foundational Tenets
 
-1. **Elephant vs. Goldfish Dichotomy (8 Skills & 35 Subagents)**:
+1. **Elephant vs. Goldfish Dichotomy (8 Skills & 36 Subagents)**:
    * **Elephant (Root Orchestrator)**: Maintains long-horizon context, project memory, user communication, and sequential stage transitions across the entire SDD lifecycle using **8 user-facing skills** (`/sdd-egm-brainstorm`, `/sdd-egm-concept-review`, `/sdd-egm-draft-and-discuss`, `/sdd-egm-review`, `/sdd-egm-spec`, `/sdd-egm-spec-apply`, `/sdd-egm-audit`, `/sdd-egm-guide`).
-   * **Goldfish (Ephemeral Subagents)**: Hyper-focused, read-only analytical lenses operating in isolated context windows with zero conversational history to eliminate context pollution, confirmation bias, and hallucinated compromises. Grounded in the **8-skill, 35-subagent** (`8 skills` and `35 subagents`) SDD-EGM architecture with two-tier model attribution (`model: inherit` for 15 reasoning-critical agents and `model: flash` for 20 focused extraction/formatting agents).
+   * **Goldfish (Ephemeral Subagents)**: Hyper-focused, read-only analytical lenses operating in isolated context windows with zero conversational history to eliminate context pollution, confirmation bias, and hallucinated compromises. Grounded in the **8-skill, 36-subagent** (`8 skills` and `36 subagents`) SDD-EGM architecture with two-tier model attribution (`model: inherit` for 18 reasoning-critical agents and `model: flash` for 18 focused extraction/formatting agents).
 2. **Design vs. Spec Separation**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
    * `spec.md` establishes a lean, formal, authoritative normative requirements contract formulated with RFC 2119 keywords (`MUST`, `SHALL`, `SHOULD`) and concrete Gherkin acceptance criteria (`GIVEN`/`WHEN`/`THEN`) for TDD implementation and verification. It strictly eliminates narrative duplication (`## Overview`, `## Baseline Pre-Conditions`, and discursive descriptions) to conserve token context.
@@ -32,7 +32,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
    * Concurrent macro architecture, execution grounding, and operability reviews with domain veto power to eliminate architectural oversights, dispatched in parallel waves via `invoke_subagent` and supervised via `manage_subagents`.
 5. **2-Gate TDD Mechanics & Single-Spawn Worker Reuse**:
    * Gate 1 (Pre-Green): `sdd_egm_red_implementer` generates failing tests from `spec.md`, audited by the 3-lens Gate 1 Test Audit Swarm (`sdd_egm_synthesizer_test_audit`, `sdd_egm_code_auditor_test_provenance`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_eval_rigor`), followed by SHA-256 test locking (`scripts/sdd_egm_test_lock.py`) before production code is authored.
-   * Gate 2 (Post-Green): `sdd_egm_green_implementer` implements minimal production code under strict test write-locks (reusing each spawned worker's `ConversationId` via `send_message` across repair iterations), followed by the 5-lens Gate 2 Code Critic Swarm (`sdd_egm_synthesizer_code_critic`).
+   * Gate 2 (Post-Green): `sdd_egm_green_implementer` implements minimal production code under strict test write-locks (reusing each spawned worker's `ConversationId` via `send_message` across repair iterations), followed by the 6-lens Gate 2 Code Critic Swarm (`sdd_egm_synthesizer_code_critic`).
 
 ---
 
@@ -136,7 +136,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 **Trigger**: Activated for conceptual inquiries regarding SDD-EGM architecture, design philosophy, or verification mechanisms.
 
 **Execution Steps**:
-1. Answer the developer's conceptual inquiry using the **Foundational Tenets** (Items 1–5 above: Elephant vs. Goldfish 10-skill / 35-subagent partitioning, `design.md` vs. `spec.md` separation, 10-lens concept review, 8-Goldfish design review, and 2-Gate hermetic TDD with SHA-256 test locking).
+1. Answer the developer's conceptual inquiry using the **Foundational Tenets** (Items 1–5 above: Elephant vs. Goldfish 8-skill / 36-subagent partitioning, `design.md` vs. `spec.md` separation, 10-lens concept review, 8-Goldfish design review, and 2-Gate hermetic TDD with SHA-256 test locking).
 2. Link developers to canonical specifications in `{openspec_root}/specs/` and `docs/cheatsheet.md`.
 
 ---
@@ -147,7 +147,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 
 **Execution Steps**:
 1. **Render Concise Command Card**:
-   * Provide exact invocation syntax, parameter definitions (`<cut>` / `<subsystem_slug>`), input prerequisites, and generated output deliverables across all 8 skills and 35 subagents.
+   * Provide exact invocation syntax, parameter definitions (`<cut>` / `<subsystem_slug>`), input prerequisites, and generated output deliverables across all 8 skills and 36 subagents.
 2. **Reference Command Matrix**:
    * Refer to the command reference matrix in `docs/cheatsheet.md` and point developers to `docs/cheatsheet.md` for the complete reference matrix and ASCII workflow map.
 3. **Background Run Setup**:

@@ -1,6 +1,6 @@
 # SDD-EGM Command Reference & Cheatsheet
 
-A single-page, copy-pasteable reference for all **8 user-facing skills** and **35 background subagents** (**15 `model: inherit`** reasoning subagents and **20 `model: flash`** / Flash 3.8 subagents) in the **Elephant-Goldfish Memory Core / Spec-Driven Development (SDD-EGM)** ecosystem.
+A single-page, copy-pasteable reference for all **8 user-facing skills** and **36 background subagents** (**18 `model: inherit`** reasoning subagents and **18 `model: flash`** / Flash 3.8 subagents) in the **Elephant-Goldfish Memory Core / Spec-Driven Development (SDD-EGM)** ecosystem.
 
 ---
 

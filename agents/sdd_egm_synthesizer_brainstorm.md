@@ -62,7 +62,11 @@ Upon dispatch:
    - `Hypothesis`: Extracted from Section 1 (`## 1. Executive Summary & Core Tenets`).
    - `CandidateCuts`: Extracted from Section 5 headings (`### Cut: ...`).
    - `CutArchetypes`: Extracted from each Section 5 cut's `* **Archetype:**` bullet (`in_memory_library`, `packaged_service` [legacy alias: `packaged_container`], or `declarative_infra`; falling back to legacy frontmatter `sdd_delivery_archetype` only if Section 5 omits per-cut `Archetype:`). If any cut's archetype is missing, omitted, or ambiguous, evaluate and flag `Ambiguous Delivery Archetype`.
-2. Pass `TargetFile` directly to child Goldfish reviewers. Child reviewers inspect `TargetFile` directly on demand via `view_file`.
+2. **Upstream Pre-Dispatch Pruning**:
+   - If every cut in `CutArchetypes` is `in_memory_library` (with zero network services, containers, or cloud infrastructure cuts declared), prune `sdd_egm_gb_sre` and `sdd_egm_gb_infrastructure` from the active dispatch queue prior to calling `invoke_subagent` and record their fast-pass summaries under `## Clean Architectural Passes`.
+   - If `TargetFile` defines zero AI, LLM, prompt, skill, or autonomous agent workflows across any cut, prune `sdd_egm_gb_agentic_safety` from the active dispatch queue prior to calling `invoke_subagent` and record its fast-pass summary under `## Clean Architectural Passes`.
+   - On unrecognized or ambiguous archetypes or scope, fall back to full roster enqueue.
+3. Pass `TargetFile` directly to child Goldfish reviewers. Child reviewers inspect `TargetFile` directly on demand via `view_file`.
 
 ---
 

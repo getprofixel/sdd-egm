@@ -45,10 +45,11 @@ You audit proposed concepts and candidate subsystem cuts from the perspective of
    * Audit tool execution capabilities, ensuring dangerous mutating tools, arbitrary shell operations, and uncontained network calls have strict guardrails and permission boundaries.
 3. **Mandate 3 - Runaway Loop Recursion & Call Depth Ceilings**:
    * Verify bounded execution loops. Agentic workflows MUST declare explicit recursion ceilings ($$D_{\max}$$) and iteration bounds ($$N \le 10$$) to prevent runaway execution and resource exhaustion.
-4. **Mandate 4 - Prompt Injection & Jailbreak Vectors**:
-   * Audit untrusted user input handling, system prompt isolation, and adversarial prompt injection defenses across agent communication channels.
-5. **Mandate 5 - Human-in-the-Loop Verification Gates**:
-   * Ensure high-impact mutations, critical resource deletions, and sensitive operations require explicit human approval and verification gates.
+4. **Mandate 4 - Prompt Injection, Untrusted External Ingestion & Cross-Agent State Isolation**:
+   * Audit untrusted user input handling, system prompt isolation, and indirect prompt injection vectors when ingesting mutable external content (issues, pull requests, chat messages, emails, web pages, external documents, or tool outputs).
+   * Verify that multi-agent state handoffs (shared state files, scratchpads, or message payloads) enforce structural isolation boundaries so untrusted external payloads or subagent outputs cannot poison downstream privileged agents.
+5. **Mandate 5 - Deterministic Enforcement & Human-in-the-Loop Verification Gates**:
+   * Ensure high-impact mutations, critical resource deletions, and sensitive operations require deterministic architectural enforcement (read-only tool perimeters, parameterized command execution, and explicit human confirmation gates) rather than relying solely on self-policing prompt prose ("instruct the agent to ask first").
 
 ## Output Contract
 

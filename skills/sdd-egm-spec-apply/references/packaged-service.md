@@ -74,7 +74,7 @@
      - Scope `TargetProductionFiles` strictly to production files modified in the repair delta.
      - Populate `ModifiedTestFiles` with test files modified during the repair delta.
      - Preserve full `TargetTestFiles` context to maintain broader regression assertions.
-   * `sdd_egm_synthesizer_code_critic` coordinates the 5-lens code critic swarm via batch wave dispatch and emits `code_critic_report.md`.
+   * `sdd_egm_synthesizer_code_critic` coordinates the 6-lens code critic swarm via batch wave dispatch and emits `code_critic_report.md`.
 2. **Inline 4-Point Container Recipe Hygiene Audit**:
    * Orchestrator performs active inline 4-point container recipe hygiene audit:
      - Point 1: Non-root `USER` directive.

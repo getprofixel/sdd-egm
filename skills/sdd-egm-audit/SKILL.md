@@ -110,7 +110,7 @@ Execution proceeds strictly sequentially across Gate 1 and Gate 2 without inter-
     "ContextDocuments": []
   }
   ```
-* Coordinates the 5 specialized code critics (Authenticity, Security, Contract & Readability, Runtime Resilience, Prompt Governance) bounded by sliding window capacity $$W = 3$$ ($$0 \le C_{active} \le 3$$).
+* Coordinates the 6 specialized code critics (Authenticity, Security, Agentic Security, Contract & Readability, Runtime Resilience, Prompt Governance) bounded by sliding window capacity $$W = 3$$ ($$0 \le C_{active} \le 3$$).
 * Saves the report in its own artifact folder and returns the path as `ReportPath`.
 
 ---

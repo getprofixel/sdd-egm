@@ -5,7 +5,7 @@ mainAgent: false
 subagent: true
 hidden: true
 excludeDefaultComponents: true
-model: flash
+model: inherit
 tools:
   - find_by_name
   - grep_search
@@ -57,8 +57,10 @@ You are the Subsystem Boundary and Encapsulation Review Lens auditing modularity
    * When the cut uses LLM prompts, skills, or autonomous agents, also verify that the design specifies:
      - the tools each agent may call, scoped to least privilege;
      - loop, recursion, and call-depth limits;
-     - how untrusted content reaching a prompt (user input, retrieved documents, tool output) is prevented from acting as instructions;
-     - human approval gates before irreversible or high-impact actions.
+     - parameterized command and query execution (forbidding unquoted `$VAR` / `<ARG>` interpolation in markdown shell or SQL command templates);
+     - how untrusted content reaching a prompt or shared state store (user input, retrieved external documents/issues/PRs/chats, tool output, or subagent scratchpad/state files) is structurally isolated so it cannot act as instructions or poison downstream privileged agents;
+     - deterministic enforcement for human approval gates and execution perimeters (`ask_question` or read-only tool manifests) before irreversible or high-impact actions, rather than relying solely on self-policing prompt prose ("ask the user first");
+     - 1:1 contract alignment between skill/agent frontmatter (`description`, `tools`), markdown instructions, and companion script CLI flags and behavior.
    * Every finding MUST name (a) the untrusted source, (b) the boundary it crosses, and (c) the affected sink or sensitive resource.
    * Audit at design altitude; leave robustness against malformed payloads, race conditions, and resource exhaustion to `sdd_egm_gr_hostile_critic`.
 

@@ -366,6 +366,92 @@ def validate_spec_structure(spec_text: str) -> List[str]:
   return validation_errors
 
 
+SYNTHESIZER_TOOLS: Set[str] = {
+    "invoke_subagent",
+    "manage_subagents",
+    "send_message",
+    "view_file",
+    "write_to_file",
+}
+
+FORBIDDEN_GOLDFISH_TOOLS: Set[str] = {
+    "write_to_file",
+    "replace_file_content",
+    "multi_replace_file_content",
+    "run_command",
+    "edit_file",
+    "write_file",
+    "invoke_subagent",
+    "manage_subagents",
+}
+
+
+def validate_agent_frontmatter(agent_text: str, agent_name: str) -> List[str]:
+  """Validates Synthesizer 5-tool perimeter and Goldfish read-only/non-spawning tool bounds.
+
+  Args:
+    agent_text: Raw markdown text of an agent definition file (agents/sdd_egm_*.md).
+    agent_name: Stem name of the agent file (e.g. 'sdd_egm_synthesizer_code_critic').
+
+  Returns:
+    List of human-readable validation error strings; empty list when valid.
+
+  Preconditions:
+    agent_text and agent_name are strings.
+
+  Side Effects:
+    None.
+
+  Raises:
+    None.
+
+  Thread-Safety Invariant:
+    Pure stateless function; completely thread-safe.
+  """
+  errors: List[str] = []
+  fm_match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", agent_text, re.DOTALL)
+  if not fm_match:
+    errors.append(f"{agent_name}: Missing YAML frontmatter block.")
+    return errors
+
+  fm_body = fm_match.group(1)
+  tools: Set[str] = set()
+  in_tools = False
+  for line in fm_body.splitlines():
+    stripped = line.strip()
+    if not stripped or stripped.startswith("#"):
+      continue
+    if re.match(r"^tools:\s*$", stripped):
+      in_tools = True
+      continue
+    if in_tools:
+      item_match = re.match(r"^-\s+([A-Za-z0-9_]+)\s*$", stripped)
+      if item_match:
+        tools.add(item_match.group(1))
+      elif re.match(r"^[A-Za-z0-9_]+:", stripped):
+        in_tools = False
+
+  if agent_name.startswith("sdd_egm_synthesizer_"):
+    if tools != SYNTHESIZER_TOOLS:
+      extra = sorted(tools - SYNTHESIZER_TOOLS)
+      missing = sorted(SYNTHESIZER_TOOLS - tools)
+      errors.append(
+          f"{agent_name}: Synthesizer tool perimeter violation "
+          f"(extra={extra}, missing={missing}); expected strictly {sorted(SYNTHESIZER_TOOLS)}."
+      )
+  elif agent_name.startswith(
+      ("sdd_egm_gb_", "sdd_egm_gr_", "sdd_egm_code_auditor_")
+  ):
+    forbidden = sorted(tools & FORBIDDEN_GOLDFISH_TOOLS)
+    if forbidden:
+      errors.append(
+          f"{agent_name}: Goldfish read-only/non-spawning tool perimeter violation; "
+          f"forbidden tools declared: {forbidden}."
+      )
+
+  return errors
+
+
 def lint_document(
     target_path: Union[str, Path],
     docroot: Optional[Union[str, Path]] = None,
@@ -442,6 +528,13 @@ def lint_document(
           )
       )
   )
+
+  if target.name.startswith("sdd_egm_") and target.suffix == ".md":
+    agent_errors = validate_agent_frontmatter(content, target.stem)
+    if agent_errors:
+      for agent_err in agent_errors:
+        sys.stderr.write(f"[CONCORDANCE_ERROR: {target}:1: {agent_err}]\n")
+      return 1
 
   if is_spec_document and not is_concepts_brief:
     spec_errors = validate_spec_structure(content)
