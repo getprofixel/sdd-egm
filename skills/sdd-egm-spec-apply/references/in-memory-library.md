@@ -3,7 +3,7 @@
 ## Step 2: Red Phase (Test Compilation & Baseline Verification)
 1. **Unlock Stale Test Lock & Dispatch Red Implementer Subagent**:
    * Ensure `.test_lock.json` is unlocked before Red compilation: `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.
-   * Spawn `sdd_egm_red_implementer` once via `invoke_subagent` (`Role: "Red-Phase Test Compiler"`, Invariant 8 format) passing target `spec.md`, `design.md`, requirements, and target test file paths, and record `red_worker_id` (`ConversationId`) for single-spawn reuse across subsequent test repair turns via `send_message(Recipient=red_worker_id, Message=...)`.
+   * Spawn `sdd_egm_red_implementer` once via `invoke_subagent` (Invariant 8 format) passing target `spec.md`, `design.md`, requirements, and target test file paths, and record `red_worker_id` (`ConversationId`) for single-spawn reuse across subsequent test repair turns via `send_message(Recipient=red_worker_id, Message=...)`.
 2. **Physical Test Execution & True Red Proof**:
    * **Unit Tests**: Physically execute the newly compiled unit test suite directly via the project test runner:
      `pytest <test_file> -v` (or `npm test`, `cargo test`, `go test ./...`).
@@ -22,7 +22,7 @@
 
 ## Step 3: Gate 1 (Pre-Green Test Rigor Audit & Remediation)
 1. **Dispatch Test Audit Swarm Synthesizer**:
-   * Dispatch `sdd_egm_synthesizer_test_audit` via `invoke_subagent` (`Role: "Test Audit Swarm Synthesizer"`, Invariant 8 format) passing the 3-field JSON wire payload in the invocation prompt:
+   * Dispatch `sdd_egm_synthesizer_test_audit` via `invoke_subagent` (Invariant 8 format) passing the 3-field JSON wire payload in the invocation prompt:
      ```json
      {
        "SubsystemId": "<subsystem_id>",
@@ -39,7 +39,7 @@
 
 ## Step 4: Green Phase (Production Code Implementation & Verification)
 1. **Dispatch Green Implementer (Single-Spawn Reuse)**:
-   * Spawn `sdd_egm_green_implementer` once via `invoke_subagent` (`Role: "Green-Phase Production Implementer"`, Invariant 8 format) passing target source files, read-only test paths, `spec.md`, and `design.md`, and store `green_worker_id` (`ConversationId`) for single-spawn reuse via `send_message` across repair iterations (Invariant 8).
+   * Spawn `sdd_egm_green_implementer` once via `invoke_subagent` (Invariant 8 format) passing target source files, read-only test paths, `spec.md`, and `design.md`, and store `green_worker_id` (`ConversationId`) for single-spawn reuse via `send_message` across repair iterations (Invariant 8).
 2. **Orchestrator Impasse, Broken-Test Amendment (Step 4.5) & Tampering Interception**:
    * Follow `SKILL.md` Step 4 Track A.2 on every iteration (`IMPASSE_BROKEN_TEST` handling and `sdd_egm_test_lock.py verify`).
 3. **Step 4a (Fast Offline Inner Loop: Native Unit Tests & Static Linter Gate)**:
@@ -67,7 +67,7 @@
 
 ## Step 5: Gate 2 (Post-Green Quality Critic Swarm)
 1. **Dispatch Synthesizer Critic Swarm & Asymmetric Repair Scoping**:
-   * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (`Role: "Code Critic Swarm Synthesizer"`, Invariant 8 format) with `SubsystemId: <subsystem_id>`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1`.
+   * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (Invariant 8 format) with `SubsystemId: <subsystem_id>`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1`.
    * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd_egm_synthesizer_code_critic` with the same `SubsystemId` and `TargetArtifact`, and:
      - Compute repair delta from the files modified during the repair turn (or via `git diff --name-only HEAD` against the Red baseline commit).
      - Scope `TargetProductionFiles` strictly to production files modified in the repair delta.

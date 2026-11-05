@@ -53,7 +53,7 @@ Before Phase 1, check `{openspec_root}/` for earlier brainstorm output and resol
 
 ## Phase 1: Socratic Concept & Scope Discovery
 
-Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypothesis, scope boundaries, hard constraints, and high-level decomposition before writing any draft file or presenting Gate 1.
+Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypothesis, scope boundaries, hard constraints, and high-level decomposition. Transition to Phase 2 and create `{openspec_root}/.concepts_brief_draft.md` only after Phase 1 reaches developer consensus.
 
 ### 1.1 Workspace Skim, Single-Question Pacing & Question Format
 1. **Workspace Skim**:
@@ -62,7 +62,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * Ask strictly one high-impact open question per turn, and never bundle several questions into one turn; skip anything the developer has already answered.
    * Pair each question with a concrete recommended answer and its main trade-off. A recommendation is not a decision: record an answer only after the developer confirms it.
    * Record figures such as SLAs, limits, or volumes only when the developer or the codebase supplies them; otherwise write `TBD`.
-   * Do **not** ask for a single overarching system delivery archetype in Phase 1 or Stage 1: in a multi-subsystem brief, delivery archetypes belong on each candidate cut in Stage 2 (`in_memory_library`, `packaged_service`, or `declarative_infra`).
+   * Do **not** ask for a single overarching system delivery archetype in Phase 1 or Stage 1: delivery archetypes belong on each candidate cut in Stage 2.
 3. **Question Format (all phases)**:
    * Ask open-ended discovery questions, figures, and all Stage 1–3 gate approvals in plain chat.
    * Use `ask_question` only when resolving a discrete architectural trade-off among 2–4 competing design choices (or for the Stage 3 candidate invariant checklist)—never to prompt for Stage 1–3 gate approval.
@@ -73,12 +73,6 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
      - Functional goals and explicit non-goals (YAGNI).
      - Hard constraints the concept must respect (security, data handling, consistency, latency, or compliance requirements); they seed the Stage 3 invariants.
      - High-level subsystem boundaries and candidate cut responsibilities.
-
-### 1.2 Explicit Transition Condition to Phase 2 Drafting
-1. **No Premature Staging or Turn-1 Gating**:
-   * Do **not** create `{openspec_root}/.concepts_brief_draft.md` or present Gate 1 on Turn 1, or while key questions about problem scope, non-goals, or hard constraints remain unanswered.
-2. **Consensus Transition Gate**:
-   * Transition to **Phase 2: Staged Concept Drafting & Human Gating** and initialize `{openspec_root}/.concepts_brief_draft.md` **only after** multi-turn Socratic discovery has reached explicit developer consensus on the problem hypothesis, functional goals, explicit non-goals, and hard constraints.
 
 ---
 
@@ -92,8 +86,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * Write the frontmatter (`sdd_concept` as a snake_case concept slug and `sdd_status: DRAFT`), Section 1 (problem hypothesis and core tenets), and Section 2 (goals, non-goals, and a `Constraints` list of the hard constraints confirmed during Phase 1) to `{openspec_root}/.concepts_brief_draft.md`.
    * Staging in `.concepts_brief_draft.md` ensures that uncommitted progress is durably preserved across conversational turns and prevents ephemeral state loss; the Existing State Preflight resumes from it after an interruption.
 2. **Gate 1: Intent, Scope & Constraints Approval**:
-   * Present the Stage 1 summary in chat: problem hypothesis, core tenets, goals, explicit non-goals, and hard constraints.
-   * Request explicit approval in plain chat to advance to Stage 2 (for example: ask the developer to reply `"approve"` to advance to Stage 2 cut decomposition, or state any edits they want), then halt. Do not invoke `ask_question` for Gate 1.
+   * Present the Stage 1 summary in chat (problem hypothesis, core tenets, goals, explicit non-goals, and hard constraints), request explicit approval in plain chat to advance to Stage 2, and halt.
    * Do not begin Stage 2 until the developer explicitly approves. On revision requests, update the draft and present Gate 1 again.
 
 ---
@@ -104,14 +97,10 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * Decompose the architecture into cohesive candidate subsystem cuts where each cut represents a single System Under Test (SUT).
    * The number and size of cuts is the developer's call. When proposing a decomposition, state the trade-off: each cut gets its own design → review → spec → build cycle, so more cuts mean more cycles, while fewer cuts mean larger designs and reviews.
    * If the concept fits in a single cut, mention that `/sdd-egm-draft-and-discuss "<intent>"` can skip the brief; continue with the brief unless the developer chooses that route.
-   * Assign each cut a specific per-cut archetype (`Archetype:` in Section 5) based on what that single cut delivers:
-     - `in_memory_library`: Internal domain logic, data-processing pipelines, parsers, storage adapters, algorithmic packages, and embedded libraries.
-     - `packaged_service`: Containerized or packaged network/daemon entrypoints, web services, microservices, or executable CLI daemons (legacy alias: `packaged_container`).
-     - `declarative_infra`: Declarative cloud infrastructure and IaC provisioning topologies (Terraform, OpenTofu, CloudFormation).
-   * **Per-Cut Archetype Granularity & Anti-Defaulting Mandate**:
-     - Even in a service or cloud application system, most internal domain, data-processing, parser, and algorithmic cuts MUST be `in_memory_library` so they are not forced through container/Dockerfile, `SIGTERM`, or port-binding checks downstream.
-     - Mark only the actual network/daemon entrypoint or container-packaging cut as `packaged_service`, and only the IaC provisioning cut(s) as `declarative_infra` (decoupling application logic in `in_memory_library` / `packaged_service` cuts from cloud infrastructure in `declarative_infra` cuts).
-     - The orchestrator is strictly forbidden from silently assuming or defaulting to per-cut archetypes without developer confirmation: display each cut's proposed `Archetype:` in the Gate 2 table and require explicit developer approval.
+   * Assign each cut a specific per-cut archetype (`Archetype:` in Section 5) and confirm all proposed cut archetypes with the developer in the Gate 2 table:
+     - `in_memory_library`: Internal domain logic, data-processing pipelines, parsers, storage adapters, algorithmic packages, and embedded libraries (most internal cuts in a service or cloud application belong here so they are not forced through container/Dockerfile, `SIGTERM`, or port-binding checks downstream).
+     - `packaged_service`: The containerized or packaged network/daemon entrypoint, web service, microservice, or executable CLI daemon cut (legacy alias: `packaged_container`).
+     - `declarative_infra`: Declarative cloud infrastructure and IaC provisioning cuts (Terraform, OpenTofu, CloudFormation), decoupled from application logic.
    * Assign each cut a clean semantic slug (`<cut_slug>`; downstream skills call it `<subsystem_id>`). Slugs MUST be lowercase snake_case (`^[a-z0-9]+(_[a-z0-9]+)*$`); they become `specs/<cut_slug>/` directory names. Do not reuse a directory name that already exists under `{openspec_root}/specs/` unless the cut is that same subsystem.
 2. **Directed Acyclic Graph (DAG) Topology**:
    * Ensure subsystem dependencies form a strictly acyclic directed graph.
@@ -139,7 +128,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * Write Section 3 (Mermaid DAG) and Section 5 (Candidate Cuts) to the draft, and update Section 2 if the decomposition changed scope.
 5. **Gate 2: Candidate Cuts, Per-Cut Archetypes & DAG Approval**:
    * Present in chat one table row per candidate cut (slug, per-cut `Archetype:`, Core Role, `Depends on:`, and what crosses its boundary per `Data Boundaries:`), followed by the Section 3 Mermaid DAG.
-   * Request explicit approval in plain chat to advance to Stage 3 (for example: ask the developer to reply `"approve"` to confirm the candidate cuts, per-cut archetypes, and DAG, or list any changes they want), then halt. Do not invoke `ask_question` for Gate 2.
+   * Request explicit approval in plain chat to advance to Stage 3, and halt.
    * Do not begin Stage 3 until the developer explicitly approves. On revision requests, update the draft and present Gate 2 again.
 
 ---
@@ -154,8 +143,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * List each accepted invariant's ID on the `Upholds:` line of every cut it applies to. Leave `None` on cuts no invariant applies to.
    * If an accepted invariant requires adding, splitting, merging, or re-ordering cuts, update Sections 3 and 5 of the draft and present Gate 2 again before continuing.
 2. **Gate 3: Synthesized Draft Review & Human Consensus Gate**:
-   * Present the complete synthesized concepts brief to the developer in chat.
-   * Request explicit approval in plain chat to publish `concepts_brief.md` with `sdd_status: DRAFT` (for example: ask the developer to reply `"approve"` to publish, or list any changes they want), then halt. Do not invoke `ask_question` for Gate 3.
+   * Present the complete synthesized concepts brief in chat, request explicit approval in plain chat to publish `concepts_brief.md` (`sdd_status: DRAFT`), and halt.
    * Support multi-turn interactive refinements until the developer gives explicit approval. On revision requests, update the draft and present Gate 3 again.
 3. **Canonical Brief Publication**:
    * Upon explicit developer approval, publish the canonical concepts brief to `{openspec_root}/concepts_brief.md` as a plain workspace file. If the file already exists, overwrite it only when the Existing State Preflight authorized replacing it.

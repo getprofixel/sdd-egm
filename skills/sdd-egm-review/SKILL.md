@@ -82,7 +82,7 @@ It operates polymorphically over both canonical OpenSpec cut specifications (`{o
      ```
 
 3. **Invoke Review Synthesizer**:
-   * Launch `sdd_egm_synthesizer_review` (role `Technical Design Review Synthesizer`, workspace `inherit`) with this JSON as its prompt:
+   * Launch `sdd_egm_synthesizer_review` (workspace `inherit`) with this JSON as its prompt:
      ```json
      {
        "TargetFile": "<resolved_target_file>",
@@ -124,7 +124,7 @@ It operates polymorphically over both canonical OpenSpec cut specifications (`{o
        - Table 3 (Relitigations) mapped to `REJECTED`
        - Table 4 (Minor Formatting) mapped to `ACCEPTED`
      - Table 1 (Macro Architecture) and all 🔴 Blocker findings are presented for explicit human review and disposition.
-     - Dispatches a batch `DesignRemediationTask` with `action: "MUTATE"` containing all staged decision records to `sdd_egm_remediator_design` (role `Technical Design Document Remediator`, workspace `inherit`).
+     - Dispatches a batch `DesignRemediationTask` with `action: "MUTATE"` containing all staged decision records to `sdd_egm_remediator_design` (workspace `inherit`).
    * **Option 2: Focused Walkthrough (Recommended)**:
      - Interactive turn-by-turn resolution stepping through Table 1, 🔴 Blockers, and 🟡 Majors with orchestrator skepticism stress-tests.
      - Executes the **Pipelined Walkthrough Protocol** (defined in Stage 4.3: dispatch Finding $k$ to `sdd_egm_remediator_design` in the background and render Finding $k+1$ in the same turn without waiting).
@@ -151,7 +151,7 @@ It operates polymorphically over both canonical OpenSpec cut specifications (`{o
    * Triage state is maintained directly between `goldfish_review_report.md` on disk and in-memory `DesignDecisionRecord` payloads dispatched to `sdd_egm_remediator_design`.
 
 3. **Delegation to `sdd_egm_remediator_design` & Pipelined Execution Protocol**:
-   * Launch `sdd_egm_remediator_design` once (role `Technical Design Document Remediator`, workspace `inherit`) with the first `DesignRemediationTask` as its prompt, and send subsequent `DesignRemediationTask` envelopes over `send_message` with `action: "MUTATE"` and `decisions: [...]`.
+   * Launch `sdd_egm_remediator_design` once (workspace `inherit`) with the first `DesignRemediationTask` as its prompt, and send subsequent `DesignRemediationTask` envelopes over `send_message` with `action: "MUTATE"` and `decisions: [...]`.
    * `sdd_egm_remediator_design` executes fresh disk re-reads of `goldfish_review_report.md`, updates triage columns (`Disposition`, `Resolution / Invariant`), surgically patches `design.md` with targeted line edits, reconciles cross-section ripples live on disk, and emits `TurnAcknowledgment`.
    * **Pipelined Walkthrough Invariant ($N_{in\_flight} \le 1$)**:
      - The orchestrator dispatches remediation for Finding $k$ in the background and presents Finding $k+1$ to the user in the same turn without blocking.

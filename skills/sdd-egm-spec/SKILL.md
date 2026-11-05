@@ -126,17 +126,17 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
 ### Step 3: Automated Parity Audit (`sdd_egm_spec_critic`) & Closed-Loop Reconciliation
 
 1. **Dispatch Spec Verifier Subagent**:
-   * Launch `sdd_egm_spec_critic` (role `Specification Parity Critic`, workspace `inherit`) with TargetArtifact `{openspec_root}/specs/<subsystem_slug>/spec.md` and the prompt: `Audit {openspec_root}/specs/<subsystem_slug>/spec.md for parity with {openspec_root}/specs/<subsystem_slug>/design.md.`
+   * Launch `sdd_egm_spec_critic` (workspace `inherit`) with TargetArtifact `{openspec_root}/specs/<subsystem_slug>/spec.md` and the prompt: `Audit {openspec_root}/specs/<subsystem_slug>/spec.md for parity with {openspec_root}/specs/<subsystem_slug>/design.md.`
 2. **Await Verification Report, Structured JSON Payload Extraction & Model-Upgrade Retry**:
    * Await critique findings via `send_message`. Extract structured `CriticResponseReport` JSON payload containing `parity_verdict` (`"PASS"` or `"FAIL"`) and `defects`.
-   * If response payload cannot be extracted or deserialized as JSON, or if a verifier/remediator subagent retry requires a model-upgrade override, retry once: launch `sdd_egm_spec_critic` again (role `Specification Parity Critic (Model Upgrade Retry)`, workspace `inherit`) with the model override set to `inherit`, so it runs on your model instead of its default `flash`, and the prompt: `Re-format and emit the CriticResponseReport JSON payload for {openspec_root}/specs/<subsystem_slug>/spec.md.`
+   * If response payload cannot be extracted or deserialized as JSON, or if a verifier/remediator subagent retry requires a model-upgrade override, retry once: launch `sdd_egm_spec_critic` again (workspace `inherit`) with the model override set to `inherit`, so it runs on your model instead of its default `flash`, and the prompt: `Re-format and emit the CriticResponseReport JSON payload for {openspec_root}/specs/<subsystem_slug>/spec.md.`
    * If parsing fails on the second attempt, halt deterministically with `CriticResponseParseError`.
 3. **Closed-Loop Discrepancy Reconciliation**:
    * If `sdd_egm_spec_critic` reports parity discrepancies, missing requirements, numbering gaps, or non-RFC 2119 keywords:
      * Execute a closed-loop reconciliation cycle (capped at a maximum of 5 iterations).
      * Update `{openspec_root}/specs/<subsystem_slug>/spec.md` on disk to resolve defects and align with `design.md`.
      * Renumber requirements to maintain sequential, gapless `REQ-XXXX` continuity and re-run `python3 "<plugin_root>/scripts/sdd_egm_concordance_lint.py" --target "{openspec_root}/specs/<subsystem_slug>/spec.md"` asserting exit code `0`.
-     * Re-use `sdd_egm_spec_critic` via `send_message` (or launch it again with role `Specification Parity Critic`, workspace `inherit`, and the model override `inherit`) for verification.
+     * Re-use `sdd_egm_spec_critic` via `send_message` (or launch it again with workspace `inherit` and the model override `inherit`) for verification.
 4. **Final Clean Pass**:
    * Upon clean audit (`parity_verdict == "PASS"`) and clean concordance lint (`exit code 0`), retain `{openspec_root}/specs/<subsystem_slug>/spec.md` on disk with `sdd_status: DRAFT`.
 

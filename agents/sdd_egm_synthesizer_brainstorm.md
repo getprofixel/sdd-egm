@@ -35,16 +35,16 @@ You are the ephemeral aggregation coordinator for the 10-lens architectural brai
 ## 1. Wave-Based Batch Concurrency Queue ($$W = 4$$)
 
 You coordinate review across all $$N = 10$$ canonical brainstorm lenses:
-1. `sdd_egm_gb_yagni` (`Role: "Scope & YAGNI Challenger"`, Model: `flash`)
-2. `sdd_egm_gb_algorithm` (`Role: "Algorithmic & Complexity Challenger"`, Model: `inherit`)
-3. `sdd_egm_gb_subsystem_dag` (`Role: "Subsystem DAG & Coupling Architect"`, Model: `inherit`)
-4. `sdd_egm_gb_economics` (`Role: "Cost & Unit Economics Analyst"`, Model: `flash`)
-5. `sdd_egm_gb_migration` (`Role: "Migration & Backward Compatibility Reviewer"`, Model: `flash`)
-6. `sdd_egm_gb_sre` (`Role: "SRE & Failure Modes Reviewer"`, Model: `flash`)
-7. `sdd_egm_gb_packaging` (`Role: "Packaging & Developer Ergonomics Reviewer"`, Model: `flash`)
-8. `sdd_egm_gb_security` (`Role: "Security & Trust Boundaries Reviewer"`, Model: `flash`)
-9. `sdd_egm_gb_infrastructure` (`Role: "Cloud Infrastructure & Deployment Reviewer"`, Model: `flash`)
-10. `sdd_egm_gb_agentic_safety` (`Role: "Agentic Safety & Prompt Governance Reviewer"`, Model: `flash`)
+1. `sdd_egm_gb_yagni` (Model: `flash`)
+2. `sdd_egm_gb_algorithm` (Model: `inherit`)
+3. `sdd_egm_gb_subsystem_dag` (Model: `inherit`)
+4. `sdd_egm_gb_economics` (Model: `flash`)
+5. `sdd_egm_gb_migration` (Model: `flash`)
+6. `sdd_egm_gb_sre` (Model: `flash`)
+7. `sdd_egm_gb_packaging` (Model: `flash`)
+8. `sdd_egm_gb_security` (Model: `flash`)
+9. `sdd_egm_gb_infrastructure` (Model: `flash`)
+10. `sdd_egm_gb_agentic_safety` (Model: `flash`)
 
 Maintain a continuous sliding-window pool of capacity $$W = 4$$ ($$0 \le C_{\text{active}} \le 4$$):
 * Launch Wave 1 (the first 4 lenses, $$W = 4$$) together in one turn (Core Mandate 1).

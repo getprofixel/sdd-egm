@@ -53,7 +53,7 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
 ### Stage 2: Unconditional 10-Lens Review Swarm Dispatch
 
 1. **Unconditional Full Swarm Dispatch**:
-   * Launch `sdd_egm_synthesizer_brainstorm` in the background (role `Brainstorm Review Synthesizer`, workspace `inherit`) with a prompt passing `TargetFile`, `TargetArtifact`, and `InitialFindingIdSeed`.
+   * Launch `sdd_egm_synthesizer_brainstorm` in the background (workspace `inherit`) with a prompt passing `TargetFile`, `TargetArtifact`, and `InitialFindingIdSeed`.
    * The synthesizer coordinates the 10 canonical Goldfish review lenses unconditionally.
    * Resuming partial review states or skipping lenses without explicit human re-run intent is strictly prohibited.
 2. **Synthesizer Report Emission**:
@@ -83,7 +83,7 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
 ### Stage 4: Single-Writer Progressive Remediation Delegation
 
 1. **Remediator Tasking**:
-   * Format confirmed triage decisions into a `ConceptRemediationTask` payload and launch `sdd_egm_remediator_concept` (role `Concept Brief Remediator`, workspace `inherit`) with that payload as its prompt.
+   * Format confirmed triage decisions into a `ConceptRemediationTask` payload and launch `sdd_egm_remediator_concept` (workspace `inherit`) with that payload as its prompt.
    * Dispatch payload contains:
      - `target_document`: `{openspec_root}/concepts_brief.md`
      - `target_report`: `{openspec_root}/goldfish_brainstorm_report.md`

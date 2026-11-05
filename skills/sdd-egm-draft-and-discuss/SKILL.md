@@ -105,13 +105,13 @@ Drafting proceeds strictly sequentially across 3 stages within `{openspec_root}/
   * YAML Frontmatter (`sdd_cut_archetype`, `sdd_spec_id: SPEC-<subsystem_id>`, `sdd_level: COMPONENT`, `sdd_implements`).
   * Section 1: Overview, Problem Statement, Measurable Goals (G-1..G-N).
   * Critical User Journey (CUJ) Operational Matrix table (`CUJ ID / Flow`, `CLI Invocation`, `Disk State Transition`, `Exit / Error Behavior`).
-* **Gate 1**: Present Stage 1 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 2 (for example: ask the engineer to reply `"approve"` to advance to Stage 2, or state any edits they want), and await approval before proceeding. Do not invoke `ask_question` for Gate 1.
+* **Gate 1**: Present Stage 1 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 2, and await approval before proceeding.
 
 ### Stage 2: Architecture, Interface Schemas & Scope Boundaries
 * **Content**:
   * Section 2: High-Level Architecture, Interface Schemas, Data Models, Wire Protocols, System Invariants, and an External Versions table (model IDs, SDK packages, and API versions, each with its source URL).
   * Section 3: Scope Boundaries, Non-Goals, and Deferred Options table.
-* **Gate 2**: Present Stage 2 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 3 (for example: ask the engineer to reply `"approve"` to advance to Stage 3, or state any edits they want), and await approval before proceeding. Do not invoke `ask_question` for Gate 2.
+* **Gate 2**: Present Stage 2 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 3, and await approval before proceeding.
 
 ### Stage 3: Implementation Delta, Coverage & Verification
 * **Content**:
@@ -124,7 +124,7 @@ Drafting proceeds strictly sequentially across 3 stages within `{openspec_root}/
         1. `Eval Runner & SDK Stack`: Exact CLI/framework command and agent/model SDK executing the target project's evaluation suite.
         2. `Tool-Call & Trajectory Interception Mechanism`: Runtime mechanism intercepting and recording tool calls, arguments, and state mutations in the target project.
         3. `LLM Judge Framework & Grading Policy`: SDK/model invoking the judge (or `N/A — Pure Deterministic Checks Only` if zero invariants require a judge), scoring/threshold policy, and the invariant-level boundary between `Deterministic Tool-Call Check` assertions and `LLM-as-a-Judge` semantic grading.
-* **Gate 3**: Present completed Stage 3 draft to the engineer in chat and request final promotion approval in plain chat to promote `.design_draft.md` to canonical `design.md` (for example: ask the engineer to reply `"approve"` to publish `design.md`, or state any edits they want). Do not invoke `ask_question` for Gate 3.
+* **Gate 3**: Present completed Stage 3 draft to the engineer in chat and request final promotion approval in plain chat to promote `.design_draft.md` to canonical `design.md`.
 
 ---
 

@@ -52,14 +52,14 @@ Upon receiving the review dispatch payload via `invoke_subagent`:
    * On Iteration $$N \ge 2$$, inspect existing `TargetArtifact` on disk to extract prior iteration findings and recorded dispositions.
 3. **Reviewer Queue**:
    * Queue the canonical review lenses:
-     1. `sdd_egm_gr_zoom_out` (`Role: "Macro Architectural Reviewer"`, Model: `inherit`)
-     2. `sdd_egm_gr_comprehension` (`Role: "Design Clarity & Comprehension Reviewer"`, Model: `flash`)
-     3. `sdd_egm_gr_boundary` (`Role: "Interface & Trust Boundary Reviewer"`, Model: `inherit`)
-     4. `sdd_egm_gr_hostile_critic` (`Role: "Adversarial Design Critic"`, Model: `inherit`)
-     5. `sdd_egm_gr_codebase_details` (`Role: "Codebase Grounding & Integration Reviewer"`, Model: `flash`)
-     6. `sdd_egm_gr_implementation_readiness` (`Role: "Implementation Readiness & Specability Reviewer"`, Model: `inherit`)
-     7. `sdd_egm_gr_operability` (`Role: "Production Operability & Observability Reviewer"`, Model: `flash`)
-     8. `sdd_egm_gr_conciseness` (`Role: "Signal-to-Noise & Conciseness Reviewer"`, Model: `flash`)
+     1. `sdd_egm_gr_zoom_out` (Model: `inherit`)
+     2. `sdd_egm_gr_comprehension` (Model: `flash`)
+     3. `sdd_egm_gr_boundary` (Model: `inherit`)
+     4. `sdd_egm_gr_hostile_critic` (Model: `inherit`)
+     5. `sdd_egm_gr_codebase_details` (Model: `flash`)
+     6. `sdd_egm_gr_implementation_readiness` (Model: `inherit`)
+     7. `sdd_egm_gr_operability` (Model: `flash`)
+     8. `sdd_egm_gr_conciseness` (Model: `flash`)
 
 ---
 
