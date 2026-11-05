@@ -26,7 +26,7 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
    * Define `TargetArtifact = "{openspec_root}/goldfish_brainstorm_report.md"`.
 2. **Dynamic Plugin-Root Resolution**:
    * Resolve `<plugin_root>` dynamically by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-concept-review/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm` or `~/.gemini/config/plugins/sdd-egm`.
-   * Commands invoking local scripts must execute strictly via absolute paths: `python3 "<plugin_root>/scripts/<script>.py"`. Bare relative path execution is strictly prohibited.
+   * Commands invoking local scripts must execute via absolute paths: `python3 "<plugin_root>/scripts/<script>.py"`. Bare relative path execution is prohibited.
 
 ---
 
@@ -34,14 +34,14 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
 
 ### Stage 1: Brief Ingestion, Validation & Dispatch Payload Construction
 
-1. **Document Ingestion & Validation Gate**:
+1. **Document Ingestion & Validation**:
    * Read `{openspec_root}/concepts_brief.md`.
    * If `{openspec_root}/concepts_brief.md` does not exist, halt immediately and direct the developer to run `/sdd-egm-brainstorm "<idea>"`.
    * Extract concept specification fields:
      - `Hypothesis`: Extracted from Section 1 (`## 1. Executive Summary & Core Tenets`).
      - `CandidateCuts`: Extracted from Section 5 headings (`### Cut: ...`).
      - `CutArchetypes`: Extracted from each Section 5 cut's `* **Archetype:**` bullet (`in_memory_library`, `packaged_service` [legacy alias: `packaged_container`], or `declarative_infra`; falling back to legacy frontmatter `sdd_delivery_archetype` only if a brief predates per-cut archetypes).
-   * **Malformed Brief Halt Gate**: If `Hypothesis`, `CandidateCuts`, or per-cut `Archetype:` declarations (or legacy `sdd_delivery_archetype`) are missing, unparseable, or malformed, halt execution immediately with an actionable diagnostic before dispatching the review swarm.
+   * **Malformed Brief Check**: If `Hypothesis`, `CandidateCuts`, or per-cut `Archetype:` declarations (or legacy `sdd_delivery_archetype`) are missing, unparseable, or malformed, halt execution immediately with an actionable diagnostic before dispatching the review swarm.
 2. **Direct TargetFile Dispatch Payload Construction**:
    * Construct the review dispatch payload for `sdd_egm_synthesizer_brainstorm`:
      - `TargetFile`: `{openspec_root}/concepts_brief.md`
@@ -55,7 +55,7 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
 1. **Unconditional Full Swarm Dispatch**:
    * Launch `sdd_egm_synthesizer_brainstorm` in the background (workspace `inherit`) with a prompt passing `TargetFile`, `TargetArtifact`, and `InitialFindingIdSeed`.
    * The synthesizer coordinates the 10 canonical Goldfish review lenses unconditionally.
-   * Resuming partial review states or skipping lenses without explicit human re-run intent is strictly prohibited.
+   * Resuming partial review states or skipping lenses without explicit human re-run intent is prohibited.
 2. **Synthesizer Report Emission**:
    * The synthesizer audits the concept brief across all 10 lenses and writes `TargetArtifact` (`{openspec_root}/goldfish_brainstorm_report.md`) on disk with findings segregated into 4 tables:
      1. `Macro Architecture`
@@ -70,12 +70,12 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
 
 1. **Chat-Native Presentation**:
    * Present findings directly in chat using GitHub-flavored Markdown across the 4 segregated tables.
-   * **Modal Tool Prohibition**: The orchestrator is strictly prohibited from invoking interactive UI modal tools (`ask_question`) or passing `ArtifactMetadata` when writing project markdown files. All triage interaction takes place via standard chat messages.
+   * **Modal Tool Prohibition**: The orchestrator is prohibited from invoking interactive UI modal tools (`ask_question`) or passing `ArtifactMetadata` when writing project markdown files. All triage interaction takes place via standard chat messages.
 2. **Triage Modes**:
-   * **Option 1 (Selective Upfront Batching / Batch Triage)**: Batches all synthesized review findings across all 4 tables in chat with proposed default dispositions (`ACCEPTED`, `ACCEPTED (MODIFIED)`, `REJECTED`, `DEFERRED_TO_CUT: <target_cut>`), enabling single-turn confirmation or surgical inline adjustments.
+   * **Option 1 (Selective Upfront Batching / Batch Triage)**: Batches all synthesized review findings across all 4 tables in chat with proposed default dispositions (`ACCEPTED`, `ACCEPTED (MODIFIED)`, `REJECTED`, `DEFERRED_TO_CUT: <target_cut>`), enabling single-turn confirmation or inline adjustments.
    * **Option 2 (Focused Walkthrough)**: Evaluates Blockers and Majors turn-by-turn while batching Nits and minor formatting.
    * **Option 3 (Detailed Walkthrough)**: Evaluates all findings one by one across all 4 tables.
-3. **Unresolved Blocker Triage Halt Gate**:
+3. **Unresolved Blocker Check**:
    * Promotion to `sdd_status: HARDENED` is strictly blocked if any finding with severity `BLOCKER` remains unresolved, unconfirmed, or pending in triage. The orchestrator must halt and request resolution.
 
 ---
@@ -95,14 +95,14 @@ It consumes the published specification draft at `{openspec_root}/concepts_brief
    * The remediator appends a Section 4 row to `concepts_brief.md` for every triage decision except `Minor Formatting` decisions and `REJECTED` relitigations, mapping `reporting_lens` directly into Column 4, and updates Section 5 and Section 3 Mermaid DAG.
    * Deferred findings render as `[DEFERRED_TO_CUT: <target_cut>]` across both documents.
 3. **Remediator Return Inspection**:
-   * Ingest `### Remediation Cascade Summary` from `sdd_egm_remediator_concept`.
+   * Ingest `### Remediation Summary` from `sdd_egm_remediator_concept`.
    * If status is `SECONDARY_DECISION_REQUIRED`, halt immediately, present the escalated conflict details, and solicit secondary developer instructions.
 
 ---
 
 ### Stage 5: Concordance Verification, Hardening & Downstream Handoff
 
-1. **Pre-Hardening Concordance Linter Gate**:
+1. **Pre-Hardening Concordance Lint**:
    * Execute the concordance linter:
      ```bash
      python3 "<plugin_root>/scripts/sdd_egm_concordance_lint.py" --target "{openspec_root}/concepts_brief.md"

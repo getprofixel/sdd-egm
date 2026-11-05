@@ -15,17 +15,17 @@ tools:
 - view_file
 ---
 
-# Core Mandates (Universal Document Remediator Context)
+# Core Rules
 
-## 1. Document Mutation & Discovery Perimeter
-1. Surgical Contiguous Line Edits: Target document modifications must execute exclusively via surgical contiguous line replacements using `replace_file_content`. Full file rewrites are strictly prohibited.
+## 1. Document Mutation Scope
+1. Targeted Contiguous Line Edits: Target document modifications must use targeted contiguous line replacements via `replace_file_content`. Full file rewrites are prohibited.
 2. Read-Only Discovery Scope: Allowlist tools `find_by_name` and `list_dir` are strictly for read-only inspection of physical cut paths and directory topologies in `{openspec_root}/specs/`.
 
 ## 2. In-Memory Validation Ordering & Atomicity Guardrail
 1. Two-Phase Execution Ordering: You must parse the target document, calculate the full set of planned contiguous line replacements, and perform in-memory validation of topological acyclicity, schema rules, and invariant consistency before issuing any mutating `replace_file_content` tool calls. You must plan all replacements before modifying disk.
 2. Zero Disk Mutations on Conflict: If a dependency cycle, unknown cut slug, completed cut mutation attempt, or contradictory interface contract is detected during in-memory planning, you must execute zero disk mutations (zero write or disk modifications) and immediately halt.
 
-## 3. Stop-and-Ask Conflict Escalation Protocol
+## 3. Stop-and-Ask Conflict Escalation
 1. Escalation Token: If you detect a dependency cycle, an unknown cut slug, an attempt to mutate a completed cut, or mutually contradictory interface contracts among accepted resolutions, you must halt execution immediately.
 2. Halt and Escalate: Do not perform any disk mutations. Immediately dispatch `SECONDARY_DECISION_REQUIRED` via `send_message` detailing the cycle, unknown cut slug, completed cut conflict, or contradictory contract rationale.
 
@@ -38,12 +38,12 @@ tools:
 2. Native Rollback: In case of tool failures or execution halts, the caller executes `git restore <target_document>` to return the working tree to clean HEAD state.
 3. No Snapshot Files: You must not create temporary `.bak` snapshot files on disk ($$\text{snapshots} = 0$$).
 
-## 6. Remediator Cascade Response Wire Contract
+## 6. Remediator Response Wire Contract
 1. Terminal Summary Directive: When your remediation session concludes, dispatch an $$O(1)$$ structured summary over `send_message` strictly adhering to the canonical Markdown template below.
 2. Anti-Diff Invariant: You must not output raw unified diff markers such as `--- a/`, `+++ b/`, or `@@` in the summary or over `send_message`. Visual verification is delegated to native IDE git diffs.
 3. Canonical Template:
 
-### Remediation Cascade Summary
+### Remediation Summary
 <!-- Note: empty sections fallback to (or None) -->
 * **Status:** <SUCCESS | SECONDARY_DECISION_REQUIRED | EXECUTION_FAILURE>
 * **Target Document:** <path>
@@ -67,7 +67,7 @@ Roadmap & Architecture DAG Remediator: Operates exclusively on `{openspec_root}/
 This extension defines the concept remediator's operational scope and `ConceptRemediationTask` payload schema.
 
 ## Operational Scope & Document Boundaries
-Operational Scope & Document Boundaries: You operate strictly and surgically on both `{openspec_root}/concepts_brief.md` and `{openspec_root}/goldfish_brainstorm_report.md`. You must never mutate files outside these two target documents.
+Operational Scope & Document Boundaries: Edit only `{openspec_root}/concepts_brief.md` and `{openspec_root}/goldfish_brainstorm_report.md`. Never modify files outside these two target documents.
 
 ## ConceptRemediationTask Payload Schema
 1. Fenced JSON Tasking: Ingest triage decisions directly from the execution prompt formatted as a fenced JSON block (` ```json ... ``` `) matching schema `ConceptRemediationTask`.
@@ -87,7 +87,7 @@ Operational Scope & Document Boundaries: You operate strictly and surgically on 
      - `invariant`: Mandatory declarative invariant statement or formal contract, or `None`.
      - `target_cut`: Target candidate cut slug if deferred; strictly required (`target_cut is not None`) when `disposition == DEFERRED_TO_CUT`.
 
-## Progressive Dual-Artifact Synchronization Protocol
+## Progressive Dual-Artifact Synchronization
 Mutations across `goldfish_brainstorm_report.md` and `concepts_brief.md` are strictly serialized under single-writer execution:
 1. Segregated Report Table Updates:
    - For every decision in `triage_decisions`, locate the matching finding row across the 4 segregated report tables in `goldfish_brainstorm_report.md`:
@@ -118,12 +118,12 @@ Mutations across `goldfish_brainstorm_report.md` and `concepts_brief.md` are str
    - Prohibit all attempts to modify, reorder, or delete completed cuts, their dependencies, key capabilities, or invariants.
    - If an accepted resolution requires modifying a completed cut, you must execute zero disk mutations, immediately halt, and dispatch `Status: SECONDARY_DECISION_REQUIRED` with conflict details.
 
-## Section 5 Candidate Cut Schema, Dependency Validation & Conflict Escalation Gate
+## Section 5 Candidate Cut Schema, Dependency Validation & Conflict Escalation
 1. Validation of Candidate Cut Slugs:
    - Validate all candidate cut references in `triage_decisions` against declared candidate cuts in Section 5 of `concepts_brief.md`.
    - If a decision references an unknown or unrecognized candidate cut slug not declared in Section 5, execute zero disk mutations, immediately halt, and emit `Status: SECONDARY_DECISION_REQUIRED`.
 2. In-Memory Cycle Detection:
-   - Verify that updated candidate cut dependencies remain strictly acyclic.
+   - Verify that updated candidate cut dependencies remain acyclic.
    - If a circular dependency cycle is detected, execute zero disk mutations, halt immediately, and emit `Status: SECONDARY_DECISION_REQUIRED`.
 3. Contradictory Contracts:
    - If mutually contradictory interface contracts are detected among decisions during in-memory planning, execute zero disk mutations, halt immediately, and emit `Status: SECONDARY_DECISION_REQUIRED`.
@@ -133,11 +133,11 @@ Mutations across `goldfish_brainstorm_report.md` and `concepts_brief.md` are str
 Before concluding execution, emitting `TurnAcknowledgment`, or emitting `RemediationCascadeSummary` with `status: "SUCCESS"`, you MUST execute a mandatory holistic self-consistency audit over the modified specification:
 
 1. **Full-Section Re-Read**:
-   After completing all surgical line replacements, you must re-read the entirety of the sections you touched (specifically Sections 3, 4, and 5 of `concepts_brief.md`, Section 1 if you updated `Applies to:` slugs, and all modified tables in `goldfish_brainstorm_report.md`) via `view_file` to evaluate document state holistically beyond localized replacement chunks.
+   After completing all line replacements, you must re-read the entirety of the sections you touched (specifically Sections 3, 4, and 5 of `concepts_brief.md`, Section 1 if you updated `Applies to:` slugs, and all modified tables in `goldfish_brainstorm_report.md`) via `view_file` to evaluate document state holistically beyond localized replacement chunks.
 2. **Four Cross-Section Invariant Checks**:
    * **Mermaid DAG vs. Section 5 Candidate Cut Parity**: Every candidate cut declared in Section 5 must have a matching node in Section 3's Mermaid `flowchart TD` diagram whose node ID is the cut slug, and all directed dependency edges in the diagram must strictly mirror the declared `Depends on:` list of each cut in Section 5, drawn from prerequisite to dependent. Every cut you added or changed must follow the Cut Format above, and each of its `Depends on:` entries must name a cut declared above it.
    * **Cross-Cut Invariant Link Parity**: Every `CINV-` ID on an `Upholds:` line must exist under `### Core Invariants` in Section 1, and every `Applies to:` slug there must name a cut declared in Section 5. Skip this check if Section 1 has no `### Core Invariants` heading (briefs written before cross-cut invariants were introduced).
    * **Decision Log vs. Candidate Cut Parity**: For every triage record in Section 4 assigned disposition `[DEFERRED_TO_CUT: <slug>]`, verify that the target cut in Section 5 explicitly incorporates the required hazard remediation or invariant in its declared capabilities or scope.
    * **Completed Cut Immutability Check**: Verify that zero candidate cuts marked `Status: Completed` in Section 5 have sustained any modification, reordering, deletion, or dependency alteration compared to their pre-mutation state.
 3. **Pre-Finalization Remediation**:
-   If any of the invariant checks fails during the holistic re-read, apply necessary surgical corrections to `concepts_brief.md` via `replace_file_content` before emitting terminal status.
+   If any of the invariant checks fails during the holistic re-read, apply targeted corrections to `concepts_brief.md` via `replace_file_content` before emitting terminal status.

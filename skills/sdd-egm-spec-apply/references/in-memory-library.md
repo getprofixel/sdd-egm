@@ -3,7 +3,7 @@
 ## Step 2: Red Phase (Test Compilation & Baseline Verification)
 1. **Unlock Stale Test Lock & Dispatch Red Implementer Subagent**:
    * Ensure `.test_lock.json` is unlocked before Red compilation: `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.
-   * Spawn `sdd_egm_red_implementer` once via `invoke_subagent` (Invariant 8 format) passing target `spec.md`, `design.md`, requirements, and target test file paths, and record `red_worker_id` (`ConversationId`) for single-spawn reuse across subsequent test repair turns via `send_message(Recipient=red_worker_id, Message=...)`.
+   * Spawn `sdd_egm_red_implementer` once via `invoke_subagent` (Rule 8 format) passing target `spec.md`, `design.md`, requirements, and target test file paths, and record `red_worker_id` (`ConversationId`) for single-spawn reuse across subsequent test repair turns via `send_message(Recipient=red_worker_id, Message=...)`.
 2. **Physical Test Execution & True Red Proof**:
    * **Unit Tests**: Physically execute the newly compiled unit test suite directly via the project test runner:
      `pytest <test_file> -v` (or `npm test`, `cargo test`, `go test ./...`).
@@ -20,9 +20,9 @@
 4. **Red Phase Diagnostic Report**:
    * Render Red Phase Execution Summary in chat detailing total tests, failing tests, and failure messages.
 
-## Step 3: Gate 1 (Pre-Green Test Rigor Audit & Remediation)
+## Step 3: Pre-Green Test Rigor Audit & Remediation
 1. **Dispatch Test Audit Swarm Synthesizer**:
-   * Dispatch `sdd_egm_synthesizer_test_audit` via `invoke_subagent` (Invariant 8 format) passing the 3-field JSON wire payload in the invocation prompt:
+   * Dispatch `sdd_egm_synthesizer_test_audit` via `invoke_subagent` (Rule 8 format) passing the 3-field JSON wire payload in the invocation prompt:
      ```json
      {
        "SubsystemId": "<subsystem_id>",
@@ -33,25 +33,25 @@
    * Read the synthesizer's JSON completion envelope: `Status` (`APPROVED` | `CHANGES_REQUESTED`), `ReportPath`, `BlockerCount`, `MajorCount`.
 2. **Test Remediation & Path-Scoped Amend Commit (Step 3.5)**:
    * If `Status == "CHANGES_REQUESTED"`, reuse `sdd_egm_red_implementer` by sending the blocking findings via `send_message(Recipient=red_worker_id, Message=...)`.
-   * Stage and amend only `<target_test_files>` in the Red baseline commit (Invariant 9).
-   * Re-verify Gate 1 until `Status == "APPROVED"`.
-   * Then return to `SKILL.md` Step 3 Track A to present Interactive Confirmation Gate 1 and snapshot `.test_lock.json`.
+   * Stage and amend only `<target_test_files>` in the Red baseline commit (Rule 9).
+   * Re-run the Test Audit Swarm until `Status == "APPROVED"`.
+   * Then return to `SKILL.md` Step 3 Track A to present Confirmation 1 and snapshot `.test_lock.json`.
 
 ## Step 4: Green Phase (Production Code Implementation & Verification)
 1. **Dispatch Green Implementer (Single-Spawn Reuse)**:
-   * Spawn `sdd_egm_green_implementer` once via `invoke_subagent` (Invariant 8 format) passing target source files, read-only test paths, `spec.md`, and `design.md`, and store `green_worker_id` (`ConversationId`) for single-spawn reuse via `send_message` across repair iterations (Invariant 8).
+   * Spawn `sdd_egm_green_implementer` once via `invoke_subagent` (Rule 8 format) passing target source files, read-only test paths, `spec.md`, and `design.md`, and store `green_worker_id` (`ConversationId`) for single-spawn reuse via `send_message` across repair iterations (Rule 8).
 2. **Orchestrator Impasse, Broken-Test Amendment (Step 4.5) & Tampering Interception**:
    * Follow `SKILL.md` Step 4 Track A.2 on every iteration (`IMPASSE_BROKEN_TEST` handling and `sdd_egm_test_lock.py verify`).
-3. **Step 4a (Fast Offline Inner Loop: Native Unit Tests & Static Linter Gate)**:
+3. **Step 4a (Fast Offline Inner Loop: Native Unit Tests & Static Linters)**:
    * Iterate offline unit tests and static linters until `100%` pass while verifying `.test_lock.json` on each iteration:
    * Run native unit tests directly:
      `pytest -q --tb=short` (or `npm test`, `cargo test`, `go test ./...`) with `CI=true` (max 10 iterations).
-   * **Step 4a Post-Green Pre-Critic Static Linter Gate**:
-     Requirements marked with `* **Test Tier:** linter` and code hygiene are verified through the static linter gate. Discover project-configured static linters via config-presence checks:
+   * **Step 4a Post-Green Pre-Critic Static Linters**:
+     Requirements marked with `* **Test Tier:** linter` and code hygiene are verified through the static linters. Discover project-configured static linters via config-presence checks:
      * Python: Detects `pyproject.toml` with `[tool.ruff]` or `ruff.toml` -> `ruff check <files>`. Detects `pyproject.toml` with `[tool.mypy]` or `mypy.ini` -> `mypy <files>`.
      * Rust: Detects `Cargo.toml` -> `cargo clippy`.
      * Node: Detects `eslint.config.*` or `.eslintrc*` -> `eslint <files>`.
-     Scope target files strictly to the union of modified tracked files (`git diff --name-only HEAD`) and untracked files (`git ls-files --others --exclude-standard`), filtered by `Path.is_file()` and tool language extensions (`.py`, `.rs`, `.ts`, `.js`).
+     Scope target files to the union of modified tracked files (`git diff --name-only HEAD`) and untracked files (`git ls-files --others --exclude-standard`), filtered by `Path.is_file()` and tool language extensions (`.py`, `.rs`, `.ts`, `.js`).
      Execute discovered linters directly (`<linter> [files...]`).
      For crate-scoped tools (`cargo clippy`), execute without file arguments once target filtering confirms at least one `.rs` file was modified.
      If a discovered toolchain is not installed (spawn exits 127), emit `[LINTER_SKIPPED: <tool> not installed]` and proceed with exit code 0.
@@ -63,15 +63,15 @@
      - **Infrastructure & Zero-Skip Fault Handling**: Treat `0 passed` / `SKIPPED` runs and transient API/auth faults (`401/403`, `429`, `5xx`, timeouts) as infrastructure/environment faults rather than True Green or delegated prompt repairs.
      - **Eval Harness Bug (`Step 4.5`)**: Route genuine eval harness bugs (`IMPASSE_BROKEN_TEST`) through Step 4.5 above.
      - Upon `Step 4b` `exit code == 0`, record `eval_status: LIVE_VERIFIED` (`eval_pending_requirements: 0`). When `EVAL_PENDING` was selected by the engineer in Step 1, record `eval_status: EVAL_SKIPPED` (`eval_pending_requirements: <count>`). When zero `Test Tier: eval` requirements exist in `spec.md`, record `eval_status: NOT_APPLICABLE`.
-   * Then return to `SKILL.md` Step 4 Track A.3 to present Interactive Confirmation Gate 2.
+   * Then return to `SKILL.md` Step 4 Track A.3 to present Confirmation 2.
 
-## Step 5: Gate 2 (Post-Green Quality Critic Swarm)
+## Step 5: Post-Green Code Critic Swarm
 1. **Dispatch Synthesizer Critic Swarm & Asymmetric Repair Scoping**:
-   * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (Invariant 8 format) with `SubsystemId: <subsystem_id>`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1`.
+   * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (Rule 8 format) with `SubsystemId: <subsystem_id>`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1`.
    * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd_egm_synthesizer_code_critic` with the same `SubsystemId` and `TargetArtifact`, and:
      - Compute repair delta from the files modified during the repair turn (or via `git diff --name-only HEAD` against the Red baseline commit).
-     - Scope `TargetProductionFiles` strictly to production files modified in the repair delta.
+     - Scope `TargetProductionFiles` to production files modified in the repair delta.
      - Populate `ModifiedTestFiles` with test files modified during the repair delta.
      - Preserve full `TargetTestFiles` context to maintain broader regression assertions.
    * `sdd_egm_synthesizer_code_critic` coordinates the 6-lens code critic swarm via batch wave dispatch and emits `code_critic_report.md`.
-   * Then return to `SKILL.md` Step 5 Track A & B for the Executive Triage Menu, Strict Fix Delegation, and Confirmation Gate 3.
+   * Then return to `SKILL.md` Step 5 Track A & B for the Executive Triage Menu, Strict Fix Delegation, and Confirmation 3.

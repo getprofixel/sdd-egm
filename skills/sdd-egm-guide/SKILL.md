@@ -30,9 +30,9 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
    * Multi-perspective forward-engineering shootdowns across YAGNI, algorithms, agentic safety, DAG cuts, economics, migration, SRE, packaging, security, and infrastructure to bulletproof concepts before writing code.
 4. **8-Goldfish Architecture Review**:
    * Concurrent macro architecture, execution grounding, and operability reviews with domain veto power to eliminate architectural oversights, dispatched in parallel waves via `invoke_subagent` and supervised via `manage_subagents`.
-5. **2-Gate TDD Mechanics & Single-Spawn Worker Reuse**:
-   * Gate 1 (Pre-Green): `sdd_egm_red_implementer` generates failing tests from `spec.md`, audited by the 3-lens Gate 1 Test Audit Swarm (`sdd_egm_synthesizer_test_audit`, `sdd_egm_code_auditor_test_provenance`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_eval_rigor`), followed by SHA-256 test locking (`scripts/sdd_egm_test_lock.py`) before production code is authored.
-   * Gate 2 (Post-Green): `sdd_egm_green_implementer` implements minimal production code under strict test write-locks (reusing each spawned worker's `ConversationId` via `send_message` across repair iterations), followed by the 6-lens Gate 2 Code Critic Swarm (`sdd_egm_synthesizer_code_critic`).
+5. **Two-Phase TDD Audits & Single-Spawn Worker Reuse**:
+   * Pre-Green Test Audit: `sdd_egm_red_implementer` generates failing tests from `spec.md`, audited by the 3-lens Test Audit Swarm (`sdd_egm_synthesizer_test_audit`, `sdd_egm_code_auditor_test_provenance`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_eval_rigor`), followed by SHA-256 test locking (`scripts/sdd_egm_test_lock.py`) before production code is authored.
+   * Post-Green Code Audit: `sdd_egm_green_implementer` implements minimal production code under test write-locks (reusing each spawned worker's `ConversationId` via `send_message` across repair iterations), followed by the 6-lens Code Critic Swarm (`sdd_egm_synthesizer_code_critic`).
 
 ---
 
@@ -41,13 +41,13 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 The skill dynamically activates one of 4 operational modes based on developer input and workspace state:
 
 * **Mode 1 (Ambient Milestone Status & Routing)**: Activated when invoked with no arguments or general status queries (e.g., *"What should I do next?"*, *"status"*, *"next step"*, *"Where are we?"*).
-* **Mode 2 (Conceptual & Architectural Tutoring)**: Activated for architectural or conceptual inquiries regarding SDD-EGM principles (e.g., *"Why are design.md and spec.md separate?"*, *"Explain Elephant vs Goldfish memory"*, *"What is 2-gate TDD?"*).
+* **Mode 2 (Conceptual & Architectural Tutoring)**: Activated for architectural or conceptual inquiries regarding SDD-EGM principles (e.g., *"Why are design.md and spec.md separate?"*, *"Explain Elephant vs Goldfish memory"*, *"How does Red-Green TDD work?"*).
 * **Mode 3 (Fast Command Reference & Parameter Guidance)**: Activated for syntax, cheatsheet, or command reference queries (e.g., *"How do I run review?"*, *"What are the flags for draft?"*, *"Command cheatsheet"*).
 * **Mode 4 (Documentation Health & Diagnostic Audit)**: Activated for integrity inspection queries (e.g., *"audit"*, *"doctor"*, *"Check spec health"*, *"broken links"*).
 
 **Intent Fallback Rule**: If an incoming query cannot be unambiguously mapped to Modes 2–4, `/sdd-egm-guide` defaults to activating Mode 1 while providing a contextual conversational answer to the developer's query.
 
-### Canonical Docroot Discovery
+### Docroot Discovery
 
 `/sdd-egm-guide` discovers `{openspec_root}` by inspecting `docs/openspec/` with fallback to `.openspec/` (defaulting to `docs/openspec/`), or `<subproject>/docs/openspec/` with fallback `<subproject>/.openspec/` when scoped to a subproject in a monorepo. If neither directory exists, the skill halts immediately with an actionable error.
 
@@ -55,7 +55,7 @@ The skill dynamically activates one of 4 operational modes based on developer in
 
 ## Mode 1: Dynamic Workspace Status Inspector & Milestone Router
 
-### 1. SDD Lifecycle Router & Status Resolution Cascade
+### 1. SDD Lifecycle Router & Status Resolution
 
 `/sdd-egm-guide` Mode 1 recognizes the SDD lifecycle across roadmap, standalone, and greenfield modes:
 
@@ -112,7 +112,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
    * `[DRAFT]` if `sdd_status: DRAFT` is declared in `design.md` or `.design_draft.md` is active.
    * `[TODO]` if `design.md` is absent.
 3. **Spec (Column 5)**: `[DONE]` if `spec.md` exists on disk; `[TODO]` if absent.
-4. **Applied (Column 6)**: `[DONE]` if `spec.md` declares `sdd_status: VERIFIED` (the universal authoritative completion condition); `[EVAL_PEND]` if `spec.md` declares `sdd_status: EVAL_PENDING` (offline unit/linter gates passed, live eval verification pending); `[PENDING]` if `spec.md` declares any other `sdd_status` (e.g. `DRAFT`: not yet applied, or a blocked run); `[TODO]` if `spec.md` is absent.
+4. **Applied (Column 6)**: `[DONE]` if `spec.md` declares `sdd_status: VERIFIED` (the universal authoritative completion condition); `[EVAL_PEND]` if `spec.md` declares `sdd_status: EVAL_PENDING` (offline unit tests and linters passed, live eval verification pending); `[PENDING]` if `spec.md` declares any other `sdd_status` (e.g. `DRAFT`: not yet applied, or a blocked run); `[TODO]` if `spec.md` is absent.
 
 ### 4. Prerequisite Routing, Deadlock Circuit Breaker & Terminal Completion
 
@@ -136,7 +136,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 **Trigger**: Activated for conceptual inquiries regarding SDD-EGM architecture, design philosophy, or verification mechanisms.
 
 **Execution Steps**:
-1. Answer the developer's conceptual inquiry using the **Foundational Tenets** (Items 1–5 above: Elephant vs. Goldfish 8-skill / 36-subagent partitioning, `design.md` vs. `spec.md` separation, 10-lens concept review, 8-Goldfish design review, and 2-Gate hermetic TDD with SHA-256 test locking).
+1. Answer the developer's conceptual inquiry using the **Foundational Tenets** (Items 1–5 above: Elephant vs. Goldfish 8-skill / 36-subagent partitioning, `design.md` vs. `spec.md` separation, 10-lens concept review, 8-Goldfish design review, and hermetic Red-Green TDD with SHA-256 test locking).
 2. Link developers to canonical specifications in `{openspec_root}/specs/` and `docs/cheatsheet.md`.
 
 ---

@@ -437,7 +437,7 @@ def validate_agent_frontmatter(agent_text: str, agent_name: str) -> List[str]:
       missing = sorted(SYNTHESIZER_TOOLS - tools)
       errors.append(
           f"{agent_name}: Synthesizer tool perimeter violation "
-          f"(extra={extra}, missing={missing}); expected strictly {sorted(SYNTHESIZER_TOOLS)}."
+          f"(extra={extra}, missing={missing}); expected {sorted(SYNTHESIZER_TOOLS)}."
       )
   elif agent_name.startswith(
       ("sdd_egm_gb_", "sdd_egm_gr_", "sdd_egm_code_auditor_")

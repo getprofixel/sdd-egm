@@ -84,7 +84,7 @@ When given a rough idea for a new system, AI models tend to produce agreeable su
 5. **You Respond**:
    > *"Asynchronously in the background—redirect speed is the top priority, and we don't need user accounts or custom vanity URLs for v1."*
 
-6. **3-Stage Interactive Concept Drafting into `docs/openspec/concepts_brief.md`**. Each stage ends with an approval gate, and the agent does not move on until you approve:
+6. **3-Stage Interactive Concept Drafting into `docs/openspec/concepts_brief.md`**. The agent waits for your approval after each stage:
    * **Stage 1 (Intent & Archetype)**: Captures the problem, goals, non-goals, and hard constraints, and confirms the delivery archetype. Drafts the frontmatter, Section 1, and Section 2.
    * **Stage 2 (Architecture & Candidate Cuts)**: Proposes independently testable cuts (you decide how many), each with a cut archetype (`in_memory_library`, `packaged_service`, `declarative_infra`) and its dependencies, declared in build order (`url_encoder` $\rightarrow$ `redirect_api` $\rightarrow$ `database_infra`). Drafts Section 3 (Mermaid DAG) and Section 5.
    * **Stage 3 (Invariants & Synthesis)**: Proposes cross-cut invariants (`CINV-1`, ...) from your constraints for you to accept, edit, or drop, links each one to the cuts it applies to, then presents the full brief. On approval, writes `docs/openspec/concepts_brief.md` with frontmatter `sdd_status: DRAFT` and checks it with `scripts/sdd_egm_concordance_lint.py`. Section 4 stays empty for `/sdd-egm-concept-review`.
@@ -101,7 +101,7 @@ Before committing engineering time to detailed subsystem designs, `/sdd-egm-conc
 
 * **YAGNI & Anti-Overengineering (`sdd_egm_gb_yagni`, `model: flash`)**: Strips out speculative scope creep, premature abstraction layers, plugin frameworks with only a single implementation, and features that were never requested in the user's core mission.
 * **State-of-the-Art & Algorithms (`sdd_egm_gb_algorithm`, `model: inherit`)**: Evaluates data structures, time/space complexity bounds, collision probabilities, concurrency primitives, and adherence to established RFCs and industry standards instead of fragile homegrown algorithms.
-* **Subsystem Graph (`sdd_egm_gb_subsystem_dag`, `model: inherit`)**: Enforces **Single-SUT Purity** (ensuring pure in-memory libraries, network services, and declarative cloud infrastructure are never mixed in the same cut) and verifies that the Section 5 cut roadmap forms a strictly acyclic dependency graph (DAG) with clean execution order.
+* **Subsystem Graph (`sdd_egm_gb_subsystem_dag`, `model: inherit`)**: Enforces **Single-SUT Purity** (ensuring pure in-memory libraries, network services, and declarative cloud infrastructure are never mixed in the same cut) and verifies that the Section 5 cut roadmap forms a acyclic dependency graph (DAG) with clean execution order.
 * **Resource Budgets (`sdd_egm_gb_economics`, `model: flash`)**: Audits compute, memory, network bandwidth, storage growth, and LLM token/API cost scaling—catching unbounded in-memory caches, N+1 query patterns, or unthrottled fan-out calls before they are designed.
 * **Evolution & Rollout (`sdd_egm_gb_migration`, `model: flash`)**: Evaluates schema evolution, wire-protocol backward compatibility, state migration paths, and whether a bad deployment can be rolled back cleanly without data loss or downtime.
 * **Resilience & SRE (`sdd_egm_gb_sre`, `model: flash`)**: Stress-tests cross-cut failure domains, downstream dependency outages, timeout/backpressure behavior, cache stampedes, and graceful shutdown (`SIGTERM` draining for services; deterministic exit codes for libraries/CLIs).
@@ -177,8 +177,8 @@ Consolidates 1-question-at-a-time Socratic requirement discovery and 3-stage str
    The agent inspects `concepts_brief.md` (or your standalone intent) and asks one focused question at a time to resolve technical ambiguities (alphabet ordering `[0-9a-zA-Z]`, 6-character zero-padding, and custom exceptions `InvalidIDError` and `InvalidCodeError`).
 
 3. **Phase 2: 3-Stage Interactive `.design_draft.md` Authoring & Promotion to `design.md`**:
-   Enforcing the **Live Disk Merge Invariant** (re-reading `.design_draft.md` before each stage to preserve manual IDE edits):
-   * **Stage 1 (Overview, Measurable Goals & CUJ Matrix)**: Authors Section 1 into `docs/openspec/specs/url_encoder/.design_draft.md` and pauses at the human promotion gate.
+   Re-reading `.design_draft.md` before each stage so manual IDE edits are preserved:
+   * **Stage 1 (Overview, Measurable Goals & CUJ Matrix)**: Authors Section 1 into `docs/openspec/specs/url_encoder/.design_draft.md` and waits for your approval.
    * **Stage 2 (Technical Architecture, Signatures & Invariants)**: Authors Section 2 (`encode_id`, `decode_code`, and invariants `INV-1`..`INV-3`) and Section 3 (Scope Boundaries & Non-Goals) into `.design_draft.md`.
    * **Stage 3 (Implementation Delta, Coverage Table & Promotion)**: Authors Section 4 (Target Files Delta Table, Requirement & Invariant Coverage Table, and Hermetic Verification Plan) and promotes `.design_draft.md` to `docs/openspec/specs/url_encoder/design.md`.
 
@@ -230,7 +230,7 @@ Translates design prose from `design.md` into a lean, machine-verifiable specifi
 
 Crucially, `/sdd-egm-spec` is the authoritative classifier for **SDD-EGM's 4-Tier Testing Methodology**. Every `REQ-XXXX` block is assigned a mandatory `* **Test Tier:**` (`unit | eval | probe | linter`) based on the intrinsic nature of the requirement so that `tests/` only contains high-signal, maintainable tests:
 * **`unit` (Permanent Hermetic Unit Tests in `tests/`)**: Reserved strictly for deterministic code contracts, pure algorithms, functions, classes, data structures, YAML frontmatter schemas, and canonical inventory invariants. Sealed in `.test_lock.json` during `/sdd-egm-spec-apply`. Never used to scrape English prompt prose or simulate LLM workflows.
-* **`eval` (Behavioral LLM Evaluations in `tests/eval/`)**: Used for agent prompt instructions, multi-turn conversational pacing, human promotion gates, and autonomous tool-calling decisions that require an executing LLM. Isolated from offline `pytest` runs, supporting both fast offline `--dry-run` harness validation and `--live` LLM-judge grading.
+* **`eval` (Behavioral LLM Evaluations in `tests/eval/`)**: Used for agent prompt instructions, multi-turn conversational pacing, stage approvals, and autonomous tool-calling decisions that require an executing LLM. Isolated from offline `pytest` runs, supporting both fast offline `--dry-run` harness validation and `--live` LLM-judge grading.
 * **`probe` (Ephemeral Scratch Verification Scripts in `scratch/probe_*.py`)**: Used for one-off narrative documentation walkthroughs, ASCII diagrams, test-suite retirement checks, and git scope-boundary non-goals. Executed during `/sdd-egm-spec-apply` and unlinked in Step 6 finalization so `tests/` is never polluted with brittle prose-scraping or sibling-importing meta-tests.
 * **`linter` (Deterministic Static Analysis & Formatting)**: Used for syntax, type-safety, and style invariants (`ruff`, `mypy`, `eslint`, `hadolint`, `terraform fmt`) verified during Step 4a static linting without generating extra test files.
 
@@ -255,7 +255,7 @@ Crucially, `/sdd-egm-spec` is the authoritative classifier for **SDD-EGM's 4-Tie
 ### Step 6: `/sdd-egm-spec-apply` — 6-Step Red-Green TDD Engine & Dual Critic Swarms
 
 #### What Problem It Solves
-Executes a **6-step hermetic Red-Green TDD lifecycle** that detects and reverses test tampering by AI implementers with a SHA-256 test lock (`scripts/sdd_egm_test_lock.py`), reuses implementer workers statefully via `send_message`, enforces deterministic static linting (`ruff`, `mypy`, `eslint`, `cargo clippy`), and audits both test rigor (Gate 1) and production code quality (Gate 2).
+Executes a **6-step hermetic Red-Green TDD lifecycle** that detects and reverses test tampering by AI implementers with a SHA-256 test lock (`scripts/sdd_egm_test_lock.py`), reuses implementer workers statefully via `send_message`, enforces deterministic static linting (`ruff`, `mypy`, `eslint`, `cargo clippy`), and audits both test rigor and production code quality.
 
 #### What Happens On Your Screen
 
@@ -267,29 +267,29 @@ Executes a **6-step hermetic Red-Green TDD lifecycle** that detects and reverses
 2. **6-Step Red-Green TDD Execution**:
    * **Step 1 (Pre-Flight & Test Unlock)**: Validates `spec.md` and runs `python3 scripts/sdd_egm_test_lock.py unlock` to open the test tree for Red-phase test authoring.
    * **Step 2 (Red Phase — Failing Test Compilation)**: Spawns `sdd_egm_red_implementer` to author unit tests (`tests/test_encoder.py`) from the Gherkin scenarios in `spec.md` and verifies a True Red failure state via the project test runner (`pytest`).
-   * **Step 3 (Gate 1 Test Audit Swarm & SHA-256 Test Lock)**:
-     * Dispatches `sdd_egm_synthesizer_test_audit`, which orchestrates the 3 Gate 1 test auditors in parallel to verify that compiled tests match their declared `spec.md` test tiers and exercise real production code:
-       * `sdd_egm_code_auditor_test_provenance` (`model: inherit`) — enforces **4-Tier Perimeter Separation** and **SUT Call-Graph Grounding**, verifying that `tests/` directly calls `TargetProductionFiles` (banning sibling-test imports and prompt-scraping theater) and flagging any disposable `probe` or probabilistic LLM `eval` misrouted into `tests/`.
+   * **Step 3 (Test Audit Swarm & SHA-256 Test Lock)**:
+     * Dispatches `sdd_egm_synthesizer_test_audit`, which orchestrates the 3 test auditors in parallel to verify that compiled tests match their declared `spec.md` test tiers and exercise real production code:
+       * `sdd_egm_code_auditor_test_provenance` (`model: inherit`) — enforces **4-Tier Test Separation** and **SUT Call-Graph Grounding**, verifying that `tests/` directly calls `TargetProductionFiles` (banning sibling-test imports and prompt-scraping theater) and flagging any disposable `probe` or probabilistic LLM `eval` misrouted into `tests/`.
        * `sdd_egm_code_auditor_test_rigor` (`model: inherit`) — conducts sabotage/mutation analysis to catch vacuous assertions, circular mocks, missing negative fault checks (`pytest.raises`), raw text-scraping of declarative configs that belong in the `linter` tier, and mocks of removed or deprecated external APIs.
        * `sdd_egm_code_auditor_eval_rigor` (`model: inherit`) — audits `eval`-tier suites in `tests/eval/` against their declared `* **Eval Harness:**` and `* **Grading Method:**` (tool-call trajectory checks and/or LLM judge rubrics), verifies negative/adversarial guardrail coverage, and checks that eval and judge models are current (pruned upstream when no `tests/eval/` files are touched).
-     * If Gate 1 identifies test defects, the orchestrator resumes the existing `sdd_egm_red_implementer` statefully via `send_message` to repair the tests.
-     * Once Gate 1 passes, executes `python3 scripts/sdd_egm_test_lock.py snapshot` to record SHA-256 hashes of all test files in `.test_lock.json` and copy the files to `.test_lock.json.backup/` (no git required).
-   * **Step 4 (Green Phase — Production Implementation, Static Linter Gate & Lock Verification)**:
+     * If the Test Audit Swarm identifies test defects, the orchestrator resumes the existing `sdd_egm_red_implementer` statefully via `send_message` to repair the tests.
+     * Once the Test Audit Swarm passes, executes `python3 scripts/sdd_egm_test_lock.py snapshot` to record SHA-256 hashes of all test files in `.test_lock.json` and copy the files to `.test_lock.json.backup/` (no git required).
+   * **Step 4 (Green Phase — Production Implementation, Static Linters & Lock Verification)**:
      * Spawns `sdd_egm_green_implementer` to author production code (`src/encoder.py`) until the unit test suite and configured static linters pass 100% green.
      * Runs `python3 scripts/sdd_egm_test_lock.py verify` after every Green turn—any unauthorized change to `tests/` is detected, the locked files are restored from the backup copy, and the tampered copies are kept in `.test_lock_quarantine/`.
-   * **Step 5 (Gate 2 Code Critic Swarm)**:
-     * Dispatches `sdd_egm_synthesizer_code_critic`, which orchestrates the 6 Gate 2 code critics in parallel:
+   * **Step 5 (Code Critic Swarm)**:
+     * Dispatches `sdd_egm_synthesizer_code_critic`, which orchestrates the 6 code critics in parallel:
        * `sdd_egm_code_auditor_authenticity` (`model: inherit`) — detects hardcoded stubs, fake returns, and mock traps
        * `sdd_egm_code_auditor_contract_readability` (`model: flash`) — audits interface contracts, docstrings, and maintainability
        * `sdd_egm_code_auditor_security` (`model: inherit`) — audits injection vectors, path traversal, credential hygiene, and end-of-life or vulnerable dependency versions
        * `sdd_egm_code_auditor_agentic_security` (`model: inherit`) — audits skill definitions, agent manifests, prompt command templates, and companion scripts for in-context command/SQL injection, indirect prompt injection, cross-agent state poisoning, self-policing guardrails, and prompt-to-script drift
        * `sdd_egm_code_auditor_runtime_resilience` (`model: flash`) — audits bounded timeouts, resource cleanup, and exception handling
        * `sdd_egm_code_auditor_prompt_governance` (`model: flash`) — audits prompts and agent configs for static PII/credential leaks, unused tools, goal scope, token waste, and outdated model or AI API versions
-     * If Gate 2 flags production defects, `sdd_egm_green_implementer` is resumed statefully via `send_message` to remediate them while `scripts/sdd_egm_test_lock.py verify` guards `tests/`.
+     * If the Code Critic Swarm flags production defects, `sdd_egm_green_implementer` is resumed statefully via `send_message` to remediate them while `scripts/sdd_egm_test_lock.py verify` guards `tests/`.
    * **Step 6 (Unlock, Requirement Check-Off & Reporting)**: Runs `python3 scripts/sdd_egm_test_lock.py unlock` to remove the temporary `.test_lock.json` and its backup (and unlinks any `scratch/probe_*.py` scripts), marks all satisfied requirements `[x]` in `spec.md`, and emits `docs/openspec/specs/url_encoder/spec_apply_report.md`.
 
 #### Output Deliverables Generated
-* `src/encoder.py` & `tests/test_encoder.py`: Verified production code and Gate 1-audited unit test suite.
+* `src/encoder.py` & `tests/test_encoder.py`: Verified production code and audited unit test suite.
 * `docs/openspec/specs/url_encoder/test_audit_report.md`, `code_critic_report.md`, and `spec_apply_report.md`.
 
 ---
@@ -299,7 +299,7 @@ Executes a **6-step hermetic Red-Green TDD lifecycle** that detects and reverses
 ### `/sdd-egm-audit` — Standalone Codebase & Pre-Commit Diff Auditor
 
 #### What Problem It Solves
-Allows developers to run the Gate 1 Test Audit Swarm (`sdd_egm_synthesizer_test_audit`) and Gate 2 Code Critic Swarm (`sdd_egm_synthesizer_code_critic`) on demand against any repository directory or uncommitted changes (git or Mercurial)—even outside an active OpenSpec cut.
+Allows developers to run the Test Audit Swarm (`sdd_egm_synthesizer_test_audit`) and Code Critic Swarm (`sdd_egm_synthesizer_code_critic`) on demand against any repository directory or uncommitted changes (git or Mercurial)—even outside an active OpenSpec cut.
 
 #### What Happens On Your Screen
 
@@ -311,7 +311,7 @@ Allows developers to run the Gate 1 Test Audit Swarm (`sdd_egm_synthesizer_test_
 /sdd-egm-audit src/ --scope code
 ```
 
-* Discovers and partitions candidate test and production files across the target path (or uncommitted `--diff` changes) and sequentially dispatches the requested Gate 1 (`sdd_egm_synthesizer_test_audit`) and/or Gate 2 (`sdd_egm_synthesizer_code_critic`) auditor swarms.
+* Discovers and partitions candidate test and production files across the target path (or uncommitted `--diff` changes) and sequentially dispatches the requested Test Audit (`sdd_egm_synthesizer_test_audit`) and/or Code Critic (`sdd_egm_synthesizer_code_critic`) swarms.
 * Writes `sdd_egm_test_audit_report.md` and `sdd_egm_code_critic_report.md` to the conversation's artifact folder (nothing is written into the audited repo) and presents a unified executive triage dashboard in chat.
 
 ---
@@ -321,7 +321,7 @@ Allows developers to run the Gate 1 Test Audit Swarm (`sdd_egm_synthesizer_test_
 #### What Problem It Solves
 Provides a read-only, 4-mode ambient navigator that inspects your workspace and routes you to the exact next command:
 1. **Mode 1 (Dynamic Project Status & Milestone Router)**: Scans `docs/openspec/` and renders a live cut progress table routing incomplete cuts to `/sdd-egm-draft-and-discuss <cut>`, `/sdd-egm-review <cut>`, `/sdd-egm-spec <cut>`, or `/sdd-egm-spec-apply <cut>`.
-2. **Mode 2 (Conceptual SDD Tutor)**: Answers architectural questions about Elephant-Goldfish memory partitioning, cut archetypes, and swarm gates.
+2. **Mode 2 (Conceptual SDD Tutor)**: Answers architectural questions about Elephant-Goldfish memory partitioning, cut archetypes, and review swarms.
 3. **Mode 3 (Command Cheatsheet Lookup)**: Renders fast syntax references from `docs/cheatsheet.md`.
 4. **Mode 4 (Workspace & Documentation Health Audit)**: Verifies frontmatter status progression and artifact concordance across `docs/openspec/`.
 

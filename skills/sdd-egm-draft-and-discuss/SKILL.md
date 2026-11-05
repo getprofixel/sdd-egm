@@ -1,6 +1,6 @@
 ---
 name: sdd-egm-draft-and-discuss
-description: Consolidated Socratic requirement discovery and 3-stage structured technical design drafting. Explores boundaries through single-question Socratic pacing and directly authors design.md with human promotion gating.
+description: Consolidated Socratic requirement discovery and 3-stage structured technical design drafting. Explores boundaries through single-question Socratic pacing and directly authors design.md with stage approvals.
 ---
 
 # /sdd-egm-draft-and-discuss: Consolidated Problem Discovery & Architecture Drafting
@@ -66,7 +66,7 @@ Conduct focused, 1-by-1 single-question Socratic interviews to align requirement
 1. **Brownfield Codebase Reconnaissance**:
    * When modifying existing files in a workspace, inspect the target modules, their callers, and existing tests before Turn 1 questioning, and record non-destructive state/behavior preservation invariants (`INV-X`) for `MODIFY` target files in Stage 2.
 2. **Single-Question Pacing**:
-   * Enforce strict 1-by-1 question pacing. Ask strictly 1 high-impact question per conversational turn.
+   * Enforce strict 1-by-1 question pacing. Ask 1 high-impact question per conversational turn.
    * Never bundle multiple architectural questions into a single turn.
 3. **Lead Recommendations**:
    * For every question asked, present concrete lead recommendations and trade-off options.
@@ -94,24 +94,24 @@ Conduct focused, 1-by-1 single-question Socratic interviews to align requirement
 
 ---
 
-## Phase 2: Staged Technical Drafting & Human Gating
+## Phase 2: Staged Technical Drafting & Stage Approvals
 
-Drafting proceeds strictly sequentially across 3 stages within `{openspec_root}/specs/<subsystem_id>/.design_draft.md` using plain workspace file writes and targeted edits (with `ArtifactMetadata` omitted), separated by explicit human approval gates in plain chat before advancing.
+Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<subsystem_id>/.design_draft.md` using plain workspace file writes and targeted edits (with `ArtifactMetadata` omitted), separated by explicit stage approvals in plain chat before advancing.
 
-**Gate Approval Format**: Show the content being approved in chat first and request stage approval in plain chat (never via `ask_question` modal gate prompts). Use `ask_question` only during Phase 1 when resolving a discrete architectural trade-off among 2–4 competing design options, listing the recommended option first prefixed `(Recommended)` with its primary trade-off. Any reply short of explicit approval (questions, partial feedback, requested edits) is treated as a revision request.
+**Stage Approval Format**: Show the content being approved in chat first and request stage approval in plain chat (never via `ask_question` modal prompts). Use `ask_question` only during Phase 1 when resolving a discrete architectural trade-off among 2–4 competing design options, listing the recommended option first prefixed `(Recommended)` with its primary trade-off. Any reply short of explicit approval (questions, partial feedback, requested edits) is treated as a revision request.
 
 ### Stage 1: Problem Statement, Goals & Operational Flows
 * **Content**:
   * YAML Frontmatter (`sdd_cut_archetype`, `sdd_spec_id: SPEC-<subsystem_id>`, `sdd_level: COMPONENT`, `sdd_implements`).
   * Section 1: Overview, Problem Statement, Measurable Goals (G-1..G-N).
   * Critical User Journey (CUJ) Operational Matrix table (`CUJ ID / Flow`, `CLI Invocation`, `Disk State Transition`, `Exit / Error Behavior`).
-* **Gate 1**: Present Stage 1 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 2, and await approval before proceeding.
+* **Stage 1 Approval**: Present Stage 1 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 2, and await approval before proceeding.
 
 ### Stage 2: Architecture, Interface Schemas & Scope Boundaries
 * **Content**:
   * Section 2: High-Level Architecture, Interface Schemas, Data Models, Wire Protocols, System Invariants, and an External Versions table (model IDs, SDK packages, and API versions, each with its source URL).
   * Section 3: Scope Boundaries, Non-Goals, and Deferred Options table.
-* **Gate 2**: Present Stage 2 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 3, and await approval before proceeding.
+* **Stage 2 Approval**: Present Stage 2 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 3, and await approval before proceeding.
 
 ### Stage 3: Implementation Delta, Coverage & Verification
 * **Content**:
@@ -124,7 +124,7 @@ Drafting proceeds strictly sequentially across 3 stages within `{openspec_root}/
         1. `Eval Runner & SDK Stack`: Exact CLI/framework command and agent/model SDK executing the target project's evaluation suite.
         2. `Tool-Call & Trajectory Interception Mechanism`: Runtime mechanism intercepting and recording tool calls, arguments, and state mutations in the target project.
         3. `LLM Judge Framework & Grading Policy`: SDK/model invoking the judge (or `N/A — Pure Deterministic Checks Only` if zero invariants require a judge), scoring/threshold policy, and the invariant-level boundary between `Deterministic Tool-Call Check` assertions and `LLM-as-a-Judge` semantic grading.
-* **Gate 3**: Present completed Stage 3 draft to the engineer in chat and request final promotion approval in plain chat to promote `.design_draft.md` to canonical `design.md`.
+* **Stage 3 Approval**: Present completed Stage 3 draft to the engineer in chat and request final promotion approval in plain chat to promote `.design_draft.md` to canonical `design.md`.
 
 ---
 

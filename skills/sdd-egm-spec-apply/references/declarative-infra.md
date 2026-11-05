@@ -27,12 +27,12 @@
 3. **Two-Factor Semantic Directive Containment**:
    * Verify static validation exit code 0.
    * Inspect manifest: physically verify all specification cloud resource blocks are present as active, functional code. Empty manifests or commented stubs fail with `SEMANTIC_DIRECTIVE_MISSING: <missing_resources>`.
-4. **Gate Bypass**:
-   * Confirmation Gate 2 is bypassed for `declarative_infra`, flowing directly to Step 5.
+4. **Confirmation Bypass**:
+   * Confirmation 2 is bypassed for `declarative_infra`, flowing directly to Step 5.
 
-## Step 5: Gate 2 — Track C: Declarative Track (`declarative_infra`)
+## Step 5: Post-Green Hygiene — Track C: Declarative Track (`declarative_infra`)
 1. **Critic Bypass & Inline 4-Point Manifest Hygiene Audit**:
-   * Procedural code critics (`sdd_egm_synthesizer_code_critic`) and Confirmation Gate 3 are bypassed on `declarative_infra` cuts.
+   * Procedural code critics (`sdd_egm_synthesizer_code_critic`) and Confirmation 3 are bypassed on `declarative_infra` cuts.
    * Orchestrator conducts active inline 4-point manifest hygiene audit:
      - Point 1 (Zero Plaintext Secrets): Scan for hardcoded API keys, tokens, or credentials.
      - Point 2 (Least-Privilege IAM): Verify IAM roles avoid wildcard administrative grants (`roles/owner`, `*`).

@@ -13,14 +13,14 @@ description: "Forward-engineering ideation and 3-stage interactive concept draft
 
 The `/sdd-egm-brainstorm` skill governs the forward-engineering ideation and concept drafting phase for the Elephant-Goldfish Spec-Driven Development (SDD-EGM) framework.
 
-It executes a two-phase interactive workflow that strictly separates multi-turn Socratic discovery from 3-stage concept drafting:
-* **Phase 1 (Socratic Concept & Scope Discovery)**: Conducts multi-turn, 1-by-1 Socratic questioning to explore the problem hypothesis, target workflows, functional goals, explicit non-goals (YAGNI), hard constraints, and high-level decomposition boundaries until explicit developer consensus is reached—before staging `.concepts_brief_draft.md` or presenting any approval gate.
-* **Phase 2 (3-Stage Concept Drafting & Human Gating)**:
-  * **Stage 1 (Intent, Scope & Hard Constraints)**: Stages the agreed problem statement, goals, non-goals, and hard constraints into `.concepts_brief_draft.md` for Gate 1 approval.
-  * **Stage 2 (Architecture, Per-Cut Archetypes & Candidate Cuts)**: Establishes candidate subsystem cuts, assigns each cut its own per-cut delivery archetype (`in_memory_library`, `packaged_service`, or `declarative_infra`), and builds the acyclic dependency DAG for Gate 2 approval.
-  * **Stage 3 (Invariants & Synthesis)**: Confirms cross-cut invariants with the developer and presents the complete synthesized concept brief at Gate 3, publishing canonical `concepts_brief.md` in `sdd_status: DRAFT` and handing off to `/sdd-egm-concept-review`.
+It executes a two-phase interactive workflow that separates multi-turn Socratic discovery from 3-stage concept drafting:
+* **Phase 1 (Socratic Concept & Scope Discovery)**: Conducts multi-turn, 1-by-1 Socratic questioning to explore the problem hypothesis, target workflows, functional goals, explicit non-goals (YAGNI), hard constraints, and high-level decomposition boundaries until explicit developer consensus is reached—before staging `.concepts_brief_draft.md` or requesting stage approval.
+* **Phase 2 (3-Stage Concept Drafting & Stage Approvals)**:
+  * **Stage 1 (Intent, Scope & Hard Constraints)**: Stages the agreed problem statement, goals, non-goals, and hard constraints into `.concepts_brief_draft.md` for Stage 1 approval.
+  * **Stage 2 (Architecture, Per-Cut Archetypes & Candidate Cuts)**: Establishes candidate subsystem cuts, assigns each cut its own per-cut delivery archetype (`in_memory_library`, `packaged_service`, or `declarative_infra`), and builds the acyclic dependency DAG for Stage 2 approval.
+  * **Stage 3 (Invariants & Synthesis)**: Confirms cross-cut invariants with the developer and presents the complete synthesized concept brief at Stage 3, publishing canonical `concepts_brief.md` in `sdd_status: DRAFT` and handing off to `/sdd-egm-concept-review`.
 
-Every Phase 2 drafting stage ends at an explicit developer approval gate in chat (Gates 1–3). The orchestrator never enters Phase 2 until Phase 1 Socratic discovery reaches consensus, and never advances to the next stage or publishes the canonical brief without explicit approval. Anything short of explicit approval (questions, partial feedback, requested edits) is treated as a revision request. Always show the content being approved in chat and request gate approval in plain chat rather than via `ask_question` modal prompts.
+Every Phase 2 drafting stage ends at an explicit developer stage approval in chat (Stages 1–3). The orchestrator never enters Phase 2 until Phase 1 Socratic discovery reaches consensus, and never advances to the next stage or publishes the canonical brief without explicit approval. Anything short of explicit approval (questions, partial feedback, requested edits) is treated as a revision request. Always show the content being approved in chat and request stage approval in plain chat rather than via `ask_question` modal prompts.
 
 Before Phase 1, the Existing State Preflight resolves any earlier brief or working draft with the developer, so prior work is never silently overwritten.
 
@@ -59,13 +59,13 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
 1. **Workspace Skim**:
    * If the workspace already contains code, first skim the README, the top-level layout, and any existing `{openspec_root}/specs/` directories, and ground questions and later cuts in what already exists. Keep this a skim, not an audit.
 2. **Single-Question Socratic Pacing (all phases)**:
-   * Ask strictly one high-impact open question per turn, and never bundle several questions into one turn; skip anything the developer has already answered.
+   * Ask one high-impact open question per turn, and never bundle several questions into one turn; skip anything the developer has already answered.
    * Pair each question with a concrete recommended answer and its main trade-off. A recommendation is not a decision: record an answer only after the developer confirms it.
    * Record figures such as SLAs, limits, or volumes only when the developer or the codebase supplies them; otherwise write `TBD`.
    * Do **not** ask for a single overarching system delivery archetype in Phase 1 or Stage 1: delivery archetypes belong on each candidate cut in Stage 2.
 3. **Question Format (all phases)**:
-   * Ask open-ended discovery questions, figures, and all Stage 1–3 gate approvals in plain chat.
-   * Use `ask_question` only when resolving a discrete architectural trade-off among 2–4 competing design choices (or for the Stage 3 candidate invariant checklist)—never to prompt for Stage 1–3 gate approval.
+   * Ask open-ended discovery questions, figures, and all Stage 1–3 approvals in plain chat.
+   * Use `ask_question` only when resolving a discrete architectural trade-off among 2–4 competing design choices (or for the Stage 3 candidate invariant checklist)—never to prompt for Stage 1–3 approval.
    * When `ask_question` is used for a discrete design choice, carry exactly one question stating what is being decided, list the recommended option first prefixed `(Recommended)`, and make every option self-contained with its meaning and primary trade-off (for example: `(Recommended) SQLite local index: zero external infrastructure, single-node write concurrency` vs. `PostgreSQL store: concurrent multi-worker writes, requires managed database provisioning`). Never use bare labels such as `Yes`, `Approve`, or `Option A`, and never offer invented numbers as options.
 4. **Socratic Discovery Topics**:
    * Elicit across conversational turns:
@@ -76,7 +76,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
 
 ---
 
-## Phase 2: Staged Concept Drafting & Human Gating
+## Phase 2: Staged Concept Drafting & Stage Approvals
 
 **Draft Writes**: Once Phase 1 consensus is reached, create `{openspec_root}/.concepts_brief_draft.md` and revise it with targeted edits, omitting `ArtifactMetadata` (the draft is a workspace file, not an artifact). The draft uses the same sections as the canonical brief template in Stage 3.
 
@@ -85,9 +85,9 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
 1. **Ephemeral Draft Staging**:
    * Write the frontmatter (`sdd_concept` as a snake_case concept slug and `sdd_status: DRAFT`), Section 1 (problem hypothesis and core tenets), and Section 2 (goals, non-goals, and a `Constraints` list of the hard constraints confirmed during Phase 1) to `{openspec_root}/.concepts_brief_draft.md`.
    * Staging in `.concepts_brief_draft.md` ensures that uncommitted progress is durably preserved across conversational turns and prevents ephemeral state loss; the Existing State Preflight resumes from it after an interruption.
-2. **Gate 1: Intent, Scope & Constraints Approval**:
+2. **Stage 1 Approval (Intent, Scope & Constraints)**:
    * Present the Stage 1 summary in chat (problem hypothesis, core tenets, goals, explicit non-goals, and hard constraints), request explicit approval in plain chat to advance to Stage 2, and halt.
-   * Do not begin Stage 2 until the developer explicitly approves. On revision requests, update the draft and present Gate 1 again.
+   * Do not begin Stage 2 until the developer explicitly approves. On revision requests, update the draft and present Stage 1 again.
 
 ---
 
@@ -97,13 +97,13 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * Decompose the architecture into cohesive candidate subsystem cuts where each cut represents a single System Under Test (SUT).
    * The number and size of cuts is the developer's call. When proposing a decomposition, state the trade-off: each cut gets its own design → review → spec → build cycle, so more cuts mean more cycles, while fewer cuts mean larger designs and reviews.
    * If the concept fits in a single cut, mention that `/sdd-egm-draft-and-discuss "<intent>"` can skip the brief; continue with the brief unless the developer chooses that route.
-   * Assign each cut a specific per-cut archetype (`Archetype:` in Section 5) and confirm all proposed cut archetypes with the developer in the Gate 2 table:
+   * Assign each cut a specific per-cut archetype (`Archetype:` in Section 5) and confirm all proposed cut archetypes with the developer in the Stage 2 table:
      - `in_memory_library`: Internal domain logic, data-processing pipelines, parsers, storage adapters, algorithmic packages, and embedded libraries (most internal cuts in a service or cloud application belong here so they are not forced through container/Dockerfile, `SIGTERM`, or port-binding checks downstream).
      - `packaged_service`: The containerized or packaged network/daemon entrypoint, web service, microservice, or executable CLI daemon cut (legacy alias: `packaged_container`).
      - `declarative_infra`: Declarative cloud infrastructure and IaC provisioning cuts (Terraform, OpenTofu, CloudFormation), decoupled from application logic.
    * Assign each cut a clean semantic slug (`<cut_slug>`; downstream skills call it `<subsystem_id>`). Slugs MUST be lowercase snake_case (`^[a-z0-9]+(_[a-z0-9]+)*$`); they become `specs/<cut_slug>/` directory names. Do not reuse a directory name that already exists under `{openspec_root}/specs/` unless the cut is that same subsystem.
-2. **Directed Acyclic Graph (DAG) Topology**:
-   * Ensure subsystem dependencies form a strictly acyclic directed graph.
+2. **Directed Acyclic Graph (DAG)**:
+   * Ensure subsystem dependencies form a acyclic directed graph.
    * Declare cuts in Section 5 in build order, so every `Depends on:` entry names a cut declared above it; this ordering guarantees the graph has no cycles.
    * Construct the Section 3 Mermaid flowchart (`flowchart TD`) illustrating cut nodes and prerequisite edges:
      - Use each cut slug as its Mermaid node ID; node labels are free text.
@@ -126,10 +126,10 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * Write `Target Spec:` as a backticked path, not a markdown link: the spec file does not exist yet.
 4. **Ephemeral Draft Staging**:
    * Write Section 3 (Mermaid DAG) and Section 5 (Candidate Cuts) to the draft, and update Section 2 if the decomposition changed scope.
-5. **Gate 2: Candidate Cuts, Per-Cut Archetypes & DAG Approval**:
+5. **Stage 2 Approval (Candidate Cuts, Archetypes & DAG)**:
    * Present in chat one table row per candidate cut (slug, per-cut `Archetype:`, Core Role, `Depends on:`, and what crosses its boundary per `Data Boundaries:`), followed by the Section 3 Mermaid DAG.
    * Request explicit approval in plain chat to advance to Stage 3, and halt.
-   * Do not begin Stage 3 until the developer explicitly approves. On revision requests, update the draft and present Gate 2 again.
+   * Do not begin Stage 3 until the developer explicitly approves. On revision requests, update the draft and present Stage 2 again.
 
 ---
 
@@ -141,10 +141,10 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * Use numeric thresholds only when the developer supplied them; never invent figures.
    * Present the candidates together in one message and ask the developer to accept, edit, or drop each one. Record only accepted invariants in the draft under `### Core Invariants` in Section 1, numbered `CINV-1`, `CINV-2`, ... (the `CINV-` prefix keeps them distinct from the per-design `INV-` numbers used downstream). If none are accepted, write `None.` under the heading.
    * List each accepted invariant's ID on the `Upholds:` line of every cut it applies to. Leave `None` on cuts no invariant applies to.
-   * If an accepted invariant requires adding, splitting, merging, or re-ordering cuts, update Sections 3 and 5 of the draft and present Gate 2 again before continuing.
-2. **Gate 3: Synthesized Draft Review & Human Consensus Gate**:
+   * If an accepted invariant requires adding, splitting, merging, or re-ordering cuts, update Sections 3 and 5 of the draft and present Stage 2 again before continuing.
+2. **Stage 3 Approval (Synthesized Draft Review)**:
    * Present the complete synthesized concepts brief in chat, request explicit approval in plain chat to publish `concepts_brief.md` (`sdd_status: DRAFT`), and halt.
-   * Support multi-turn interactive refinements until the developer gives explicit approval. On revision requests, update the draft and present Gate 3 again.
+   * Support multi-turn interactive refinements until the developer gives explicit approval. On revision requests, update the draft and present Stage 3 again.
 3. **Canonical Brief Publication**:
    * Upon explicit developer approval, publish the canonical concepts brief to `{openspec_root}/concepts_brief.md` as a plain workspace file. If the file already exists, overwrite it only when the Existing State Preflight authorized replacing it.
    * The canonical brief MUST declare `sdd_concept` and `sdd_status: DRAFT` in its frontmatter, and each Section 5 cut MUST declare its own `* **Archetype:**`:

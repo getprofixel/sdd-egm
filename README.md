@@ -50,7 +50,7 @@ Step 6: /sdd-egm-spec-apply ─────────────► Verified 
    Dispatches a 10-lens Goldfish subagent swarm (YAGNI, Algorithm, Subsystem DAG, Economics, Migration, SRE, Packaging, Security, Infrastructure, Agentic Safety) via `sdd_egm_synthesizer_brainstorm` to stress-test raw product concepts, resolve architectural risks via `sdd_egm_remediator_concept`, and harden `concepts_brief.md` (`sdd_status: HARDENED`).
 
 3. **`/sdd-egm-draft-and-discuss <subsystem_id>`**
-   Conducts focused Socratic drilling (1 question per turn) and authors a structured `design.md` across 3 interactive stages with human promotion gates across Roadmap, Ad-Hoc, and Standalone Zero-Brief modes.
+   Conducts focused Socratic drilling (1 question per turn) and authors a structured `design.md` across 3 interactive stages with stage approvals across Roadmap, Ad-Hoc, and Standalone Zero-Brief modes.
 
 4. **`/sdd-egm-review <subsystem_id>`**
    Dispatches an 8-Goldfish parallel subagent swarm via `sdd_egm_synthesizer_review` to stress-test `design.md` across architecture, conciseness, codebase grounding, implementation readiness, and operability. Aggregates findings into `goldfish_review_report.md` and applies triage dispositions via `sdd_egm_remediator_design` (also supporting Arbitrary Plan Mode `/sdd-egm-review <path>`).
@@ -61,12 +61,12 @@ Step 6: /sdd-egm-spec-apply ─────────────► Verified 
 6. **`/sdd-egm-spec-apply <subsystem_id>`**
    Executes a 6-step Red-Green TDD implementation lifecycle:
    * **Red Phase**: Unlocks tests via `scripts/sdd_egm_test_lock.py`, compiles failing native unit tests via `sdd_egm_red_implementer`, and asserts a True Red failure state.
-   * **Gate 1 Test Audit Swarm & SHA-256 Test Lock**: Dispatches `sdd_egm_synthesizer_test_audit` and 3 test auditors to verify test provenance, test rigor, and eval rigor, then locks test files with SHA-256 hashes via `scripts/sdd_egm_test_lock.py snapshot`.
+   * **Test Audit Swarm & SHA-256 Test Lock**: Dispatches `sdd_egm_synthesizer_test_audit` and 3 test auditors to verify test provenance, test rigor, and eval rigor, then locks test files with SHA-256 hashes via `scripts/sdd_egm_test_lock.py snapshot`.
    * **Green Phase**: Writes production code via `sdd_egm_green_implementer` using stateful `send_message` worker reuse. Any unauthorized test change is caught by `scripts/sdd_egm_test_lock.py verify`, which restores the locked files and keeps the tampered copies in `.test_lock_quarantine/`.
-   * **Static Linter Gate & Gate 2 Code Critic Swarm**: Runs configured static linters and dispatches `sdd_egm_synthesizer_code_critic` across 6 specialized code critics (authenticity, contract readability, security, agentic security, runtime resilience, and prompt governance) before finalizing `spec_apply_report.md`.
+   * **Static Linters & Code Critic Swarm**: Runs configured static linters and dispatches `sdd_egm_synthesizer_code_critic` across 6 specialized code critics (authenticity, contract readability, security, agentic security, runtime resilience, and prompt governance) before finalizing `spec_apply_report.md`.
 
 7. **`/sdd-egm-audit [target_path] [--diff] [--scope {all,tests,code}]`**
-   Standalone whole-codebase and pending-changes pre-commit audit engine executing Gate 1 and Gate 2 critic swarms on demand and writing its test-audit and code-critic reports to the conversation's artifact folder.
+   Standalone whole-codebase and pending-changes pre-commit audit engine running the Test Rigor and Code Critic swarms on demand and writing its test-audit and code-critic reports to the conversation's artifact folder.
 
 8. **`/sdd-egm-guide [query]`**
    4-mode interactive onboarding mentor, milestone status router, conceptual tutor, and documentation health diagnostic.
@@ -77,7 +77,7 @@ Step 6: /sdd-egm-spec-apply ─────────────► Verified 
 
 * **Elephant-Goldfish Partitioning**: Combines persistent long-term design specs (Elephant) with 27 zero-history, stateless Goldfish read-only micro-auditors (`10` brainstorm lenses + `8` review lenses + `9` code/test auditors) to keep context windows hyper-focused and objective.
 * **SHA-256 Test Lock**: Detects when an AI implementer edits, deletes, or adds test files to force a green build, restores the locked versions, and keeps the tampered copies for review. The lock file lives in the workspace, so it detects changes rather than preventing them.
-* **Live Disk Merge Invariant**: Merges manual developer edits made in the IDE into working draft artifacts (`.design_draft.md`) before generating subsequent design stages.
+* **Live Disk Merge**: Merges manual developer edits made in the IDE into working draft artifacts (`.design_draft.md`) before generating subsequent design stages.
 * **Two-Tier Model Attribution**: Attributes `model: inherit` to 18 reasoning-critical agents (4 wave synthesizers, 2 implementers, and 12 critical child critics) and `model: flash` (Flash 3.8 tier) to 18 high-throughput agents (15 focused Goldfish lenses, 1 spec critic, and 2 document remediators).
 * **Archetype-Governed Scope**: Tailors architecture rules by cut archetype (`in_memory_library`, `packaged_service`, `declarative_infra`) to eliminate operational bloat in pure algorithmic libraries.
 
@@ -154,8 +154,8 @@ sdd-egm/
 │   ├── BaseGoldfishProfile.md      # Read-only isolation for 27 Goldfish subagents
 │   ├── BaseSynthesizerProfile.md   # Batch wave concurrency & triage for 4 Synthesizers
 │   ├── BaseVerifierProfile.md      # Least-privilege auditing for 1 Spec Critic
-│   ├── BaseImplementerProfile.md   # Bounded execution & test-lock protocol for 2 Implementers
-│   └── BaseRemediatorProfile.md    # Mechanical perimeter & cascade wire protocol for 2 Remediators
+│   ├── BaseImplementerProfile.md   # Bounded execution & test-lock rules for 2 Implementers
+│   └── BaseRemediatorProfile.md    # Scoped document editing & ripple updates for 2 Remediators
 ├── skills/                     # 8 user-facing slash commands
 │   ├── sdd-egm-brainstorm/SKILL.md        # /sdd-egm-brainstorm: 3-stage concept drafting
 │   ├── sdd-egm-concept-review/SKILL.md    # /sdd-egm-concept-review: 10-lens concept review swarm & hardening
@@ -168,7 +168,7 @@ sdd-egm/
 ├── agents/                     # 36 self-describing subagents (<agent_name>.md with YAML frontmatter)
 │   ├── sdd_egm_gb_*.md                # 10 Brainstorm Goldfish lenses (including sdd_egm_gb_agentic_safety)
 │   ├── sdd_egm_gr_*.md                # 8 Review Goldfish lenses (including sdd_egm_gr_conciseness)
-│   ├── sdd_egm_code_auditor_*.md      # 9 Gate 1 & Gate 2 Code/Test Auditor Goldfish
+│   ├── sdd_egm_code_auditor_*.md      # 9 Code & Test Auditor Goldfish
 │   ├── sdd_egm_synthesizer_*.md       # 4 Wave Synthesizers (brainstorm, review, test_audit, code_critic)
 │   ├── sdd_egm_spec_critic.md         # 1 Normative Specification Critic
 │   ├── sdd_egm_red_implementer.md     # Red-Phase Failing Unit Test Author
