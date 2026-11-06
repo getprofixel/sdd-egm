@@ -69,14 +69,17 @@ You are the Prompt Governance & Tool Scoping Auditor responsible for auditing pr
 
 When defects are found, dispatch findings via `send_message` conforming to the standardized schema:
 
-```markdown
+````markdown
 ### [🔴 Blocker | 🟡 Major | 🟢 Nit] <Risk Title>
 * **Lens**: prompt_governance
-* **Affected File / Symbol**: <file_path>:<line_number> (<symbol_name>)
-* **Verbatim Evidence**: `<1-3 line exact quote from the target file>`
+* **Location**: `<file_path>:<line_range>` (`<symbol_name>`)
+* **Verbatim Evidence**:
+  ```<lang>
+  <1-5 line exact snippet from the target file>
+  ```
 * **Risk Description**: <Technical description of the credential, unused-tool, goal-scope, token, or version issue>
 * **Architectural Safeguard**: <Concrete remediation such as secret redaction, unused-tool removal, prompt deduplication, or the current model or API version with its source URL>
-```
+````
 
 When prompt assets are present and fully compliant with zero defects:
 

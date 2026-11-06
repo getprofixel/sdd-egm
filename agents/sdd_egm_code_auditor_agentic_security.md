@@ -70,14 +70,17 @@ You are the Agentic & Skill Security Auditor responsible for auditing skills, ag
 
 When defects are found, dispatch findings via `send_message` conforming to the standardized schema:
 
-```markdown
+````markdown
 ### [🔴 Blocker | 🟡 Major | 🟢 Nit] <Risk Title>
 * **Lens**: agentic_security
-* **Affected File / Symbol**: <file_path>:<line_number> (<symbol_name>)
-* **Verbatim Evidence**: `<1-3 line exact quote from the target file>`
+* **Location**: `<file_path>:<line_range>` (`<symbol_name>`)
+* **Verbatim Evidence**:
+  ```<lang>
+  <1-5 line exact snippet from the target file>
+  ```
 * **Risk Description**: <Technical description of the prompt/skill injection, confused-deputy loop, state poisoning, paper guardrail, or prompt-to-script mismatch>
 * **Architectural Safeguard**: <Concrete remediation such as quoted/parameterized arguments, structural isolation delimiters, deterministic ask_question/tool-perimeter enforcement, or script alignment>
-```
+````
 
 When agentic/skill assets are present and pass with zero defects:
 

@@ -115,35 +115,120 @@ Run the Test Rigor audit and Code Critic audit in sequence:
 
 ---
 
-## 4. Unified Executive Triage Dashboard
+## 4. Unified Technical Audit Report & Executive Triage
 
-Upon completion of the audits, compile findings and emit a unified executive dashboard in chat:
+Upon completion of the audits, spot-check Blocker and Major findings directly in the target source files, merge duplicate findings across Gate 1 (Test Rigor) and Gate 2 (Code Critic), compile a unified technical audit report (`sdd_egm_audit_report.md` in the conversation's artifact folder), and render the report in chat using the following structure:
 
-```markdown
-# Standalone Audit Executive Dashboard
+````markdown
+# Technical Audit Report: `<target>`
 
-**Mode**: [Whole Codebase | Pending Changes]
-**Target**: `<target_path>`
-**Scope**: [all | tests | code]
-**Overall Verdict**: [🟢 APPROVED | 🔴 CHANGES_REQUESTED]
+* **Date**: `<YYYY-MM-DD>`
+* **Repository / Branch**: `<repository_url_or_name>` (`<branch_or_revision>`)
+* **Target Path**: `<target_path>`
+* **Method**: SDD-EGM standalone audit (`/sdd-egm-audit`), `<Whole Codebase | Pending Changes>` mode (`scope: <all | tests | code>`)
+* **Overall Verdict**: **[🟢 APPROVED | 🔴 CHANGES REQUESTED]** (<code_total> **Code Audit** Findings: <B> Blockers, <M> Majors, <N> Nits | <test_total> **Test & Eval Audit** Findings: <TB> Blockers, <TM> Majors, <TN> Nits)
 
-## Audit Breakdown
-* **Test Rigor Audit**: [APPROVED | CHANGES_REQUESTED | SKIPPED (<reason, e.g. no test files found>)]
-  * Blocker: <count> | Major: <count> | Nit: <count>
-  * Report: [sdd_egm_test_audit_report.md](file://<ReportPath>)
-* **Code Critic Swarm**: [APPROVED | CHANGES_REQUESTED | SKIPPED (<reason>)]
-  * Blocker: <count> | Major: <count> | Nit: <count>
-  * Report: [sdd_egm_code_critic_report.md](file://<ReportPath>)
+---
 
-## Summary of Active Blockers & Major Findings
+## 1. Scope & System Context
 
-| ID | Audit & Severity | Location / Symbol | One-Line Summary |
+* **Files Audited**: List the audited production and test/evaluation files (with line counts; define short 2–3 letter aliases such as **HV**, **EG** when long paths are referenced repeatedly) and note whether separate unit/eval test files exist or if Gate 1 applied its Zero-Test Guardrail.
+* **How the System Is Supposed to Work**: Briefly explain the target components, entrypoints, execution/trust boundaries, and documented promises in plain English so readers have context before reviewing defects.
+
+---
+
+## 2. Executive Summary
+
+1. **<Promise or Architectural Theme> (`Code Audit` | `Test Audit`)**: Contrast what the documentation or interface promises against what the code actually delivers, citing specific files, symbols, and finding IDs (`CODE-001`, `TEST-001`).
+2. **What the Code / Self-Tests Do Right**: Explicitly note verified strengths (e.g., real SUT calls without mocks, sound invariants, or clean boundaries) so valid engineering is distinguished from defects.
+
+### Counts by Gate
+
+| Gate | Verdict | Blocker | Major | Nit | Sub-Report |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Gate 1: Test Rigor Audit | [APPROVED \| CHANGES REQUESTED \| SKIPPED] | <TB> | <TM> | <TN> | [sdd_egm_test_audit_report.md](file://<TestReportPath>) |
+| Gate 2: Code Critic Swarm | [APPROVED \| CHANGES REQUESTED \| SKIPPED] | <B> | <M> | <N> | [sdd_egm_code_critic_report.md](file://<CodeReportPath>) |
+
+* **Verification Provenance**: Label each finding with how far it was checked:
+  * **Confirmed in code**: The orchestrator re-read the cited lines directly and verified the behavior.
+  * **Reported by auditor**: Supported by the auditor's verbatim evidence, not re-read by the orchestrator.
+* **Open Questions / Unverified Runtime Assumptions**: List any external runtime behaviors that could not be verified statically.
+
+---
+
+## 3. Summary Index
+
+| ID | Audit Source | Severity | Category / Lenses | Location | One-Line Summary |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `CODE-001` | Code Audit | 🔴 Blocker | `<Category / Lenses>` | `<file_path>:<line>` | `<concise plain-English summary, <= 12 words>` |
+| `TEST-001` | Test Audit | 🔴 Blocker | `<Category / Lenses>` | `<file_path>:<line>` | `<concise plain-English summary, <= 12 words>` |
+
+---
+
+## 4. Code Audit — Critical / Blocker Findings (`CODE-001`–`CODE-XXX`)
+
+### [🔴 Blocker] CODE-001: <Plain-English Title>
+* **Location**: `<file_path>:<line_range>` (`<symbol_names>`)
+* **Source & Status**: `<Critic IDs & Lenses>` — `Confirmed in code (<file>:<lines>)` | `Reported by auditor`
+* **Verbatim Evidence**:
+  ```<lang>
+  <exact 1-5 line snippet from the target file>
+  ```
+* **What's Wrong**:
+  1. <Point 1: what the code does at `<file>:<line>` (`<symbol>`), concrete reproduction or bypass inputs, and why it matters.>
+  2. <Point 2 when multiple related defects, callers, or locations are grouped under this finding.>
+  *(When a finding spans multiple bypass vectors, input permutations, or threshold boundaries, include a compact 2-column table `| Technique / Input | Example / Outcome |` or step-by-step trace.)*
+* **How to Fix**:
+  1. <Concrete, actionable code, regex, or architectural fix corresponding to Point 1.>
+  2. <Concrete fix corresponding to Point 2.>
+* **Tests to Add**: <Specific unit, canary, boundary, or evaluation test cases to add for this finding.>
+
+---
+
+## 5. Code Audit — Major Findings (`CODE-XXX`–`CODE-YYY`)
+
+*(Same `### [🟡 Major] CODE-XXX: <Plain-English Title>` per-finding block structure with `* **Location**:`, `* **Source & Status**:`, `* **Verbatim Evidence**:` fenced code block, `* **What's Wrong**:`, `* **How to Fix**:`, and `* **Tests to Add**:`.)*
+
+---
+
+## 6. Test & Evaluation Audit Findings (`TEST-001`–`TEST-XXX`)
+
+### [🔴 Blocker | 🟡 Major] TEST-001: <Plain-English Title>
+* **Location**: `<file_path>:<line_range>` (`<symbol_names>`)
+* **Source & Status**: `<Test Auditor IDs & Lenses>` — `Confirmed in code (<file>:<lines>)` | `Reported by auditor`
+* **Verbatim Evidence**:
+  ```<lang>
+  <exact 1-5 line snippet from the target test/eval file, when quoting a defective test>
+  ```
+* **What's Wrong** *(or **Coverage Gap** when reporting missing tests or unmodified scaffold placeholders)*:
+  1. <Plain-English explanation citing exact files, lines, and untested branches or defective assertions.>
+* **How to Fix** *(or **Recommended Tests** / **Recommended Evals**)*:
+  1. <Concrete unit test or evaluation cases to add or repair, including boundary values on both sides of thresholds.>
+
+---
+
+## 7. Minor / Nit Findings
+
+| ID | Location | What's Wrong | How to Fix |
 | :--- | :--- | :--- | :--- |
-| `<ID>` | `<Audit> — [🔴 Blocker \| 🟡 Major]` | `<file_path>:<line>` | `<concise plain-English summary, <= 12 words>` |
+| `CODE-YYY` | `<file_path>:<line>` | <Concise explanation of the minor issue.> | <Concrete one-line remediation.> |
+| `TEST-YYY` | `<file_path>:<line>` | <Concise explanation of the minor test issue.> | <Concrete one-line remediation.> |
 
-### [🔴 Blocker | 🟡 Major] <ID>: <Plain-English Title>
-* **Location**: `<file_path>:<line>` (`<symbol>`)
-* **What's Wrong**: <Plain-English explanation of the issue and why it matters.>
-* **How to Fix**: <Concrete safeguard or fix.>
-```
-Keep the index table strictly to 1 short line per cell (never cram multi-sentence explanations or `<br><br>` breaks into table columns) and present the plain-English breakdown for each Blocker and Major finding in its own `###` section below the table.
+---
+
+## 8. Prioritized Remediation Roadmap
+
+1. **P0 — <Critical Remediation Theme> (`CODE-001`, `CODE-002`, ...)**:
+   * <Concrete action item 1.>
+   * <Concrete action item 2.>
+2. **P1 — <Major Cleanup & Test Coverage> (`CODE-XXX`, `TEST-001`, ...)**:
+   * <Concrete action item.>
+3. **P2 — Nits (`CODE-YYY`, `TEST-YYY`)**: Everything in the Minor / Nit Findings table.
+4. **Re-Audit Checklist**: Run both gates again and verify tests cover each concrete regression case identified above.
+````
+
+Formatting rules:
+* Keep the `## 3. Summary Index` table strictly to 1 short line per cell ($\le 12$ words in `One-Line Summary`, zero `<br>` tags).
+* Where both Gate 1 and Gate 2 report the same underlying defect, merge them into a single finding in the unified report and list both source IDs in `* **Source & Status**:`.
+* In every Blocker and Major finding block, include `* **Location**:` (with file path, line range, and symbol names in parentheses), `* **Source & Status**:`, `* **Verbatim Evidence**:` as an indented fenced code block with a language tag (```` ```<lang> ````), `* **What's Wrong**:`, `* **How to Fix**:`, and (when applicable) `* **Tests to Add**:`.
+* When a finding groups multiple related defects, callers, or file locations, format `* **What's Wrong**:` and `* **How to Fix**:` as numbered sub-bullets (`1.`, `2.`, ...) citing exact line numbers and symbols rather than joining paragraphs with `<br><br>`. When a finding has a single point, a single inline paragraph on the bullet is also permitted.

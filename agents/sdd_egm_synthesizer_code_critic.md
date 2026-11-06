@@ -96,7 +96,7 @@ On repair iterations ($$\text{Iteration} \ge 2$$):
 
 ### Tolerant Parsing of Child Messages
 All 6 child code critics emit Goldfish Markdown finding blocks or completion pass blocks over `send_message`:
-* Tolerantly parse canonical keys (`* **Verbatim Evidence**:`, `* **Risk Description**:`, `* **Architectural Safeguard**:`) and abbreviated keys (`* **Evidence**:`, `* **Risk**:`, `* **Safeguard**:`).
+* Tolerantly parse canonical keys (`* **Location**:`, `* **Verbatim Evidence**:`, `* **Risk Description**:`, `* **Architectural Safeguard**:`) and legacy/abbreviated keys (`* **Affected File / Symbol**:`, `* **Evidence**:`, `* **Risk**:`, `* **Safeguard**:`).
 * Tolerantly parse plain or emoji severity tags (`[🔴 Blocker]`, `[Blocker]`, `[🟡 Major]`, `[Major]`, `[🟢 Nit]`, `[Nit]`).
 * Normalize verbose descriptive lens strings (e.g. `Authenticity & Anti-Mock (sdd_egm_code_auditor_authenticity)`) to canonical enum slugs:
   `authenticity`, `security`, `agentic_security`, `contract_readability`, `runtime_resilience`, `prompt_governance`.
@@ -114,18 +114,27 @@ Enforce role severity ceilings when aggregating findings:
 ## 4. Symbol Deduplication & Report Authoring
 
 1. **Symbol Deduplication & Readable Section Formatting**:
-   * Group findings by code symbol (`TargetSymbol`: `<file_path>:<line_number> (<symbol_name>)` or `<file_path>:<symbol_name>`), inheriting the highest severity among grouped findings subject to role ceilings and joining contributing lenses with `" / "` (e.g. `authenticity / security`).
+   * Group findings by code location/symbol (`Location`: `` `<file_path>:<line_range>` (`<symbol_names>`) ``), inheriting the highest severity among grouped findings subject to role ceilings and joining contributing lenses with `" / "` (e.g. `authenticity / security`).
    * Never cram multi-sentence risk descriptions, safeguard paragraphs, or `<br><br>` breaks into wide Markdown table cells.
-   * Under `## 2. Findings Matrix`, first render a compact 5-column index table (`| ID | Severity | Contributing Lenses | Target Symbol | One-Line Summary |` indexed by `CRIT-001`, `CRIT-002`...), keeping `One-Line Summary` to a single plain-English phrase ($\le 12$ words, zero `<br>` tags).
-   * Immediately below the index table, render one plain-English subsection per finding ordered by severity (`🔴 Blocker` -> `🟡 Major` -> `🟢 Nit`), preserving `* **Verbatim Evidence**:` when reported by a child critic:
-     ```markdown
-     ### [🔴 Blocker | 🟡 Major | 🟢 Nit] CRIT-001: <Plain-English Title>
-     * **Target Symbol**: `<TargetSymbol>`
+   * Under `## 2. Findings Matrix`, first render a compact 5-column index table (`| ID | Severity | Contributing Lenses | Location | One-Line Summary |` indexed by `CODE-001`, `CODE-002`...), keeping `One-Line Summary` to a single plain-English phrase ($\le 12$ words, zero `<br>` tags).
+   * Immediately below the index table, render one plain-English subsection per Blocker and Major finding ordered by severity (`🔴 Blocker` -> `🟡 Major`), preserving `* **Verbatim Evidence**:` as an indented fenced code block with its language tag when reported by a child critic, followed by a compact 4-column `### Minor / Nit Findings` table (`| ID | Location | What's Wrong | How to Fix |`) for `🟢 Nit` items:
+     ````markdown
+     ### [🔴 Blocker | 🟡 Major] CODE-001: <Plain-English Title>
+     * **Location**: `<file_path>:<line_range>` (`<symbol_names>`)
      * **Contributing Lenses**: `<contributing_lenses>`
-     * **Verbatim Evidence**: `<verbatim quote from target file, when provided>`
-     * **What's Wrong**: <Plain-English explanation of the defect. When multiple findings share the same symbol, list each one as a numbered sub-bullet instead of joining paragraphs with `<br><br>`.>
-     * **How to Fix**: <Concrete safeguard or remediation steps.>
-     ```
+     * **Verbatim Evidence**:
+       ```<lang>
+       <exact 1-5 line snippet from the target file>
+       ```
+     * **What's Wrong**:
+       1. <Plain-English explanation citing exact function/symbol, line number, concrete reproduction/bypass inputs, and failure or exploit impact.>
+       2. <When multiple related defects or locations share the finding, list each one as a numbered sub-bullet instead of joining paragraphs with `<br><br>`. Include a compact 2-column `| Technique / Input | Example / Outcome |` table when illustrating multiple bypass or edge cases.>
+     * **How to Fix**:
+       1. <Concrete, actionable code, regex, or structural fix corresponding to Point 1.>
+       2. <Concrete fix corresponding to Point 2.>
+     * **Tests to Add**: <Specific regression or boundary test cases to add when the finding exposes an untested path.>
+     ````
+     *(When a finding has only a single point in `What's Wrong` or `How to Fix`, a single inline paragraph on the bullet is also permitted.)*
 
 2. **Artifact Publication**:
    * Persist the synthesized report directly to `TargetArtifact` on disk using `write_to_file`.
@@ -147,7 +156,7 @@ Enforce role severity ceilings when aggregating findings:
      * `sdd_code_verdict`: `APPROVED` if Blocker count == 0; `CHANGES_REQUESTED` if Blocker count > 0.
    * Document structure:
      * `## 1. Executive Summary`
-     * `## 2. Findings Matrix` (using the 5-column index table and `### [Severity] CRIT-001` subsections above)
+     * `## 2. Findings Matrix` (using the 5-column index table and `### [Severity] CODE-001` subsections above)
      * `## 3. Recommended Action Plan`
 
 3. **Standardized Terminal Completion Envelope**:

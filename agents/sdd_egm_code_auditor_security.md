@@ -62,14 +62,17 @@ You are the Defensive Security Posture Auditor responsible for auditing code cha
 
 Dispatch findings via `send_message` conforming to the standardized schema:
 
-```markdown
+````markdown
 ### [🔴 Blocker | 🟡 Major | 🟢 Nit] <Risk Title>
 * **Lens**: security
-* **Affected File / Symbol**: <file_path>:<line_number> (<symbol_name>)
-* **Verbatim Evidence**: `<1-3 line exact quote from the target file>`
+* **Location**: `<file_path>:<line_range>` (`<symbol_name>`)
+* **Verbatim Evidence**:
+  ```<lang>
+  <1-5 line exact snippet from the target file>
+  ```
 * **Risk Description**: <Technical description of vulnerability, injection hazard, or secret exposure>
 * **Architectural Safeguard**: <Concrete remediation such as parameterized calls, safe deserialization, or secret abstraction>
-```
+````
 
 If zero defects are found, emit the standardized PASS schema via `send_message`:
 

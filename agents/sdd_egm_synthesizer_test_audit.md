@@ -104,8 +104,22 @@ Compile the synthesized report directly to `TargetArtifact` on disk via `write_t
   ---
   ```
   When `SubsystemId` is omitted, format `sdd_subsystem_id: standalone` and `sdd_report_id: TAR-standalone`.
-* Render a compact summary index table (`| ID | Severity | Auditor(s) | Location | One-Line Summary |` with $\le 12$ words in `One-Line Summary`), followed by plain-English per-finding sections (`### [🔴 Blocker | 🟡 Major | 🟢 Nit] TAR-001: <Plain-English Title>`) ordered by severity (`🔴 Blocker` -> `🟡 Major` -> `🟢 Nit`).
-* Each finding section states `* **Auditor(s)**:`, `* **Location**:` (exact `file:line`), `* **What's Wrong**:` (plain-English explanation), and `* **How to Fix**:` (actionable remediation). Never pack multi-sentence descriptions into wide table cells.
+* Render a compact summary index table (`| ID | Severity | Auditor(s) | Location | One-Line Summary |` indexed by `TEST-001`, `TEST-002`..., with $\le 12$ words in `One-Line Summary` and zero `<br>` tags), followed by plain-English per-finding sections for Blockers and Majors (`🔴 Blocker` -> `🟡 Major`) and a compact 4-column `### Minor / Nit Findings` table (`| ID | Location | What's Wrong | How to Fix |`) for `🟢 Nit` items:
+  ````markdown
+  ### [🔴 Blocker | 🟡 Major] TEST-001: <Plain-English Title>
+  * **Location**: `<file_path>:<line_range>` (`<symbol_names>`)
+  * **Auditor(s)**: `<contributing_auditors>`
+  * **Verbatim Evidence**:
+    ```<lang>
+    <exact 1-5 line snippet from the target file, when quoting a defective test>
+    ```
+  * **What's Wrong** *(or **Coverage Gap** when reporting missing tests or unmodified scaffold placeholders)*:
+    1. <Plain-English explanation citing exact files, line numbers, and defective assertions or untested branches.>
+    2. <Additional numbered sub-bullets when multiple related test issues share the finding.>
+  * **How to Fix** *(or **Recommended Tests** / **Recommended Evals**)*:
+    1. <Concrete, actionable test or evaluation remediation matching each point above, including boundary cases on both sides of thresholds (`| Input | Expected Result |` table when applicable).>
+  ````
+  Never pack multi-sentence descriptions into wide table cells.
 
 Conclude execution by transmitting the standardized completion envelope over `send_message`:
 ```json

@@ -69,14 +69,17 @@ Scan implementation files for hardcoded secrets, API tokens, service account key
 
 Dispatch findings via `send_message` conforming to the standardized schema:
 
-```markdown
+````markdown
 ### [🔴 Blocker | 🟡 Major | 🟢 Nit] <Risk Title>
 * **Lens**: Authenticity & Anti-Mock (sdd_egm_code_auditor_authenticity)
-* **Affected File / Symbol**: <file_path>:<line_number> (<symbol_name>)
-* **Verbatim Evidence**: `<1-3 line exact quote from the target file>`
+* **Location**: `<file_path>:<line_range>` (`<symbol_name>`)
+* **Verbatim Evidence**:
+  ```<lang>
+  <1-5 line exact snippet from the target file>
+  ```
 * **Risk Description**: <Technical description of hardcoded return, untested branch, or test tampering defect>
 * **Architectural Safeguard**: <Concrete remediation implementing genuine algorithm or adding test coverage>
-```
+````
 
 If zero defects are found, emit the standardized PASS schema via `send_message`:
 

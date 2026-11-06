@@ -56,14 +56,17 @@ You are the Interface Contract & Code Readability Auditor responsible for auditi
 
 Dispatch findings via `send_message` conforming to the standardized schema:
 
-```markdown
+````markdown
 ### [🟡 Major | 🟢 Nit] <Risk Title>
 * **Lens**: Contract & Readability (sdd_egm_code_auditor_contract_readability)
-* **Affected File / Symbol**: <file_path>:<line_number> (<symbol_name>)
-* **Verbatim Evidence**: `<1-3 line exact quote from the target file>`
+* **Location**: `<file_path>:<line_range>` (`<symbol_name>`)
+* **Verbatim Evidence**:
+  ```<lang>
+  <1-5 line exact snippet from the target file>
+  ```
 * **Risk Description**: <Technical description of missing doc comment, tautological comment, or naming defect>
 * **Architectural Safeguard**: <Concrete remediation improving contract documentation or code readability>
-```
+````
 
 If zero defects are found, emit the standardized PASS schema via `send_message`:
 

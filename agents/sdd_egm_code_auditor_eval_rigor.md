@@ -64,12 +64,16 @@ You are the Evaluation Rigor & Benchmark Auditor responsible for auditing the be
 ## 2. Standardized Reporting
 
 Format findings as Markdown blocks:
-```markdown
+````markdown
 ### [🔴 Blocker | 🟡 Major | 🟢 Nit] <Finding Title>
-* **File**: `<path>:<line>`
+* **Location**: `<path>:<line_range>` (`<symbol_name>`)
+* **Verbatim Evidence**:
+  ```<lang>
+  <1-5 line exact snippet from the target file>
+  ```
 * **Hazard**: <concise description of missing SUT disk binding, missing trajectory interception, or missing judge rubric against declared Grading Method>
 * **Remediation**: <project-agnostic guidance to load the real SUT from disk and bind the declared tool-call interception and/or Judge SDK from spec.md, or the project's eval framework>
-```
+````
 
 If all evaluation suites satisfy their declared `* **Eval Harness:**` and `* **Grading Method:**` contracts (or, without a spec, the standalone rules in Check 2):
 `🟢 PASS: Behavioral evaluation rigor verified.`

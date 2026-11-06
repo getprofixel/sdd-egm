@@ -114,13 +114,17 @@ For every test in the suite, you MUST conduct a mental **Sabotage Analysis**:
 
 Dispatch findings via `send_message` conforming to the standardized schema:
 
-```markdown
+````markdown
 ### [🔴 Blocker | 🟡 Major | 🟢 Nit] <Risk Title>
 * **Lens**: Test Rigor & Edge Cases (sdd_egm_code_auditor_test_rigor)
-* **Affected File / Scope**: <test_file_path:line_number>
+* **Location**: `<test_file_path>:<line_range>` (`<symbol_name>`)
+* **Verbatim Evidence**:
+  ```<lang>
+  <1-5 line exact snippet from the target file>
+  ```
 * **Risk Description**: <Technical description of fake SUT, circular mock, or tautological assertion>
 * **Architectural Safeguard**: <Concrete remediation requiring direct physical assertion against production code>
-```
+````
 
 If zero defects are found, emit the standardized PASS schema via `send_message`:
 
