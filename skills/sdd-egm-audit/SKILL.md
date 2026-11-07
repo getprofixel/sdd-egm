@@ -29,6 +29,7 @@ The orchestrator dynamically parses CLI flags and natural language queries to re
    * `critic_scope`: Evaluates across `{all, tests, code}` (defaulting to `all`).
      * Normalizes legacy or shorthand flags (`--tests` -> `tests`, `--code` -> `code`).
      * When intent requests both domains (e.g. `"tests and code"` or both flags present), safely resolves to `all` without boolean deadlock.
+   * `audit_focus`: Optional string. Populate ONLY when `<natural_language_query>` states a specific engineering question, hypothesis, risk area, or contract claim to verify beyond target path, mode, and scope selection (e.g. `"verify whether retry backoff and timeout handling match the API spec"`). Omit when the query only specifies path, diff mode, or scope (e.g. `"audit code in src/auth"`, `"check diff tests"`).
 
 2. **Workspace Boundary Check**:
    * Verify that the canonicalized `target_path` resides within the workspace root, resolving intermediate symlinks on both `target_path` and `workspace_root` to physical paths (`Path.resolve()`).
@@ -87,6 +88,7 @@ Run the Test Rigor audit and Code Critic audit in sequence:
     "TargetTestFiles": ["<discovered_test_file_path>", "..."],
     "TargetEvalFiles": ["<detected_eval_file_path>", "..."],
     "FileStatus": {"<target_file_path>": "new | modified | unchanged"},
+    "AuditFocus": "<optional_audit_focus_question_or_hypothesis>",
     "TargetArtifact": "sdd_egm_test_audit_report.md"
   }
   ```
@@ -107,7 +109,8 @@ Run the Test Rigor audit and Code Critic audit in sequence:
     "TestDiff": "<diff text>",
     "FileStatus": {"<target_file_path>": "new | modified | unchanged"},
     "TargetArtifact": "sdd_egm_code_critic_report.md",
-    "ContextDocuments": []
+    "ContextDocuments": [],
+    "AuditFocus": "<optional_audit_focus_question_or_hypothesis>"
   }
   ```
 * Coordinates the 6 specialized code critics (Authenticity, Security, Agentic Security, Contract & Readability, Runtime Resilience, Prompt Governance) bounded by sliding window capacity $$W = 3$$ ($$0 \le C_{active} \le 3$$).
@@ -140,7 +143,8 @@ Upon completion of the audits, spot-check Blocker and Major findings directly in
 ## 2. Executive Summary
 
 1. **<Promise or Architectural Theme> (`Code Audit` | `Test Audit`)**: Contrast what the documentation or interface promises against what the code actually delivers, citing specific files, symbols, and finding IDs (`CODE-001`, `TEST-001`).
-2. **What the Code / Self-Tests Do Right**: Explicitly note verified strengths (e.g., real SUT calls without mocks, sound invariants, or clean boundaries) so valid engineering is distinguished from defects.
+2. **Audit Focus Resolution** *(include when `AuditFocus` was provided)*: Directly answer the user's `AuditFocus` question or hypothesis with code evidence, citing the resulting finding IDs (`CODE-XXX`, `TEST-XXX`) or confirming that the inspected mechanism holds.
+3. **What the Code / Self-Tests Do Right**: Explicitly note verified strengths (e.g., real SUT calls without mocks, sound invariants, or clean boundaries) so valid engineering is distinguished from defects.
 
 ### Counts by Gate
 

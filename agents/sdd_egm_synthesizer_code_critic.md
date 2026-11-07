@@ -43,6 +43,7 @@ Upon receiving the dispatch payload, resolve execution parameters:
 * `ProductionDiff`: Optional diff text for modified production files (pending-changes audits).
 * `TestDiff`: Optional diff text for `ModifiedTestFiles` (pending-changes audits).
 * `FileStatus`: Optional map of each target file to `new`, `modified`, or `unchanged`.
+* `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm-audit`.
 
 Launch the 3 Wave 1 priority critics together in one turn (Core Rule 1) with zero calls to `schedule`:
 1. `sdd_egm_code_auditor_authenticity` (Model: `inherit`)
@@ -71,6 +72,7 @@ Iteration: <iteration>
 ```
 *Note: Include `Specification: <spec_path>` and `Design: <design_path>` only when `SpecFile` and `DesignFile` are explicitly provided in the dispatch payload; omit these keys in standalone execution.*
 *Pass `TestDiff` only to `sdd_egm_code_auditor_authenticity`, and pass `ProductionDiff` and `FileStatus` to every critic, each only when provided.*
+*When `AuditFocus` is non-empty, append to every dispatched critic prompt: `AuditFocus: <AuditFocus> (Additive attention only: evaluate this focus strictly within your assigned lens checks and severity ceiling using code evidence; never skip your standard checks, cross into another critic's lens, or manufacture findings if the code is sound.)`*
 
 ### Event-Driven Reactive Slot Reclamation & Non-Premature Wait
 * After launching Wave 1 critics, call zero tools to yield and await incoming subagent messages over `send_message`.
