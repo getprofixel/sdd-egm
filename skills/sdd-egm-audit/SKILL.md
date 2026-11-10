@@ -6,8 +6,8 @@ description: Standalone whole-codebase and pending changes pre-commit audit engi
 # /sdd-egm-audit: Standalone Pre-Commit Codebase & Diff Audit Engine
 
 **Usage:**
-* Structured CLI: `/sdd-egm-audit [target_path] [--diff] [--scope {all,tests,code}]`
-* Conversational Intent: `/sdd-egm-audit "<natural_language_query>"` (e.g. `"audit code in src/auth"`, `"check diff tests"`, `"audit whole codebase"`)
+* Structured CLI: `/sdd-egm-audit [target_path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]`
+* Conversational Intent: `/sdd-egm-audit "<natural_language_query>"` (e.g. `"audit code in src/auth"`, `"check diff tests"`, `"audit src/api and verify whether retry backoff matches the spec"`)
 
 ---
 
@@ -29,7 +29,7 @@ The orchestrator dynamically parses CLI flags and natural language queries to re
    * `critic_scope`: Evaluates across `{all, tests, code}` (defaulting to `all`).
      * Normalizes legacy or shorthand flags (`--tests` -> `tests`, `--code` -> `code`).
      * When intent requests both domains (e.g. `"tests and code"` or both flags present), safely resolves to `all` without boolean deadlock.
-   * `audit_focus`: Optional string. Populate ONLY when `<natural_language_query>` states a specific engineering question, hypothesis, risk area, or contract claim to verify beyond target path, mode, and scope selection (e.g. `"verify whether retry backoff and timeout handling match the API spec"`). Omit when the query only specifies path, diff mode, or scope (e.g. `"audit code in src/auth"`, `"check diff tests"`).
+   * `audit_focus`: Optional string passed via `--focus "<question>"` or extracted from `<natural_language_query>` when the user states a specific engineering question, hypothesis, risk area, or contract claim to verify beyond target path, mode, and scope selection (e.g. `"verify whether retry backoff and timeout handling match the API spec"`). Omit when the query only specifies path, diff mode, or scope (e.g. `"audit code in src/auth"`, `"check diff tests"`).
 
 2. **Workspace Boundary Check**:
    * Verify that the canonicalized `target_path` resides within the workspace root, resolving intermediate symlinks on both `target_path` and `workspace_root` to physical paths (`Path.resolve()`).
@@ -120,7 +120,7 @@ Run the Test Rigor audit and Code Critic audit in sequence:
 
 ## 4. Unified Technical Audit Report & Executive Triage
 
-Upon completion of the audits, spot-check Blocker and Major findings directly in the target source files, merge duplicate findings across Gate 1 (Test Rigor) and Gate 2 (Code Critic), compile a unified technical audit report (`sdd_egm_audit_report.md` in the conversation's artifact folder), and render the report in chat using the following structure:
+Upon completion of the audits, spot-check Blocker and Major findings directly in the target source files, merge duplicate findings across the Test Rigor Audit and Code Critic Swarm, compile a unified technical audit report (`sdd_egm_audit_report.md` in the conversation's artifact folder), and render the report in chat using the following structure:
 
 ````markdown
 # Technical Audit Report: `<target>`
@@ -135,7 +135,7 @@ Upon completion of the audits, spot-check Blocker and Major findings directly in
 
 ## 1. Scope & System Context
 
-* **Files Audited**: List the audited production and test/evaluation files (with line counts; define short 2–3 letter aliases such as **HV**, **EG** when long paths are referenced repeatedly) and note whether separate unit/eval test files exist or if Gate 1 applied its Zero-Test Guardrail.
+* **Files Audited**: List the audited production and test/evaluation files (with line counts; define short 2–3 letter aliases such as **HV**, **EG** when long paths are referenced repeatedly) and note whether separate unit/eval test files exist or if the Test Rigor Audit applied its Zero-Test Guardrail.
 * **How the System Is Supposed to Work**: Briefly explain the target components, entrypoints, execution/trust boundaries, and documented promises in plain English so readers have context before reviewing defects.
 
 ---
@@ -144,14 +144,14 @@ Upon completion of the audits, spot-check Blocker and Major findings directly in
 
 1. **<Promise or Architectural Theme> (`Code Audit` | `Test Audit`)**: Contrast what the documentation or interface promises against what the code actually delivers, citing specific files, symbols, and finding IDs (`CODE-001`, `TEST-001`).
 2. **Audit Focus Resolution** *(include when `AuditFocus` was provided)*: Directly answer the user's `AuditFocus` question or hypothesis with code evidence, citing the resulting finding IDs (`CODE-XXX`, `TEST-XXX`) or confirming that the inspected mechanism holds.
-3. **What the Code / Self-Tests Do Right**: Explicitly note verified strengths (e.g., real SUT calls without mocks, sound invariants, or clean boundaries) so valid engineering is distinguished from defects.
+3. **What the Code / Self-Tests Do Right**: Explicitly note verified strengths (e.g., real SUT calls without mocks, sound checks, or clean boundaries) so valid engineering is distinguished from defects.
 
-### Counts by Gate
+### Counts by Audit
 
-| Gate | Verdict | Blocker | Major | Nit | Sub-Report |
+| Audit | Verdict | Blocker | Major | Nit | Sub-Report |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Gate 1: Test Rigor Audit | [APPROVED \| CHANGES REQUESTED \| SKIPPED] | <TB> | <TM> | <TN> | [sdd_egm_test_audit_report.md](file://<TestReportPath>) |
-| Gate 2: Code Critic Swarm | [APPROVED \| CHANGES REQUESTED \| SKIPPED] | <B> | <M> | <N> | [sdd_egm_code_critic_report.md](file://<CodeReportPath>) |
+| Test Rigor Audit | [APPROVED \| CHANGES REQUESTED \| SKIPPED] | <TB> | <TM> | <TN> | [sdd_egm_test_audit_report.md](file://<TestReportPath>) |
+| Code Critic Swarm | [APPROVED \| CHANGES REQUESTED \| SKIPPED] | <B> | <M> | <N> | [sdd_egm_code_critic_report.md](file://<CodeReportPath>) |
 
 * **Verification Provenance**: Label each finding with how far it was checked:
   * **Confirmed in code**: The orchestrator re-read the cited lines directly and verified the behavior.
@@ -228,11 +228,11 @@ Upon completion of the audits, spot-check Blocker and Major findings directly in
 2. **P1 — <Major Cleanup & Test Coverage> (`CODE-XXX`, `TEST-001`, ...)**:
    * <Concrete action item.>
 3. **P2 — Nits (`CODE-YYY`, `TEST-YYY`)**: Everything in the Minor / Nit Findings table.
-4. **Re-Audit Checklist**: Run both gates again and verify tests cover each concrete regression case identified above.
+4. **Re-Audit Checklist**: Run both audits again and verify tests cover each concrete regression case identified above.
 ````
 
 Formatting rules:
 * Keep the `## 3. Summary Index` table strictly to 1 short line per cell ($\le 12$ words in `One-Line Summary`, zero `<br>` tags).
-* Where both Gate 1 and Gate 2 report the same underlying defect, merge them into a single finding in the unified report and list both source IDs in `* **Source & Status**:`.
+* Where both the Test Rigor Audit and Code Critic Swarm report the same underlying defect, merge them into a single finding in the unified report and list both source IDs in `* **Source & Status**:`.
 * In every Blocker and Major finding block, include `* **Location**:` (with file path, line range, and symbol names in parentheses), `* **Source & Status**:`, `* **Verbatim Evidence**:` as an indented fenced code block with a language tag (```` ```<lang> ````), `* **What's Wrong**:`, `* **How to Fix**:`, and (when applicable) `* **Tests to Add**:`.
 * When a finding groups multiple related defects, callers, or file locations, format `* **What's Wrong**:` and `* **How to Fix**:` as numbered sub-bullets (`1.`, `2.`, ...) citing exact line numbers and symbols rather than joining paragraphs with `<br><br>`. When a finding has a single point, a single inline paragraph on the bullet is also permitted.
