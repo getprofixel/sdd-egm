@@ -1,5 +1,8 @@
 # `/sdd-egm-spec-apply` Reference: Declarative Track (`declarative_infra`)
 
+## Step 1: Pre-Flight Toolchain Check
+* Probe for an IaC CLI binary (`<iac_cli>`) via `command -v terraform` with fallback to `command -v tofu` (`OpenTofu`) during Step 1 pre-flight before evaluating or authoring manifests. If neither `terraform` nor `tofu` is installed (exit 127/126), halt immediately with `HOST_TOOLCHAIN_MISSING`.
+
 ## Step 2: Red Phase — Track B: Declarative Track (`declarative_infra`)
 1. **Non-Destructive Red Baseline Evaluation**:
    * Extract target manifest file paths from `* **Target File:** [<path>]` metadata bullets in `spec.md`.
@@ -18,12 +21,12 @@
    * If entering from Step 6 Option 2 (`operational_status: REMEDIATION_PENDING`), bypass guard is explicitly overridden, allowing targeted adjustments.
    * If `red_phase_status` is `VERIFIED_UNSATISFIED_DELTA`, `sdd_egm_green_implementer` performs additive non-destructive delta merging preserving existing resource blocks.
    * Otherwise `sdd_egm_green_implementer` authors manifests (`main.tf`, `variables.tf`, `outputs.tf`).
-2. **Pre-Flight Toolchain Probing & Tiered Static Validation**:
+2. **Tiered Static Validation (`<iac_cli>` = `terraform` or `tofu`)**:
    * Scope commands to `<manifest_dir>`.
-   * On Iteration 1: intercept missing `terraform` binary (exit 127/126, spawn error) and halt immediately with `HOST_TOOLCHAIN_MISSING`.
-   * Tier 1 (Mandatory): `terraform fmt -check`. If exit code 3 (unformatted files), immediately execute `terraform fmt` in-place, verify exit code 0, and proceed without repair loops.
+   * On Iteration 1: if `<iac_cli>` (`terraform` or fallback `tofu`) fails to spawn (exit 127/126), halt immediately with `HOST_TOOLCHAIN_MISSING`.
+   * Tier 1 (Mandatory): `<iac_cli> fmt -check`. If exit code 3 (unformatted files), immediately execute `<iac_cli> fmt` in-place, verify exit code 0, and proceed without repair loops.
    * Tier 2 (Optional): `tflint --offline`. If `tflint` missing, gracefully bypass Tier 2 without tripping `HOST_TOOLCHAIN_MISSING`.
-   * Tier 3 (Conditional): `terraform validate` (run strictly if `.terraform/` exists). If uninitialized providers detected (`Validation requires initialized providers`), autonomously degrade to Tier 1 (`terraform fmt -check`) and report `Status: PROVIDER_DEFERRED` in chat without halting.
+   * Tier 3 (Conditional): `<iac_cli> validate` (run strictly if `.terraform/` exists). If uninitialized providers detected (`Validation requires initialized providers`), autonomously degrade to Tier 1 (`<iac_cli> fmt -check`) and report `Status: PROVIDER_DEFERRED` in chat without halting.
 3. **Two-Factor Semantic Directive Containment**:
    * Verify static validation exit code 0.
    * Inspect manifest: physically verify all specification cloud resource blocks are present as active, functional code. Empty manifests or commented stubs fail with `SEMANTIC_DIRECTIVE_MISSING: <missing_resources>`.

@@ -76,10 +76,10 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
      - `container_service` -> `packaged_service`
      - `deployed_cloud_app` -> `declarative_infra`
      - `cloud_infrastructure` -> `declarative_infra`
-   * Establish tri-state routing across `in_memory_library`, `packaged_service`, and `declarative_infra`, and read the matching track reference once:
+   * Establish tri-state routing across `in_memory_library`, `packaged_service`, and `declarative_infra`, read the matching track reference once, and verify required host binaries before Step 2:
      - `in_memory_library`: read `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"`.
-     - `packaged_service`: read `"<plugin_root>/skills/sdd-egm-spec-apply/references/packaged-service.md"`.
-     - `declarative_infra`: if specification parsing extracts zero cloud resource declarations, halt immediately with `SPEC_NO_DECLARATIVE_DIRECTIVES`; otherwise read `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"`.
+     - `packaged_service`: verify `command -v hadolint` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`), then read `"<plugin_root>/skills/sdd-egm-spec-apply/references/packaged-service.md"`.
+     - `declarative_infra`: if specification parsing extracts zero cloud resource declarations, halt immediately with `SPEC_NO_DECLARATIVE_DIRECTIVES`; verify `command -v terraform || command -v tofu` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`), then read `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"`.
 3. **Eval Execution Mode Selection & `EVAL_PENDING` Resume / Promotion Fast-Path**:
    * **Engineer Eval Mode Choice**: When `spec.md` declares one or more `Test Tier: eval` requirements, Step 1 captures the engineer's choice to either **Run Live LLM Evaluations** (default when credentials are available) or **Skip Live LLM Evaluations (`EVAL_PENDING`)**. Initial cuts (`sdd_status: DRAFT`) still run Steps 2–5 (`INV-6`).
    * **Step 1 `EVAL_PENDING` Resume / Promotion Fast-Path**: When `/sdd-egm-spec-apply <subsystem_id>` is re-invoked on a cut at `sdd_status: EVAL_PENDING` with live evaluations enabled:

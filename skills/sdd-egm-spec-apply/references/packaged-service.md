@@ -1,5 +1,8 @@
 # `/sdd-egm-spec-apply` Reference: Packaged Service (`packaged_service`)
 
+## Step 1: Pre-Flight Toolchain Check
+* Verify `command -v hadolint` succeeds during Step 1 pre-flight before dispatching any Red or Green subagents or creating baseline commits. If `hadolint` is missing (exit 127/126), halt immediately with `HOST_TOOLCHAIN_MISSING`.
+
 ## Step 2: Red Phase (Test Compilation & Baseline Verification)
 1. **Unlock Stale Test Lock & Dispatch Red Implementer Subagent**:
    * Ensure `.test_lock.json` is unlocked before Red compilation: `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.
