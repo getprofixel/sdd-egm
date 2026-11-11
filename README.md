@@ -181,23 +181,28 @@ sdd-egm/
 ├── docs/                       # Package documentation
 │   ├── DEVELOPER_GUIDE.md          # Comprehensive developer guide & 6-step url_shortener walkthrough
 │   └── cheatsheet.md               # Fast 8-command copy-pasteable cheatsheet & 6-step ASCII map
-└── tests/                      # Unit tests and behavioral evaluation suites
+└── tests/                      # Unit tests for the SHA-256 test lock
 ```
 
 ---
 
-## 🧪 Plugin Self-Test & Behavioral Evaluation Suites
+## 🧪 Plugin Self-Test
 
-Run the unit test suite in `tests/` and the behavioral evaluation suites in `tests/eval/`:
+Run the unit test suite in `tests/`:
 
 ```bash
-# Run unit tests via pytest (excludes tests/eval via norecursedirs)
+# Run unit tests with the Python standard library (zero external dependencies)
+python3 -m unittest discover -s tests -t . -v
+
+# Or run unit tests via pytest
 pytest tests/
-
-# Fast offline dry-run validation of behavioral evaluation suites in tests/eval/
-for f in tests/eval/eval_*.py; do python3 "$f" --dry-run; done
-
-# Live LLM evaluation mode (requires GEMINI_API_KEY)
-GEMINI_API_KEY="<your_key>" python3 tests/eval/eval_standalone_entrypoints.py --live
 ```
+
+---
+
+## 🔒 Security & License
+
+Licensed under the [Apache License, Version 2.0](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+
+Eligibility for the [Google Open Source Software Vulnerability Rewards Program](https://bughunters.google.com/open-source-security) is determined by the [Google Open Source Software Vulnerability Reward Program Rules](https://bughunters.google.com/about/rules/open-source/google-open-source-software-vulnerability-reward-program-rules).
 
