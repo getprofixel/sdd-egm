@@ -15,8 +15,8 @@
      - Reject `0 passed` / `SKIPPED` runs (zero live scenarios executed) as environment faults rather than accepting them as True Red.
    * **Behavioral Evaluations (`Test Tier: eval`) — When `EVAL_PENDING` Is Selected**:
      Verify `tests/eval/` syntax and test collection (`py_compile` / `--collect-only` or `--dry-run`) without live API calls before committing the Red baseline.
-3. **Red Baseline Git Commit**:
-   * Upon True Red verification, commit red-phase test baseline via `git add <target_test_files> && git commit --no-verify -m "test: red-phase test baseline for <subsystem_id>"`, preserving user git identity.
+3. **Red Baseline VCS Commit (Optional by VCS)**:
+   * Upon True Red verification, record the red-phase test baseline in the active workspace VCS while preserving user identity (`git`: `git add <target_test_files> && git commit --no-verify -m "test: red-phase test baseline for <subsystem_id>"`; `hg`: `hg commit <target_test_files> -m "test: red-phase test baseline for <subsystem_id>"`; `jj`: `jj commit <target_test_files> -m "test: red-phase test baseline for <subsystem_id>"`; `none`: skip VCS commit—`.test_lock.json.backup/` serves as the baseline).
 4. **Red Phase Diagnostic Report**:
    * Render Red Phase Execution Summary in chat detailing total tests, failing tests, and failure messages.
 
@@ -51,7 +51,7 @@
      * Python: Detects `pyproject.toml` with `[tool.ruff]` or `ruff.toml` -> `ruff check <files>`. Detects `pyproject.toml` with `[tool.mypy]` or `mypy.ini` -> `mypy <files>`.
      * Rust: Detects `Cargo.toml` -> `cargo clippy`.
      * Node: Detects `eslint.config.*` or `.eslintrc*` -> `eslint <files>`.
-     Scope target files to the union of modified tracked files (`git diff --name-only HEAD`) and untracked files (`git ls-files --others --exclude-standard`), filtered by `Path.is_file()` and tool language extensions (`.py`, `.rs`, `.ts`, `.js`).
+     Scope target files to modified and untracked files in the active VCS (`git`: union of `git diff --name-only HEAD` and `git ls-files --others --exclude-standard`; `hg`: `hg status --modified --added --unknown --no-status`; `jj`: `jj diff --name-only`; `none`: active `<target_production_files>` and `<target_test_files>`), filtered by `Path.is_file()` and tool language extensions (`.py`, `.rs`, `.ts`, `.js`).
      Execute discovered linters directly (`<linter> [files...]`).
      For crate-scoped tools (`cargo clippy`), execute without file arguments once target filtering confirms at least one `.rs` file was modified.
      If a discovered toolchain is not installed (spawn exits 127), emit `[LINTER_SKIPPED: <tool> not installed]` and proceed with exit code 0.
@@ -69,7 +69,7 @@
 1. **Dispatch Synthesizer Critic Swarm & Asymmetric Repair Scoping**:
    * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (Rule 8 format) with `SubsystemId: <subsystem_id>`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1`.
    * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd_egm_synthesizer_code_critic` with the same `SubsystemId` and `TargetArtifact`, and:
-     - Compute repair delta from the files modified during the repair turn (or via `git diff --name-only HEAD` against the Red baseline commit).
+     - Compute repair delta from the files modified during the repair turn (or via VCS diff against the Red baseline commit in `git`, `hg`, or `jj`).
      - Scope `TargetProductionFiles` to production files modified in the repair delta.
      - Populate `ModifiedTestFiles` with test files modified during the repair delta.
      - Preserve full `TargetTestFiles` context to maintain broader regression assertions.

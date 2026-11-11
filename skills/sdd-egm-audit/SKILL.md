@@ -13,7 +13,7 @@ description: Standalone whole-codebase and pending changes pre-commit audit engi
 
 ## Overview
 
-The `/sdd-egm-audit` skill runs the Test Rigor and Code Critic Swarms as a first-class, standalone inspection tool. It enables developers to audit codebases or uncommitted changes (git or Mercurial) outside of full Spec-Driven Development runs.
+The `/sdd-egm-audit` skill runs the Test Rigor and Code Critic Swarms as a first-class, standalone inspection tool. It enables developers to audit codebases or uncommitted changes (git, Mercurial, or Jujutsu) outside of full Spec-Driven Development runs.
 
 It performs dynamic natural language scope extraction, verifies filesystem jail boundaries, discovers and partitions candidate files while pruning caches and reports, runs the Test Rigor and Code Critic audits in sequence, saves audit reports to the conversation's artifact folder, and renders a unified executive triage dashboard in chat.
 
@@ -59,7 +59,7 @@ The orchestrator dynamically parses CLI flags and natural language queries to re
 Discovery is project-agnostic: it follows the target repository's own ignore rules and conventions, never SDD-EGM's layout.
 
 ### Mode A: Whole Codebase Mode
-* **Listing**: In a git repository, list `git ls-files --cached --others --exclude-standard -- <target_path>`; in a Mercurial repository, list `hg files <target_path>` plus `hg status --unknown --no-status <target_path>`. Either way the project's ignore rules remove generated and build output; then drop paths missing on disk. Outside version control, walk `target_path`, skipping hidden directories and dependency, build, and cache directories (e.g. `node_modules/`, `.venv/`, `venv/`, `build/`, `dist/`, `target/`, `out/`, `coverage/`, `__pycache__/`).
+* **Listing**: In a git repository, list `git ls-files --cached --others --exclude-standard -- <target_path>`; in a Mercurial repository, list `hg files <target_path>` plus `hg status --unknown --no-status <target_path>`; in a Jujutsu repository, list `jj file list <target_path>`. Either way the project's ignore rules remove generated and build output; then drop paths missing on disk. Outside version control, walk `target_path`, skipping hidden directories and dependency, build, and cache directories (e.g. `node_modules/`, `.venv/`, `venv/`, `build/`, `dist/`, `target/`, `out/`, `coverage/`, `__pycache__/`).
 * **Exclusions**:
   * Vendored third-party code, even when committed: `vendor/`, `third_party/`, `node_modules/`.
   * Lockfiles, minified or generated bundles, binaries, images, and other non-text assets.
@@ -75,6 +75,7 @@ Discovery is project-agnostic: it follows the target repository's own ignore rul
 * Restricts discovery to uncommitted changes, listed with the repository's version control system:
   * git: `git diff -z --diff-filter=d --name-only HEAD` (staged and unstaged) plus `git ls-files --others --exclude-standard` (untracked). In a repository with no commits yet, use `git ls-files --cached --others --exclude-standard`.
   * Mercurial: `hg status --modified --added --unknown --no-status`.
+  * Jujutsu: `jj diff --name-only`.
   * Anything else: halt with `UNSUPPORTED_VCS` and suggest whole-codebase mode on a narrower `target_path`.
 * Verifies physical existence on disk (`path.exists()`), filtering out deleted files.
 * Applies the Mode A exclusions and inclusions.
@@ -89,7 +90,7 @@ Partition discovered files using the target project's own conventions:
 * **Test Files (`TargetTestFiles`)**: Files under a test or eval directory (any path segment named `test`, `tests`, `__tests__`, `spec`, `e2e`, `eval`, or `evals`), files named like tests (`test_*`, `*_test.*`, `*.test.*`, `*.spec.*`, `*_spec.*`, `*Test.*`, `*Tests.*`, `conftest.py`), and any other locations the project's test configuration declares (e.g. pytest `testpaths`, Jest `testMatch`). If `TargetTestFiles` is empty and a file in `TargetProductionFiles` embeds inline self-tests (`def test_*`, `def run_*self_test*`, `unittest.TestCase`), include that file in `TargetTestFiles` as well so the Test Rigor audit checks it.
 * **Eval Files (`TargetEvalFiles`)**: The test files that run a real model or agent (an LLM SDK or API client, an LLM judge, an eval framework, or an agent harness) instead of a mock. Find candidates by searching the test files for model SDK imports and calls (e.g. `google.genai`, `openai`, `anthropic`, `langchain`, `@google/genai`), then read each match to rule out mocked clients.
 * **Production Files (`TargetProductionFiles`)**: All remaining candidate files, including markdown and text prompt candidates.
-* **File Status (`FileStatus`)**: In a git or Mercurial repository, record each target file as `new`, `modified`, or `unchanged` relative to the last commit (from `git status --porcelain` or `hg status`) and pass it to both audits, so reviewers never need to read `.git/`.
+* **File Status (`FileStatus`)**: In a git, Mercurial, or Jujutsu repository, record each target file as `new`, `modified`, or `unchanged` relative to the parent revision (from `git status --porcelain`, `hg status`, or `jj status`) and pass it to both audits, so reviewers never need to read `.git/`, `.hg/`, or `.jj/`.
 
 Run the Test Rigor audit and Code Critic audit in sequence:
 
@@ -111,7 +112,7 @@ Run the Test Rigor audit and Code Critic audit in sequence:
 * Awaits the Test Audit completion envelope before starting Phase 2.
 
 ### Phase 2: Code Critic Swarm Synthesizer
-* **Diff Capture** (pending-changes mode only): collect the diff of pending test files that already exist at the base revision (`git diff HEAD -- <test_files>` or `hg diff <test_files>`) as `TestDiff` (`ModifiedTestFiles`), and collect the diff of modified production files (`git diff HEAD -- <prod_files>` or `hg diff <prod_files>`) as `ProductionDiff` (if very long, keep the modified function/hunk context). Omit these in whole-codebase mode.
+* **Diff Capture** (pending-changes mode only): collect the diff of pending test files that already exist at the base revision (`git diff HEAD -- <test_files>`, `hg diff <test_files>`, or `jj diff <test_files>`) as `TestDiff` (`ModifiedTestFiles`), and collect the diff of modified production files (`git diff HEAD -- <prod_files>`, `hg diff <prod_files>`, or `jj diff <prod_files>`) as `ProductionDiff` (if very long, keep the modified function/hunk context). Omit these in whole-codebase mode.
 * Executed when `critic_scope` in `{all, code}` and either `TargetProductionFiles` or `ModifiedTestFiles` is non-empty.
 * Dispatches `sdd_egm_synthesizer_code_critic` via `invoke_subagent` with payload:
   ```json

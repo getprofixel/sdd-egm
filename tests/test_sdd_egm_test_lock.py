@@ -359,6 +359,32 @@ class TestLockTest(unittest.TestCase):
     self.assertIn(f"using {head[:12]}", out)
     self.assertEqual((self.tests_dir / "test_alpha.py").read_bytes(), original)
 
+  def test_hg_and_jj_repo_root_and_ignored_dirs(self) -> None:
+    """Mercurial (.hg) and Jujutsu (.jj) roots resolve cleanly and VCS dirs are skipped."""
+    for marker in (".hg", ".jj"):
+      with tempfile.TemporaryDirectory() as raw:
+        ws = Path(raw).resolve()
+        vcs_dir = ws / marker
+        vcs_dir.mkdir()
+        (vcs_dir / "internal_test.py").write_text("assert True\n", encoding="utf-8")
+        pkg = ws / "pkg"
+        pkg.mkdir()
+        (pkg / "widget_test.py").write_text("def test_ok(): pass\n", encoding="utf-8")
+
+        self.assertEqual(test_lock._find_repo_root(start_dir=pkg), ws)
+
+        lock_path = self.scratch / f"lock_{marker.lstrip('.')}.json"
+        code, out = _run(
+            test_lock.snapshot,
+            test_dir=ws,
+            lock_file=lock_path,
+            repo_root=ws,
+            test_globs=("*_test.py",),
+        )
+        self.assertEqual(code, 0, out)
+        manifest = json.loads(lock_path.read_text(encoding="utf-8"))
+        self.assertEqual(list(manifest["files"].keys()), ["pkg/widget_test.py"])
+
 
 if __name__ == "__main__":
   unittest.main()

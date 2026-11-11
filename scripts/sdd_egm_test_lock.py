@@ -52,6 +52,9 @@ IGNORED_DIRS = (
     "__pycache__",
     ".pytest_cache",
     ".git",
+    ".hg",
+    ".jj",
+    ".svn",
     "node_modules",
     QUARANTINE_DIR_NAME,
 )
@@ -95,7 +98,12 @@ def _find_repo_root(
   for parent in [search_dir] + list(search_dir.parents):
     if "tests" in parent.parts:
       continue
-    if (parent / ".git").exists() or (parent / "plugin.json").exists():
+    if (
+        (parent / ".git").exists()
+        or (parent / ".hg").exists()
+        or (parent / ".jj").exists()
+        or (parent / "plugin.json").exists()
+    ):
       return parent
 
   return Path.cwd().resolve()
