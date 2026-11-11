@@ -64,7 +64,7 @@ Conduct focused, 1-by-1 single-question Socratic interviews to align requirement
 
 ### 1.1 Single-Question Pacing & Lead Recommendations
 1. **Brownfield Codebase Reconnaissance**:
-   * When modifying existing files in a workspace, inspect the target modules, their callers, and existing tests before Turn 1 questioning, and record non-destructive state/behavior preservation invariants (`INV-X`) for `MODIFY` target files in Stage 2.
+   * When modifying existing files in a workspace, inspect the target modules, their callers, and existing tests before Turn 1 questioning, treat any referenced audit reports or tickets as symptom inputs rather than pre-approved fixes whenever a proposed fix alters observable behavior, and record non-destructive state/behavior preservation invariants (`INV-X`) for `MODIFY` target files in Stage 2.
 2. **Single-Question Pacing**:
    * Enforce strict 1-by-1 question pacing. Ask 1 high-impact question per conversational turn.
    * Never bundle multiple architectural questions into a single turn.

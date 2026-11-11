@@ -130,7 +130,7 @@ Enforce role severity ceilings when aggregating findings:
        ```
      * **What's Wrong**:
        1. <Plain-English explanation citing exact function/symbol, line number, concrete reproduction/bypass inputs, and failure or exploit impact.>
-       2. <When multiple related defects or locations share the finding, list each one as a numbered sub-bullet instead of joining paragraphs with `<br><br>`. Include a compact 2-column `| Technique / Input | Example / Outcome |` table when illustrating multiple bypass or edge cases.>
+       2. <When multiple related defects or locations share the finding, list each one as a numbered sub-bullet instead of joining paragraphs with `<br><br>`. Include a compact 2-column `| Technique / Input | Example / Outcome |` table only when the child critic supplied those concrete inputs; never invent example payloads during synthesis.>
      * **How to Fix**:
        1. <Concrete, actionable code, regex, or structural fix corresponding to Point 1.>
        2. <Concrete fix corresponding to Point 2.>

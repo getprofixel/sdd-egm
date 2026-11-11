@@ -156,7 +156,7 @@ Upon completion of the audits, spot-check Blocker and Major findings directly in
 * **Verification Provenance**: Label each finding with how far it was checked:
   * **Confirmed in code**: The orchestrator re-read the cited lines directly and verified the behavior.
   * **Reported by auditor**: Supported by the auditor's verbatim evidence, not re-read by the orchestrator.
-* **Open Questions / Unverified Runtime Assumptions**: List any external runtime behaviors that could not be verified statically.
+* **Open Questions & Unverified Assumptions**: List any unverified product intent (when no spec exists), external data/schema contracts, or runtime/IAM perimeters that affect finding validity or remediation, citing affected finding IDs (`CODE-XXX`, `TEST-XXX`).
 
 ---
 
@@ -183,7 +183,7 @@ Upon completion of the audits, spot-check Blocker and Major findings directly in
   2. <Point 2 when multiple related defects, callers, or locations are grouped under this finding.>
   *(When a finding spans multiple bypass vectors, input permutations, or threshold boundaries, include a compact 2-column table `| Technique / Input | Example / Outcome |` or step-by-step trace.)*
 * **How to Fix**:
-  1. <Concrete, actionable code, regex, or architectural fix corresponding to Point 1.>
+  1. <Concrete, actionable code, regex, or architectural fix corresponding to Point 1. When a fix depends on an unverified intent or external contract assumption, state that condition inline (omit on unconditional defects) and list it under Open Questions & Unverified Assumptions.>
   2. <Concrete fix corresponding to Point 2.>
 * **Tests to Add**: <Specific unit, canary, boundary, or evaluation test cases to add for this finding.>
 
