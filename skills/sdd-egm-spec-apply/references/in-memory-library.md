@@ -39,7 +39,7 @@
 
 ## Step 4: Green Phase (Production Code Implementation & Verification)
 1. **Dispatch Green Implementer (Single-Spawn Reuse)**:
-   * Spawn `sdd_egm_green_implementer` once via `invoke_subagent` (Rule 8 format) passing target source files, read-only test paths, `spec.md`, and `design.md`, and store `green_worker_id` (`ConversationId`) for single-spawn reuse via `send_message` across repair iterations (Rule 8).
+   * Spawn `sdd_egm_green_implementer` once via `invoke_subagent` (Rule 8 format) passing target source files, read-only test paths, `<plugin_root>`, `spec.md`, and `design.md`, and store `green_worker_id` (`ConversationId`) for single-spawn reuse via `send_message` across repair iterations (Rule 8).
 2. **Orchestrator Impasse, Broken-Test Amendment (Step 4.5) & Tampering Interception**:
    * Follow `SKILL.md` Step 4 Track A.2 on every iteration (`IMPASSE_BROKEN_TEST` handling and `sdd_egm_test_lock.py verify`).
 3. **Step 4a (Fast Offline Inner Loop: Native Unit Tests & Static Linters)**:

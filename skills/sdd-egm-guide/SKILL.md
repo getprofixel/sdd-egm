@@ -47,9 +47,10 @@ The skill dynamically activates one of 4 operational modes based on developer in
 
 **Intent Fallback Rule**: If an incoming query cannot be unambiguously mapped to Modes 2–4, `/sdd-egm-guide` defaults to activating Mode 1 while providing a contextual conversational answer to the developer's query.
 
-### Docroot Discovery
+### Docroot & Plugin-Root Discovery
 
-`/sdd-egm-guide` discovers `{openspec_root}` by inspecting `docs/openspec/` with fallback to `.openspec/` (defaulting to `docs/openspec/`), or `<subproject>/docs/openspec/` with fallback `<subproject>/.openspec/` when scoped to a subproject in a monorepo. If neither directory exists, the skill halts immediately with an actionable error.
+1. **Docroot Resolution**: `/sdd-egm-guide` discovers `{openspec_root}` by inspecting `docs/openspec/` with fallback to `.openspec/` (defaulting to `docs/openspec/`), or `<subproject>/docs/openspec/` with fallback `<subproject>/.openspec/` when scoped to a subproject in a monorepo. When running Modes 1 or 4 and neither directory exists, follow the Greenfield Zero-State rule (Mode 1) or halt with an actionable error (Mode 4).
+2. **Plugin-Root Resolution**: Resolve `<plugin_root>` dynamically by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-guide/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm` or `~/.gemini/config/plugins/sdd-egm`. Always reference plugin documentation via `<plugin_root>/docs/...` and `<plugin_root>/README.md` rather than relative `docs/...` paths inside the user's repository.
 
 ---
 
@@ -137,7 +138,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 
 **Execution Steps**:
 1. Answer the developer's conceptual inquiry using the **Foundational Tenets** (Items 1–5 above: Elephant vs. Goldfish 8-skill / 36-subagent partitioning, `design.md` vs. `spec.md` separation, 10-lens concept review, 8-Goldfish design review, and hermetic Red-Green TDD with SHA-256 test locking).
-2. Link developers to canonical specifications in `{openspec_root}/specs/` and `docs/cheatsheet.md`.
+2. Link developers to canonical specifications in `{openspec_root}/specs/` (when present), `"<plugin_root>/docs/DEVELOPER_GUIDE.md"`, and `"<plugin_root>/docs/cheatsheet.md"`.
 
 ---
 
@@ -149,9 +150,9 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 1. **Render Concise Command Card**:
    * Provide exact invocation syntax, parameter definitions (`<cut>` / `<subsystem_slug>`), input prerequisites, and generated output deliverables across all 8 skills and 36 subagents.
 2. **Reference Command Matrix**:
-   * Refer to the command reference matrix in `docs/cheatsheet.md` and point developers to `docs/cheatsheet.md` for the complete reference matrix and ASCII workflow map.
+   * Read and refer to the command reference matrix in `"<plugin_root>/docs/cheatsheet.md"`, and point developers to `"<plugin_root>/docs/cheatsheet.md"` and `"<plugin_root>/docs/DEVELOPER_GUIDE.md"` for the complete reference matrix and workflow walkthrough.
 3. **Background Run Setup**:
-   * When asked about permission prompts or unattended runs, explain that web searches never prompt but page fetches do, and point to the README's "Background runs" paragraph for the sites to allow once in Settings > General > Global Permissions.
+   * When asked about permission prompts or unattended runs, explain that web searches never prompt but page fetches do, and point to `"<plugin_root>/README.md"` ("Background runs" under Install) for the sites to allow once in Settings > General > Global Permissions.
 
 ---
 

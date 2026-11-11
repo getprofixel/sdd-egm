@@ -76,7 +76,7 @@ Step 6: /sdd-egm-spec-apply ─────────────► verified 
    * **Green (Code to Pass Them)**: `sdd_egm_green_implementer` (a separate agent session) writes code until tests, static linters, and any live evals pass. After every turn, `scripts/sdd_egm_test_lock.py verify` checks the locked tests and restores them from backup if any test was edited, deleted, or added.
    * **Review (Before Sign-Off)**: Six goldfish code reviewers check the finished code, prompts, skills, and tests. After you triage their findings and any fixes pass, the lock is removed and verified requirement boxes (`[x]`) are ticked in `spec.md`.
 
-For a complete slide-by-slide walkthrough of every skill, reviewer table, and triage flow, see the [**Developer's Guide (`docs/DEVELOPER_GUIDE.md`)**](docs/DEVELOPER_GUIDE.md) and the [**Command Cheatsheet (`docs/cheatsheet.md`)**](docs/cheatsheet.md).
+For a complete skill-by-skill walkthrough, reviewer reference tables, and triage examples, see the [**Developer's Guide (`docs/DEVELOPER_GUIDE.md`)**](docs/DEVELOPER_GUIDE.md) and the [**Command Cheatsheet (`docs/cheatsheet.md`)**](docs/cheatsheet.md).
 
 ---
 
