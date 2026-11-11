@@ -132,7 +132,6 @@ sdd-egm/
 │   ├── sdd-egm-audit/SKILL.md             # /sdd-egm-audit: standalone repo & diff audit
 │   └── sdd-egm-guide/SKILL.md             # /sdd-egm-guide: status router, tutor & health check
 ├── agents/                     # 36 subagent definitions (<agent_name>.md with YAML frontmatter)
-├── rules/                      # Always-on critical thinking & anti-sycophancy rules
 ├── scripts/                    # Deterministic CLI utilities
 │   ├── sdd_egm_concordance_lint.py    # Link, cut-heading, DEFERRED_TO_CUT & spec schema linter
 │   └── sdd_egm_test_lock.py           # SHA-256 test lock (unlock / snapshot / verify)
