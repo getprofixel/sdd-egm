@@ -42,13 +42,13 @@ Open an empty folder (or an existing repository) in Antigravity. SDD-EGM works i
 
 ### Step 1: Pick Your Starting Command
 
-* **Small, single-piece tool or feature?** Skip the multi-part brainstorm and start directly with:
+* **Single component, CLI tool, or module?** Skip the multi-part brainstorm and start directly with:
   ```text
-  /sdd-egm-draft-and-discuss "Build a CSV expense categorizer that flags duplicate receipts"
+  /sdd-egm-draft-and-discuss "Build a Python CLI that redacts PII and API keys from support call transcripts before indexing"
   ```
-* **Multi-part product or you aren't sure how to split it yet?** Start with:
+* **Multi-part application or service where you aren't sure how to split the pieces yet?** Start with:
   ```text
-  /sdd-egm-brainstorm "Build a customer feedback portal that ingests survey CSVs, groups themes, and exports weekly summaries"
+  /sdd-egm-brainstorm "Build a documentation Q&A service that indexes Markdown release notes, answers questions with cited sources, and serves a webhook API"
   ```
 
 ### Step 2: Answer the One-at-a-Time Interview & Approve 3 Stages
@@ -78,11 +78,11 @@ When reviewers finish, you are offered 3 ways to review their findings:
 
 ### Step 4: Compile Requirements & Build Code (`/sdd-egm-spec` → `/sdd-egm-spec-apply`)
 
-Once a cut has its `design.md` (for example, `docs/openspec/specs/expense_rules/design.md`), run two commands:
+Once a cut has its `design.md` (for example, `docs/openspec/specs/transcript_redactor/design.md`), run two commands:
 
 ```text
-/sdd-egm-spec expense_rules
-/sdd-egm-spec-apply expense_rules
+/sdd-egm-spec transcript_redactor
+/sdd-egm-spec-apply transcript_redactor
 ```
 
 `/sdd-egm-spec` creates the numbered checklist (`spec.md`) automatically. Then `/sdd-egm-spec-apply` builds and verifies the software across three phases, pausing at **3 confirmation checkpoints**:
