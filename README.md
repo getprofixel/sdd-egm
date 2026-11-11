@@ -4,148 +4,92 @@
 
 **SDD-EGM** is a spec-driven development plugin for **Google Antigravity** that takes software from a rough idea to tested, reviewed code—with design decisions written down and approved before any code is written. It includes **8 user-facing skills** and **36 background subagents**.
 
-* 🐘 **The elephant**: The main agent keeps the whole conversation and writes each decision into a document you approve, such as the concept brief and each cut's design. Later steps build from those documents rather than chat history.
-* 🐟 **The goldfish**: Fresh reviewer agents that see only those documents and code, never the drafting conversation. An elephant reviewing its own decisions tends to confirm them; a goldfish has nothing to defend.
-* 🔴🟢 **Red, then green**: Code is built test-first. One agent writes failing tests from the spec, and goldfish reviewers check the tests. Once you approve, the tests are locked with SHA-256 digests and a separate agent writes production code until every test passes.
+* 🐘 **The elephant**: The main agent keeps the whole conversation and writes each decision into a document you approve (`concepts_brief.md` and each cut's `design.md`). Later steps build from those documents on disk rather than fragile chat history.
+* 🐟 **The goldfish**: Fresh reviewer subagents (`27` in total) that see only those written documents and code, never the drafting conversation. An elephant reviewing its own decisions tends to confirm them; a goldfish has nothing to defend.
+* 🔴🟢 **Red, then green**: Code is built test-first. One agent writes failing tests from the spec, and goldfish reviewers audit the tests. Once you approve, the tests are locked with SHA-256 digests and a separate agent writes production code until every test passes.
 
 Read the background post: [“Elephants, Goldfish, and the New Golden Age of Software Engineering”](https://drensin.medium.com/elephants-goldfish-and-the-new-golden-age-of-software-engineering-c33641a48874)
 
 ---
 
-## What Each Skill Does
+## Start Here: Choose Your Guide
 
-Start anywhere: run `/sdd-egm-audit` on an existing repository with no setup, or use the workflow below to build a system cut by cut (a **cut** is one piece with a single job and a defined interface—designed, tested, and built on its own).
-
-```text
-[Rough Idea for a New System]
-         |
-         v
-Step 1: /sdd-egm-brainstorm ─────────────► concepts_brief.md (DRAFT)
-         |
-         v
-Step 2: /sdd-egm-concept-review ─────────► concepts_brief.md (HARDENED)
-         |
-         v  ↻ once for every cut defined in brainstorm
-Step 3: /sdd-egm-draft-and-discuss ──────► design.md
-         |
-         v
-Step 4: /sdd-egm-review ─────────────────► goldfish_review_report.md
-         |
-         v
-Step 5: /sdd-egm-spec ───────────────────► spec.md
-         |
-         v
-Step 6: /sdd-egm-spec-apply ─────────────► verified tests & code
-
-[Standalone · Any Time (Zero Setup)]
-/sdd-egm-audit [target] ─────────────────► standalone repo & diff audit
-/sdd-egm-guide [query] ──────────────────► project status, command help & health check
-```
-
-### Standalone · Any Time (Zero Setup)
-
-* **`/sdd-egm-audit [target_path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]`**
-  Runs the 3 test reviewers (provenance, test rigor, eval rigor) and 6 code reviewers (authenticity, security, agentic security, runtime resilience, prompt governance, readability) on an existing repository, one folder, or uncommitted changes. No brief, design, or spec is needed, and nothing is written into the repository—reports go to the conversation's artifact folder.
-  ```bash
-  /sdd-egm-audit                                       # Whole repo: tests and code
-  /sdd-egm-audit --diff                                # Only uncommitted changes (new files included)
-  /sdd-egm-audit src/auth --scope tests                # Only the tests in one folder
-  /sdd-egm-audit "verify retry backoff matches spec"   # Targeted question (AuditFocus) across tests & code
-  ```
-* **`/sdd-egm-guide [query]`**
-  Inspects your workspace and shows a per-cut progress table with the next command to run, answers questions about how SDD-EGM works, looks up command syntax, or checks documentation links and cut dependencies.
-
-### Concept Phase · Once per Concept
-
-1. **`/sdd-egm-brainstorm "<idea>"`**
-   Interviews you one question at a time (each with a recommended answer and trade-off), then drafts `docs/openspec/concepts_brief.md` (`sdd_status: DRAFT`) across 3 stages—stopping for your approval after each stage—to define scope, how the system splits into independently testable cuts, each cut's delivery archetype (`in_memory_library`, `packaged_service`, `declarative_infra`), build order, and cross-cut invariants (`CINV-n`).
-2. **`/sdd-egm-concept-review`**
-   Ten goldfish reviewers stress-test the brief in parallel (YAGNI, Algorithm, Subsystem DAG, Economics, Migration, SRE, Packaging, Security, Infrastructure, Agentic Safety). Findings are merged and grouped into four tables for you to triage in chat, and a separate remediator agent applies your decisions and marks the brief `HARDENED`.
-
-### Per-Cut Cycle · Once for Every Cut
-
-3. **`/sdd-egm-draft-and-discuss [<cut> | "<intent>"]`**
-   Works from a planned cut in the brief, adds a new cut to an existing brief, or designs a standalone component with no brief at all. Interviews you one question per turn, checks current external API/SDK/model versions, and drafts `specs/<cut>/design.md` in 3 stages with your approval after each stage: (1) Problem, measurable goals & user journeys, (2) Architecture, interfaces, invariants & scope, and (3) Files to change, test tiers (`unit`, `linter`, `probe`, `eval`), grading methods, and test/eval commands.
-4. **`/sdd-egm-review [<cut> | <path/to/plan.md>]`**
-   Eight goldfish reviewers stress-test `design.md` (or any existing markdown plan, including `/plan` output) across Zoom Out, Naive Reader, Boundaries, Hostile Critic, Codebase Grounding, Implementation Readiness, Operability, and Conciseness before any spec, test, or code is written.
-5. **`/sdd-egm-spec <cut>`**
-   Turns the approved `design.md` into numbered RFC 2119 requirements (`REQ-XXXX`), test tiers, and concrete `GIVEN`/`WHEN`/`THEN` scenarios in `specs/<cut>/spec.md`, checked against the design by an independent spec critic (`sdd_egm_spec_critic`).
-6. **`/sdd-egm-spec-apply <cut>`**
-   Builds the cut test-first:
-   * **Red (Tests First)**: `sdd_egm_red_implementer` turns each scenario into a failing test. Three goldfish test reviewers check that every test calls the real code and would fail on a broken implementation. Once you approve, `scripts/sdd_egm_test_lock.py snapshot` records SHA-256 hashes and backs up the test files.
-   * **Green (Code to Pass Them)**: `sdd_egm_green_implementer` (a separate agent session) writes code until tests, static linters, and any live evals pass. After every turn, `scripts/sdd_egm_test_lock.py verify` checks the locked tests and restores them from backup if any test was edited, deleted, or added.
-   * **Review (Before Sign-Off)**: Six goldfish code reviewers check the finished code, prompts, skills, and tests. After you triage their findings and any fixes pass, the lock is removed and verified requirement boxes (`[x]`) are ticked in `spec.md`.
-
-For a complete skill-by-skill walkthrough, reviewer reference tables, and triage examples, see the [**Developer's Guide (`docs/DEVELOPER_GUIDE.md`)**](docs/DEVELOPER_GUIDE.md) and the [**Command Cheatsheet (`docs/cheatsheet.md`)**](docs/cheatsheet.md).
+| Who You Are / What You Need | Recommended Starting Point |
+| :--- | :--- |
+| **PMs, Tech Leads & Domain Experts** building an app or prototype with AI assistance | [**Guided Builder Playbook (`docs/guided-builder.md`)**](docs/guided-builder.md) — plain-English glossary, zero-jargon walkthrough, and how to handle stage approvals & triage |
+| **FDEs & Customer Engineers** scoping workshops, fast PoCs, or client repo assessments | [**FDE Field Guide (`docs/fde-field-guide.md`)**](docs/fde-field-guide.md) — 60-min live scoping, same-day PoC fast-track, zero-footprint repo audits, and handoff hygiene |
+| **Software Developers** shipping production code, reviewing `/plan` docs, or auditing PRs | [**Developer Workflows (`docs/developer-workflows.md`)**](docs/developer-workflows.md) — entry-point matrix, archetypes, `git`/`hg`/`jj`, Go/TS/Rust test layouts, and AI evals |
+| **Visual / Slide Overview** | [**29-Slide Overview Deck (`docs/assets/sdd-egm-overview.pdf`)**](docs/assets/sdd-egm-overview.pdf) |
+| **Lookup & Error Recovery** | [**Command Cheatsheet**](docs/cheatsheet.md) · [**27-Reviewer & Schema Reference (`DEVELOPER_GUIDE.md`)**](docs/DEVELOPER_GUIDE.md) · [**Troubleshooting**](docs/troubleshooting.md) |
 
 ---
 
-## Install
+## Quick Overview: The 8 Skills
 
-| How | Command |
+Start anywhere—run `/sdd-egm-audit` on an existing repository with zero setup, jump straight into `/sdd-egm-draft-and-discuss` for a single feature, or run the full multi-cut pipeline (a **cut** is one piece with a single job and a defined interface, designed, tested, and built on its own):
+
+```mermaid
+flowchart TD
+    B["1. /sdd-egm-brainstorm<br/>Drafts docs/openspec/concepts_brief.md (DRAFT)"] --> CR["2. /sdd-egm-concept-review<br/>10 goldfish reviewers -> concepts_brief.md (HARDENED)"]
+    CR --> DD["3. /sdd-egm-draft-and-discuss<br/>Per-cut 3-stage design -> specs/&lt;cut&gt;/design.md"]
+    DD --> RV["4. /sdd-egm-review<br/>8 goldfish reviewers -> goldfish_review_report.md"]
+    RV --> SP["5. /sdd-egm-spec<br/>RFC 2119 & Gherkin compiler -> specs/&lt;cut&gt;/spec.md"]
+    SP --> AP["6. /sdd-egm-spec-apply<br/>Red tests -> SHA-256 lock -> Green code -> 6 code reviewers"]
+    AP -. "next cut in DAG" .-> DD
+```
+
+| Phase | Command | Purpose |
+| :--- | :--- | :--- |
+| **Any Time (Zero Setup)** | `/sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 3 test reviewers and 6 code reviewers on a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo. |
+| **Any Time (Zero Setup)** | `/sdd-egm-guide [query]` | Shows a live per-cut progress table with the next command to run, answers questions, looks up flags, or runs `doctor` link/DAG checks. |
+| **Concept (Once per System)** | `/sdd-egm-brainstorm "<idea>"` | One-at-a-time interview + 3 approved stages producing `docs/openspec/concepts_brief.md` (`DRAFT`). |
+| **Concept (Optional Hardening)** | `/sdd-egm-concept-review` | 10-reviewer parallel stress-test, 4-table chat triage, and automated remediation (`HARDENED`). |
+| **Per Cut** | `/sdd-egm-draft-and-discuss [<cut> \| "<intent>"]` | Designs a planned cut from the brief, adds a new cut, or designs a standalone feature with no brief (`specs/<cut>/design.md`). |
+| **Per Cut (Optional Review)** | `/sdd-egm-review [<cut> \| <path/to/plan.md>]` | 8-reviewer stress-test on `design.md` or any standalone Markdown plan / `/plan` output. |
+| **Per Cut** | `/sdd-egm-spec <cut>` | Compiles `design.md` into numbered `REQ-XXXX` requirements and `GIVEN`/`WHEN`/`THEN` scenarios (`specs/<cut>/spec.md`). |
+| **Per Cut** | `/sdd-egm-spec-apply <cut>` | Test-first Red $\rightarrow$ 3 test reviewers $\rightarrow$ SHA-256 test lock $\rightarrow$ Green $\rightarrow$ 6 code reviewers $\rightarrow$ `[x]` verified boxes ticked in `spec.md`. |
+
+---
+
+## Install & Setup
+
+| Method | Command |
 | :--- | :--- |
 | **Antigravity (from GitHub)** | `agy plugin install https://github.com/google/sdd-egm` |
 | **Antigravity (from a local clone)** | `agy plugin install /path/to/sdd-egm` |
 | **Local clone (plugin development)** | `ln -s /path/to/sdd-egm ~/.gemini/config/plugins/sdd-egm` |
 
-Install the whole repository, not just `skills/`: the skills dispatch the agents in `agents/` and run the scripts in `scripts/`. Check the package with `agy plugin validate /path/to/sdd-egm`, then restart Antigravity and run `/sdd-egm-guide` to verify.
+Install the whole repository (not only `skills/`), since the skills dispatch `agents/` and invoke `scripts/`. Validate with `agy plugin validate /path/to/sdd-egm`, restart Antigravity, and run `/sdd-egm-guide` to confirm.
 
-**Background runs.** Reviewers run unattended. Web searches never prompt, but fetching a page does, so reviewers fetch only when a search does not answer the question and stop fetching after the first denied fetch. To let those fetches run without prompting you, allow these sites once in Settings > General > Global Permissions (or `"chat.tools.urls.autoApprove"` in `settings.json`): `read_url(python.org)`, `read_url(pypa.io)`, `read_url(pypi.org)`, `read_url(pytest.org)`, `read_url(npmjs.com)`, `read_url(nodejs.org)`, `read_url(typescriptlang.org)`, `read_url(developer.mozilla.org)`, `read_url(go.dev)`, `read_url(rust-lang.org)`, `read_url(crates.io)`, `read_url(docs.rs)`, `read_url(endoflife.date)`, `read_url(osv.dev)`, `read_url(nist.gov)`, `read_url(ai.google.dev)`, `read_url(cloud.google.com)`, `read_url(arxiv.org)`, `read_url(rfc-editor.org)`, `read_url(ietf.org)`. Allow specific documentation/registry domains rather than `read_url(*)`, code forges (`github.com`, `githubusercontent.com`), or multi-tenant hosts (`readthedocs.io`, `run.app`): every allowed domain matches all of its subdomains and becomes reachable from sandboxed terminal commands.
+### Before Your First Run
+* **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm-spec-apply` and `/sdd-egm-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
+* **Host toolchains by archetype**: Standard `in_memory_library` cuts need only your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Only `packaged_service` cuts require `hadolint`, and only `declarative_infra` cuts require `terraform` or `tofu` (checked upfront in Step 1).
+* **No `.env` required for the plugin**: SDD-EGM uses the models configured in your Antigravity session. [`.env.example`](.env.example) is only a reference template for target projects that declare live `Test Tier: eval` suites.
 
----
+<details>
+<summary><strong>Background Reviewer URL Permissions (Optional — avoids fetch prompts during unattended reviews)</strong></summary>
 
-## Subagent Topology & Base Profiles
+Reviewers run unattended in the background. Web searches never prompt, whereas fetching a documentation page prompts unless pre-approved (reviewers stop fetching after the first denied fetch). To allow trusted documentation and package-registry fetches without prompts, add these domains in **Settings > General > Global Permissions** (or `"chat.tools.urls.autoApprove"` in `settings.json`):
 
-The plugin defines **8 user-facing skills**, **36 background subagents** (**18 `model: inherit`** for deep reasoning and **18 `model: flash`** for high-speed parallel checks and document edits), and **5 base prompt profiles**:
-
-| Role Category | Count | Base Profile | Subagent IDs |
-| :--- | :--- | :--- | :--- |
-| **Brainstorm Goldfish** | 10 | `BaseGoldfishProfile.md` | `sdd_egm_gb_yagni`, `sdd_egm_gb_algorithm`, `sdd_egm_gb_subsystem_dag`, `sdd_egm_gb_economics`, `sdd_egm_gb_migration`, `sdd_egm_gb_sre`, `sdd_egm_gb_packaging`, `sdd_egm_gb_security`, `sdd_egm_gb_infrastructure`, `sdd_egm_gb_agentic_safety` |
-| **Review Goldfish** | 8 | `BaseGoldfishProfile.md` | `sdd_egm_gr_zoom_out`, `sdd_egm_gr_comprehension`, `sdd_egm_gr_boundary`, `sdd_egm_gr_hostile_critic`, `sdd_egm_gr_codebase_details`, `sdd_egm_gr_implementation_readiness`, `sdd_egm_gr_operability`, `sdd_egm_gr_conciseness` |
-| **Code & Test Auditor Goldfish** | 9 | `BaseGoldfishProfile.md` | `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_contract_readability`, `sdd_egm_code_auditor_test_provenance`, `sdd_egm_code_auditor_eval_rigor`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_prompt_governance` |
-| **Spec Critic** | 1 | `BaseVerifierProfile.md` | `sdd_egm_spec_critic` |
-| **Synthesizers** | 4 | `BaseSynthesizerProfile.md` | `sdd_egm_synthesizer_brainstorm`, `sdd_egm_synthesizer_review`, `sdd_egm_synthesizer_code_critic`, `sdd_egm_synthesizer_test_audit` |
-| **Implementers** | 2 | `BaseImplementerProfile.md` | `sdd_egm_red_implementer`, `sdd_egm_green_implementer` |
-| **Remediators** | 2 | `BaseRemediatorProfile.md` | `sdd_egm_remediator_concept`, `sdd_egm_remediator_design` |
-
----
-
-## Package & Directory Layout
-
-```text
-sdd-egm/
-├── plugin.json                 # Antigravity plugin manifest
-├── README.md                   # Overview, quick start, and subagent topology
-├── profiles/                   # 5 base markdown prompt profiles
-│   ├── BaseGoldfishProfile.md      # Read-only isolation for 27 Goldfish reviewers
-│   ├── BaseSynthesizerProfile.md   # Parallel wave dispatch & report merging for 4 Synthesizers
-│   ├── BaseVerifierProfile.md      # Design-to-spec verification for 1 Spec Critic
-│   ├── BaseImplementerProfile.md   # Bounded execution & test-lock rules for 2 Implementers
-│   └── BaseRemediatorProfile.md    # Scoped document editing & cross-section updates for 2 Remediators
-├── skills/                     # 8 user-facing slash commands
-│   ├── sdd-egm-brainstorm/SKILL.md        # /sdd-egm-brainstorm: 3-stage concept drafting
-│   ├── sdd-egm-concept-review/SKILL.md    # /sdd-egm-concept-review: 10-reviewer concept review & hardening
-│   ├── sdd-egm-draft-and-discuss/SKILL.md # /sdd-egm-draft-and-discuss: interview & 3-stage design drafting
-│   ├── sdd-egm-review/SKILL.md            # /sdd-egm-review: 8-reviewer design review
-│   ├── sdd-egm-spec/SKILL.md              # /sdd-egm-spec: numbered RFC 2119 & Gherkin spec compiler
-│   ├── sdd-egm-spec-apply/SKILL.md        # /sdd-egm-spec-apply: Red-Green TDD engine with test lock
-│   ├── sdd-egm-audit/SKILL.md             # /sdd-egm-audit: standalone repo & diff audit
-│   └── sdd-egm-guide/SKILL.md             # /sdd-egm-guide: status router, tutor & health check
-├── agents/                     # 36 subagent definitions (<agent_name>.md with YAML frontmatter)
-├── scripts/                    # Deterministic CLI utilities
-│   ├── sdd_egm_concordance_lint.py    # Link, cut-heading, DEFERRED_TO_CUT & spec schema linter
-│   └── sdd_egm_test_lock.py           # SHA-256 test lock (unlock / snapshot / verify)
-├── docs/                       # Detailed documentation
-│   ├── DEVELOPER_GUIDE.md          # Complete skill-by-skill guide, reviewer tables & case studies
-│   └── cheatsheet.md               # Single-page command reference & parameter routing
-└── tests/                      # Unit tests for the SHA-256 test lock
+```json
+{
+  "chat.tools.urls.autoApprove": [
+    "python.org", "pypa.io", "pypi.org", "pytest.org",
+    "npmjs.com", "nodejs.org", "typescriptlang.org", "developer.mozilla.org",
+    "go.dev", "rust-lang.org", "crates.io", "docs.rs",
+    "endoflife.date", "osv.dev", "nist.gov",
+    "ai.google.dev", "cloud.google.com",
+    "arxiv.org", "rfc-editor.org", "ietf.org"
+  ]
+}
 ```
+
+Allow specific documentation/registry domains rather than `*`, code forges (`github.com`, `githubusercontent.com`), or multi-tenant hosts (`readthedocs.io`, `run.app`): each allowed domain matches all of its subdomains and becomes reachable from sandboxed terminal commands.
+</details>
 
 ---
 
 ## Plugin Self-Test
-
-Run the unit test suite in `tests/`:
 
 ```bash
 # Run unit tests with the Python standard library (zero external dependencies)

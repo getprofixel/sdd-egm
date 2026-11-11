@@ -1,6 +1,9 @@
-# SDD-EGM Developer's Guide: Skill-by-Skill Walkthrough & Reviewer Reference
+# SDD-EGM Technical Reference: Skills, Schemas & 27 Goldfish Reviewers
 
-Welcome to the **Elephant-Goldfish Spec-Driven Development (SDD-EGM)** Developer's Guide. This guide walks through every skill in SDD-EGM, what happens at each step, what each of the **27 Goldfish reviewers** checks and rates as a blocker, and how a rough idea becomes tested, reviewed code.
+Canonical skill-by-skill reference for **Elephant-Goldfish Spec-Driven Development (SDD-EGM)**—covering artifact schemas, case-study examples, what each of the **27 Goldfish reviewers** checks and rates as a blocker, and the **36-subagent** topology.
+
+* **Looking for an operational workflow guide?** Start with [**Guided Builder Playbook**](guided-builder.md) (PMs & domain experts), [**FDE Field Guide**](fde-field-guide.md) (customer engagements), or [**Developer Workflows**](developer-workflows.md) (software engineers).
+* **Quick lookup & recovery**: [**Command Cheatsheet**](cheatsheet.md) · [**Troubleshooting & Recovery**](troubleshooting.md) · [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
 
 ---
 
@@ -16,7 +19,7 @@ Welcome to the **Elephant-Goldfish Spec-Driven Development (SDD-EGM)** Developer
 8. [`/sdd-egm-spec` — Numbered Requirements & Testable Scenarios](#8-sdd-egm-spec--numbered-requirements--testable-scenarios)
 9. [`/sdd-egm-spec-apply` — Test-First Build, SHA-256 Lock & Code Review](#9-sdd-egm-spec-apply--test-first-build-sha-256-lock--code-review)
 10. [`/sdd-egm-guide` — Workspace Status Router, Tutor & Health Check](#10-sdd-egm-guide--workspace-status-router-tutor--health-check)
-11. [Plugin Self-Test & Contributor Verification](#11-plugin-self-test--contributor-verification)
+11. [Subagent Topology, Base Profiles & Contributor Verification](#11-subagent-topology-base-profiles--contributor-verification)
 
 ---
 
@@ -122,34 +125,13 @@ Refines a rough idea for a new system, then divides it into independently implem
 
 Questions come first, **one at a time**, each with a recommended answer and its trade-off. When the scope and cuts are agreed, it drafts the brief into `.concepts_brief_draft.md` across three stages and stops for your approval after each one:
 
-```text
-[STAGE 1 · INTENT & CONSTRAINTS]
-  • The problem and requirements
-  • What's in scope, and explicitly out
-  • Hard constraints (e.g., security, data handling)
-  ⛔ Stop: approve intent
-         ↓
-[STAGE 2 · ARCHITECTURE & CUTS]
-  • The cuts: what each one does and how it's delivered
-    (in_memory_library, packaged_service, or declarative_infra). You decide how many.
-  • The interfaces between cuts
-  • Build order: what each cut depends on (no circular dependencies)
-  ⛔ Stop: approve cuts
-         ↓
-[STAGE 3 · INVARIANTS & SYNTHESIS]
-  • Invariants (CINV-n): rules that must hold across cuts,
-    e.g. "every short code resolves to exactly one URL"
-  • Built from your constraints, each with why it matters, how it's checked,
-    and which cuts it covers; you accept, edit, or drop each
-  • (If an invariant changes the cuts, the Stage 2 cut approval runs again)
-  • The full brief, reviewed with you in chat
-  ⛔ Stop: approve full brief → publishes concepts_brief.md (DRAFT),
-     runs scripts/sdd_egm_concordance_lint.py, and suggests /sdd-egm-concept-review
-```
+![Three drafting stages of /sdd-egm-brainstorm with explicit approval stops](assets/diagrams/brainstorm-stages.png)
 
 ### Cut Format: Every Cut Is a Contract With the Pipeline
 
 Each cut entry in Section 5 of `concepts_brief.md` is what later steps build from. If you edit the brief by hand, keep the heading and labels unchanged:
+
+![Cut contract format and topological build order](assets/diagrams/cut-contract.png)
 
 ```markdown
 ### Cut: `url_encoder`
@@ -254,6 +236,8 @@ Stress-tests your ideas early—pushing back instead of agreeing by default—an
 
 The mode is picked automatically from two facts: whether `docs/openspec/concepts_brief.md` exists, and whether your argument names one of its cuts:
 
+![Three entry points into /sdd-egm-draft-and-discuss](assets/diagrams/draft-entry-points.png)
+
 | Entry Mode | When to Use | Illustrative Command & What Happens |
 | :--- | :--- | :--- |
 | **1. Cut from the brief**<br>*(Design a planned cut)* | The cut is already defined in `concepts_brief.md`. | `/sdd-egm-draft-and-discuss url_encoder`<br>• With no argument, picks the next unblocked cut that has no design yet.<br>• Scope, archetype, and cross-cut rules come from the cut's entry in the brief, including findings deferred to it in `concept-review`.<br>• The brief isn't changed. |
@@ -266,27 +250,7 @@ Questions come first, **one per turn** (same interview style as `brainstorm`). I
 
 When the problem, boundaries, interfaces, invariants, and verification approach are agreed, it drafts the design into `.design_draft.md` in three stages (re-reading the draft before each stage so any manual IDE edits you make are preserved):
 
-```text
-[STAGE 1 · PROBLEM & JOURNEYS] (Section 1)
-  • Problem statement and measurable goals (G-1, G-2, …)
-  • Critical user journeys (CUJs): for each, the call or command,
-    what changes on disk, and the exit or error behavior
-  ⛔ Stop: approve problem & goals
-         ↓
-[STAGE 2 · ARCHITECTURE & SCOPE] (Sections 2 & 3)
-  • Architecture, interface schemas, data models, external versions, and wire protocols
-  • Invariants (INV-1, …), including each brief rule (CINV-n) the cut upholds
-  • Scope boundaries, non-goals, and deferred options
-  ⛔ Stop: approve architecture
-         ↓
-[STAGE 3 · PLAN & VERIFICATION] (Section 4)
-  • Every file to add or change: production code, unit tests, eval suites
-  • Each invariant and goal mapped to how it's verified
-    (unit, linter, probe, or eval) and how it's graded
-  • Test commands, plus the eval setup if the cut has AI behavior
-  ⛔ Stop: promote .design_draft.md → design.md,
-     then suggests /sdd-egm-review <cut>
-```
+![Three drafting stages of /sdd-egm-draft-and-discuss and promotion to design.md](assets/diagrams/design-stages.png)
 
 ### 6.3 Output: What's in `design.md`
 
@@ -428,42 +392,7 @@ Turns each cut's `spec.md` into working code, test-first:
 
 The test writer (`sdd_egm_red_implementer`) and the coder (`sdd_egm_green_implementer`) run in separate subagent sessions, so the tests aren't written by the agent that has to pass them. You step in at three decision points:
 
-```text
-[RED · TESTS FIRST]
-  1. sdd_egm_red_implementer turns each scenario into a test, with minimal stub code so tests compile
-         ↓
-  2. Every new test must fail (True Red)
-     ↺ Passes too early or fails to import? Sent back to sdd_egm_red_implementer
-         ↓
-  3. Test Review: up to 3 goldfish reviewers check in parallel that each test calls the real code,
-     would fail on a broken implementation, and (when evals exist) runs the real prompts
-     ↺ Any blocker? Sent back to sdd_egm_red_implementer, then reviewed again
-         ↓
-  ⛔ STOP 1: You approve the tests → 🔒 Locked via sdd_egm_test_lock.py snapshot
-         ↓
-[GREEN · CODE TO PASS THEM]
-  4. 🔒 Tests locked: sdd_egm_green_implementer writes production code but cannot change the tests.
-     If it edits, deletes, or adds a test file, sdd_egm_test_lock.py verify restores tests/ from
-     .test_lock.json.backup/ (saving the tampered copy in .test_lock_quarantine/) and stops.
-     ↺ If a test itself is wrong, the coder reports it; the test writer fixes it, test review
-       re-checks it, and the lock is re-taken.
-         ↓
-  5. Unit tests, static linters on changed files, and live evals (if enabled) must pass
-     ↺ Anything fails? Sent back to sdd_egm_green_implementer
-         ↓
-  ⛔ STOP 2: You accept the passing code
-         ↓
-[REVIEW · BEFORE SIGN-OFF]
-  6. Code Review: 6 goldfish reviewers check the code, prompts, skills, and final tests in parallel.
-     Findings on the same code are merged into one report.
-         ↓
-  7. You triage the findings:
-     • Code fixes go to sdd_egm_green_implementer, and tests rerun under the lock.
-     • Test fixes go to sdd_egm_red_implementer, then through test review and the lock again.
-     ↺ You can rerun the review; it re-checks only changed files.
-         ↓
-  ⛔ STOP 3: Finalize → test lock removed, probe scripts cleaned up, [x] boxes ticked in spec.md
-```
+![Red, Green, and Review swimlanes in /sdd-egm-spec-apply](assets/diagrams/spec-apply-red-green.png)
 
 *(Pure `declarative_infra` cuts with only `linter`/`probe` requirements take a shorter path: no unit tests, reviewer swarms, or test lock, and one approval stop at the end.)*
 
@@ -512,7 +441,23 @@ Provides a read-only, 4-mode ambient navigator that inspects your workspace (`do
 
 ---
 
-## 11. Plugin Self-Test & Contributor Verification
+## 11. Subagent Topology, Base Profiles & Contributor Verification
+
+### 36 Subagents & 5 Base Profiles
+
+The plugin defines **8 user-facing skills**, **36 background subagents** (**18 `model: inherit`** for deep reasoning and **18 `model: flash`** for high-speed parallel checks and document edits), and **5 base prompt profiles** under `profiles/`:
+
+| Role Category | Count | Base Profile | Subagent IDs |
+| :--- | :--- | :--- | :--- |
+| **Brainstorm Goldfish** | 10 | `BaseGoldfishProfile.md` | `sdd_egm_gb_yagni`, `sdd_egm_gb_algorithm`, `sdd_egm_gb_subsystem_dag`, `sdd_egm_gb_economics`, `sdd_egm_gb_migration`, `sdd_egm_gb_sre`, `sdd_egm_gb_packaging`, `sdd_egm_gb_security`, `sdd_egm_gb_infrastructure`, `sdd_egm_gb_agentic_safety` |
+| **Review Goldfish** | 8 | `BaseGoldfishProfile.md` | `sdd_egm_gr_zoom_out`, `sdd_egm_gr_comprehension`, `sdd_egm_gr_boundary`, `sdd_egm_gr_hostile_critic`, `sdd_egm_gr_codebase_details`, `sdd_egm_gr_implementation_readiness`, `sdd_egm_gr_operability`, `sdd_egm_gr_conciseness` |
+| **Code & Test Auditor Goldfish** | 9 | `BaseGoldfishProfile.md` | `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_contract_readability`, `sdd_egm_code_auditor_test_provenance`, `sdd_egm_code_auditor_eval_rigor`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_prompt_governance` |
+| **Spec Critic** | 1 | `BaseVerifierProfile.md` | `sdd_egm_spec_critic` |
+| **Synthesizers** | 4 | `BaseSynthesizerProfile.md` | `sdd_egm_synthesizer_brainstorm`, `sdd_egm_synthesizer_review`, `sdd_egm_synthesizer_code_critic`, `sdd_egm_synthesizer_test_audit` |
+| **Implementers** | 2 | `BaseImplementerProfile.md` | `sdd_egm_red_implementer`, `sdd_egm_green_implementer` |
+| **Remediators** | 2 | `BaseRemediatorProfile.md` | `sdd_egm_remediator_concept`, `sdd_egm_remediator_design` |
+
+### Plugin Self-Test & Validation
 
 If you are modifying the SDD-EGM plugin itself, verify your changes with the unit test suite and plugin validator:
 
