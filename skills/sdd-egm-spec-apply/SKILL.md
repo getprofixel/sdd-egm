@@ -13,9 +13,7 @@ Where `<subsystem_id>` is a required positional argument matching regex `^[a-zA-
 
 ## Overview
 
-The `/sdd-egm-spec-apply` skill orchestrates the hermetic Red-Green Test-Driven Development (TDD) implementation lifecycle for the Elephant-Goldfish Spec-Driven Development (SDD) plugin.
-
-It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy aliases, and establishes tri-state routing across three delivery tracks: `in_memory_library`, `packaged_service`, and `declarative_infra`.
+The `/sdd-egm-spec-apply` skill orchestrates the hermetic Red-Green Test-Driven Development (TDD) implementation lifecycle across three delivery tracks (`in_memory_library`, `packaged_service`, and `declarative_infra`) resolved from `sdd_cut_archetype`.
 
 ---
 
@@ -36,7 +34,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
    * **True Red Requirement (Zero False-Positive Tests)**: For procedural tracks, verify that the test suite fails (`exit code != 0` on net-new/delta requirement assertions or unimplemented stubs; pre-existing baseline/preservation tests in a modified test file may pass). If all assertions pass (`exit code 0`) or a net-new capability test passes *before* production code is implemented, reject as a **False Positive Red State** and delegate fixes back to `sdd_egm_red_implementer`.
    * **No Silent Failures / Transparent Diagnostic Reporting**: Never swallow, hide, or silently bypass failed tests at any phase (Red, Green iterations, or final verification). Explicitly output in chat: the exact command executed, failure count, exit code, failing test names, and tracebacks.
 5. **Hermetic Scope & Live Eval Verification**:
-   * **Mandatory Red & Green Execution Across All Eval Modes (`INV-6`)**: Choosing `EVAL_PENDING` (skipping live LLM evaluation calls) MUST NEVER skip Step 2 (Red Phase), Step 3 (Test Rigor Audit), Step 4 (Green Phase), or Step 5 (Code Critic Audit); initial cuts always execute Step 2, Step 3, Step 4, and Step 5 without skipping Red or Green regardless of mode.
+   * **Mandatory Red & Green Execution Across All Eval Modes (`INV-6`)**: Choosing `EVAL_PENDING` (skipping live LLM evaluation calls) MUST NEVER skip Step 2 (Red Phase), Step 3 (Test Rigor Audit), Step 4 (Green Phase), or Step 5 (Code Critic Audit) on initial cuts.
    * **Anti-Fabrication of Eval Verification (`INV-4`)**: When `eval_pending_requirements > 0`, `Test Tier: eval` requirements MUST remain unchecked; Step 6.1 applies the full checkbox and `sdd_status` rules.
    * Upon terminal failure (`BLOCKED` or `HOST_TOOLCHAIN_MISSING`), requirement checkboxes remain unchecked `### [ ] REQ-XXXX: <Title>` and specification frontmatter retains `sdd_status: DRAFT`.
 6. **Confirmation Checkpoints**:
@@ -70,15 +68,8 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
      - `changed_files()`: `jj`: `jj diff --name-only`; `git`: union of `git diff --name-only HEAD` and `git ls-files --others --exclude-standard`; `hg`: `hg status --modified --added --unknown --no-status`; `none`: active `<target_production_files>` and `<target_test_files>`.
    * When starting a fresh cut from `sdd_status: DRAFT` (and NOT entering the `EVAL_PENDING` Resume / Promotion Fast-Path below), clear any stale `.test_lock.json` remaining in workspace root or subsystem directory from prior runs via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.
 2. **Archetype Ingestion, Alias Normalization & Toolchain Pre-Flight**:
-   * Parse `sdd_cut_archetype` from opening comment frontmatter lines 1–10 of `spec.md` (stripping enclosing quotes and whitespace, with `.lower()` normalization).
-   * Fall back to `design.md` frontmatter lines 1–10 if missing from `spec.md`.
-   * Default fallback to `in_memory_library` if absent from both documents.
-   * Apply alias normalization dictionary:
-     - `packaged_container` -> `packaged_service`
-     - `container_service` -> `packaged_service`
-     - `deployed_cloud_app` -> `declarative_infra`
-     - `cloud_infrastructure` -> `declarative_infra`
-   * Establish tri-state routing across `in_memory_library`, `packaged_service`, and `declarative_infra`, read the matching track reference once, and verify required host binaries before Step 2:
+   * Parse `sdd_cut_archetype` from opening comment frontmatter lines 1–10 of `spec.md` (stripping enclosing quotes and whitespace, `.lower()`), falling back to `design.md` lines 1–10, then defaulting to `in_memory_library`.
+   * Normalize legacy aliases (`packaged_container` / `container_service` -> `packaged_service`; `deployed_cloud_app` / `cloud_infrastructure` -> `declarative_infra`), read the matching track reference once, and verify required host binaries before Step 2:
      - `in_memory_library`: read `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"`.
      - `packaged_service`: if `spec.md` targets a `Dockerfile` or `Containerfile`, verify `command -v hadolint` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`); then read `"<plugin_root>/skills/sdd-egm-spec-apply/references/packaged-service.md"`.
      - `declarative_infra`: if specification parsing extracts zero cloud resource declarations, halt immediately with `SPEC_NO_DECLARATIVE_DIRECTIVES`; if `spec.md` targets `*.tf` or `*.tofu` manifests, verify `command -v terraform || command -v tofu` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`); then read `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"`.
