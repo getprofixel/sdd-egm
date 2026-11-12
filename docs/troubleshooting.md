@@ -11,8 +11,8 @@ Fast recovery steps organized by exact error token, symptom, or workspace state.
 
 ### `HOST_TOOLCHAIN_MISSING` (`hadolint`, `terraform`, or `tofu` not found)
 * **Why it happened**: Step 1 Pre-Flight checks required host binaries before running subagents:
-  * `packaged_service` cuts require **`hadolint`** to statically lint `Dockerfile` recipes.
-  * `declarative_infra` cuts require **`terraform`** or **`tofu`** (`OpenTofu`) to format and validate IaC manifests.
+  * `packaged_service` cuts targeting a `Dockerfile` or `Containerfile` require **`hadolint`** to statically lint container recipes.
+  * `declarative_infra` cuts targeting `*.tf` or `*.tofu` manifests require **`terraform`** or **`tofu`** (`OpenTofu`) to format and validate IaC manifests.
 * **Fix**:
   1. Install the binary (`brew install hadolint` / `apt-get install hadolint` or install `terraform` / `tofu`) and re-run `/sdd-egm-spec-apply <cut>`.
   2. **Or**, if your cut is pure application/domain code without a container `Dockerfile`, change `sdd_cut_archetype` in `design.md` and `spec.md` to `in_memory_library` (which needs no `hadolint` binary).

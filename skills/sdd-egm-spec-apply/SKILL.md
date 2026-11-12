@@ -50,7 +50,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
     * **Single-Writer Serial Execution Barrier**: Never execute `sdd_egm_red_implementer` and `sdd_egm_green_implementer` concurrently. Wait for the active worker's 4-Part Worker Verification Report (`Outcome`, `What changed`, `Verification`, `Open items`) before transitioning phases or mutating `.test_lock.json`.
     * **Cold-Spawn Fallback Handover**: If `send_message(Recipient=<worker_conversation_id>, Message=...)` fails or the subagent context window is exhausted, cold-spawn a replacement worker via `invoke_subagent` (Rule 8 format) passing a structured **4-Part Handover Context** (`Prior Diff`, `Failed Command`, `Exact Error Trace`, `Prior Hypothesis`).
 9. **Path-Scoped Test Commit Amendment & Batch Intake**:
-    * **Path-Scoped Test Commit Amendment**: When a test assertion bug is remediated in Step 3.5 or 4.5 inside a VCS repo (`git`, `hg`, `jj`), amend **only** `<target_test_files>` into the Red baseline commit (`git commit --amend --no-edit --no-verify --only`, `hg amend`, or `jj squash`; skip if no VCS) before re-sealing `.test_lock.json`, keeping dirty production files out of the test commit.
+    * **Path-Scoped Test Commit Amendment**: When a test assertion bug is remediated in Step 3.5 or 4.5, run `amend_files(<target_test_files>)` (Step 1.1) before re-sealing `.test_lock.json`, keeping dirty production files out of the Red test commit.
     * **Batch Questioning**: When intake disambiguation or interactive confirmation is required, use `ask_question(questions=[{"question": ..., "options": [...], "is_multi_select": ...}])`.
 
 ---
@@ -59,14 +59,17 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 
 ### Step 1: Ingest & Pre-Flight Toolchain Discovery
 
-1. **Subsystem Validation, Docroot & Plugin-Root Resolution**:
+1. **Subsystem Validation, Docroot, Plugin-Root & VCS Resolution**:
    * Validate `<subsystem_id>` against regex pattern `^[a-zA-Z0-9_-]+$`.
    * Discover `{openspec_root}` at `docs/openspec/` (fallback `.openspec/`), or `<subproject>/docs/openspec/` (fallback `<subproject>/.openspec/`) in a monorepo.
    * Resolve `<plugin_root>` dynamically by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-spec-apply/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm` or `~/.gemini/config/plugins/sdd-egm`.
    * Inspect `{openspec_root}/specs/<subsystem_id>/spec.md` and `design.md`. Halt with an actionable error if either document is missing.
-   * Detect workspace VCS (`git` via `.git` / `git rev-parse --is-inside-work-tree`, `hg` via `.hg`, `jj` via `.jj`, else `none`—no VCS is required; when `none`, skip VCS commit/amend steps and rely on `.test_lock.json.backup/`, and when committing preserve the engineer's configured VCS identity).
+   * Detect workspace VCS (check `.jj` **before** `.git` so colocated Jujutsu repos use `jj`: `jj` via `.jj`, else `git` via `.git` / `git rev-parse --is-inside-work-tree`, else `hg` via `.hg`, else `none`—no VCS is required; preserve the engineer's configured VCS identity) and bind three path-scoped VCS helpers used across Steps 2–5:
+     - `commit_files(<files>, <msg>)`: `jj`: `jj commit <files> -m <msg>`; `git`: `git add <files> && git commit --no-verify -m <msg>`; `hg`: `hg commit <files> -m <msg>`; `none`: no-op (`.test_lock.json.backup/` serves as baseline).
+     - `amend_files(<files>)`: `jj`: `jj squash <files>`; `git`: `git add <files> && git commit --amend --no-edit --no-verify --only -- <files>`; `hg`: `hg amend <files>`; `none`: no-op.
+     - `changed_files()`: `jj`: `jj diff --name-only`; `git`: union of `git diff --name-only HEAD` and `git ls-files --others --exclude-standard`; `hg`: `hg status --modified --added --unknown --no-status`; `none`: active `<target_production_files>` and `<target_test_files>`.
    * When starting a fresh cut from `sdd_status: DRAFT` (and NOT entering the `EVAL_PENDING` Resume / Promotion Fast-Path below), clear any stale `.test_lock.json` remaining in workspace root or subsystem directory from prior runs via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.
-2. **Archetype Ingestion & Alias Normalization**:
+2. **Archetype Ingestion, Alias Normalization & Toolchain Pre-Flight**:
    * Parse `sdd_cut_archetype` from opening comment frontmatter lines 1–10 of `spec.md` (stripping enclosing quotes and whitespace, with `.lower()` normalization).
    * Fall back to `design.md` frontmatter lines 1–10 if missing from `spec.md`.
    * Default fallback to `in_memory_library` if absent from both documents.
@@ -77,12 +80,12 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
      - `cloud_infrastructure` -> `declarative_infra`
    * Establish tri-state routing across `in_memory_library`, `packaged_service`, and `declarative_infra`, read the matching track reference once, and verify required host binaries before Step 2:
      - `in_memory_library`: read `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"`.
-     - `packaged_service`: verify `command -v hadolint` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`), then read `"<plugin_root>/skills/sdd-egm-spec-apply/references/packaged-service.md"`.
-     - `declarative_infra`: if specification parsing extracts zero cloud resource declarations, halt immediately with `SPEC_NO_DECLARATIVE_DIRECTIVES`; verify `command -v terraform || command -v tofu` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`), then read `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"`.
+     - `packaged_service`: if `spec.md` targets a `Dockerfile` or `Containerfile`, verify `command -v hadolint` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`); then read `"<plugin_root>/skills/sdd-egm-spec-apply/references/packaged-service.md"`.
+     - `declarative_infra`: if specification parsing extracts zero cloud resource declarations, halt immediately with `SPEC_NO_DECLARATIVE_DIRECTIVES`; if `spec.md` targets `*.tf` or `*.tofu` manifests, verify `command -v terraform || command -v tofu` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`); then read `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"`.
 3. **Eval Execution Mode Selection & `EVAL_PENDING` Resume / Promotion Fast-Path**:
    * **Engineer Eval Mode Choice**: When `spec.md` declares one or more `Test Tier: eval` requirements, Step 1 captures the engineer's choice to either **Run Live LLM Evaluations** (default when credentials are available) or **Skip Live LLM Evaluations (`EVAL_PENDING`)**. Initial cuts (`sdd_status: DRAFT`) still run Steps 2–5 (`INV-6`).
    * **Step 1 `EVAL_PENDING` Resume / Promotion Fast-Path**: When `/sdd-egm-spec-apply <subsystem_id>` is re-invoked on a cut at `sdd_status: EVAL_PENDING` with live evaluations enabled:
-     1. **Bypass Stale Lock Cleanup & Verify Test Lock Integrity**: Step 1 MUST bypass pre-flight stale lock cleanup (`sdd_egm_test_lock.py unlock`). Verify `.test_lock.json` via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" verify <lock_args> --lock-file .test_lock.json` (`TEST_LOCK_VERIFIED`; record its `LOCK_DIGEST`), or snapshot a fresh `.test_lock.json` if superseded by an intervening cut when `<target_test_files>` have no uncommitted VCS changes (`git status --porcelain`, `hg status`, `jj diff --name-only`; require a Test Rigor re-audit if `<target_test_files>` have uncommitted edits or no VCS is active).
+     1. **Bypass Stale Lock Cleanup & Verify Test Lock Integrity**: Step 1 MUST bypass pre-flight stale lock cleanup (`sdd_egm_test_lock.py unlock`). Verify `.test_lock.json` via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" verify <lock_args> --lock-file .test_lock.json` (`TEST_LOCK_VERIFIED`; record its `LOCK_DIGEST`), or snapshot a fresh `.test_lock.json` if superseded by an intervening cut when `<target_test_files>` do not appear in `changed_files()` (require a Test Rigor re-audit if `<target_test_files>` have uncommitted edits or no VCS is active).
      2. **Offline Sanity Check (`Step 4a`)**: Execute `Step 4a` offline unit tests + static linters asserting `100%` pass.
      3. **Bypass Step 2 True Red Enforcement & Transition to `Step 4b`**: Bypass Step 2 True Red failure enforcement (preventing `False Positive Red State` deadlocks against already-implemented production code) and transition directly to `Step 4b` live evaluation verification (and Step 5 Code Critic Audit if any repair occurs) before Step 6 promotion to `sdd_status: VERIFIED` (`eval_status: LIVE_VERIFIED`).
 
@@ -91,7 +94,7 @@ It ingests `sdd_cut_archetype` from specification frontmatter, normalizes legacy
 ### Step 2: Red Phase (Test Compilation & Baseline Verification)
 
 #### Track A: Procedural Tracks (`in_memory_library`, `packaged_service`)
-* Look up and execute §Step 2 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"` (or `packaged-service.md`; read it if not already loaded in Step 1.2): ensure `.test_lock.json` is unlocked, dispatch `sdd_egm_red_implementer` (`red_worker_id`), physically execute the test runner and (when declared) `Test Tier: eval` suites to confirm True Red failure (`exit code != 0`, rejecting any `False Positive Red State`), record the Red test baseline commit when in VCS (`git`, `hg`, `jj`; skip if `none`), and render the Red Phase Execution Summary in chat.
+* Look up and execute §Step 2 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/in-memory-library.md"` (or `packaged-service.md`; read it if not already loaded in Step 1.2): ensure `.test_lock.json` is unlocked, dispatch `sdd_egm_red_implementer` (`red_worker_id`), physically execute the test runner and (when declared) `Test Tier: eval` suites to confirm True Red failure (`exit code != 0`, rejecting any `False Positive Red State`), record the Red test baseline via `commit_files(<target_test_files>, "test: red-phase test baseline for <subsystem_id>")`, and render the Red Phase Execution Summary in chat.
 
 #### Track B: Declarative Track (`declarative_infra`)
 * Look up and execute §Step 2 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/declarative-infra.md"` (read it if not already loaded in Step 1.2).

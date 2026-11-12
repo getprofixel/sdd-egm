@@ -1,8 +1,5 @@
 # `/sdd-egm-spec-apply` Reference: Declarative Track (`declarative_infra`)
 
-## Step 1: Pre-Flight Toolchain Check
-* Probe for an IaC CLI binary (`<iac_cli>`) via `command -v terraform` with fallback to `command -v tofu` (`OpenTofu`) during Step 1 pre-flight before evaluating or authoring manifests. If neither `terraform` nor `tofu` is installed (exit 127/126), halt immediately with `HOST_TOOLCHAIN_MISSING`.
-
 ## Step 2: Red Phase — Track B: Declarative Track (`declarative_infra`)
 1. **Non-Destructive Red Baseline Evaluation**:
    * Extract target manifest file paths from `* **Target File:** [<path>]` metadata bullets in `spec.md`.

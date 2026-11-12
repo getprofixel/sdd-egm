@@ -138,7 +138,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 
 **Execution Steps**:
 1. Answer the developer's conceptual inquiry using the **Foundational Tenets** (Items 1–5 above: Elephant vs. Goldfish 8-skill / 36-subagent partitioning, `design.md` vs. `spec.md` separation, 10-lens concept review, 8-Goldfish design review, and hermetic Red-Green TDD with SHA-256 test locking).
-2. Link users to the guide matching their workflow in `"<plugin_root>/docs/"`: `"<plugin_root>/docs/guided-builder.md"` (PMs / less-technical builders), `"<plugin_root>/docs/fde-field-guide.md"` (FDEs / customer engagements), `"<plugin_root>/docs/developer-workflows.md"` (software developers), `"<plugin_root>/docs/troubleshooting.md"` (halts & recovery), `"<plugin_root>/docs/DEVELOPER_GUIDE.md"` (27 reviewers & schemas), and `"<plugin_root>/docs/cheatsheet.md"`.
+2. Link to `{openspec_root}/specs/`, `"<plugin_root>/docs/cheatsheet.md"`, and `"<plugin_root>/README.md"` (which indexes the role-specific workflow and troubleshooting guides under `"<plugin_root>/docs/"`).
 
 ---
 
@@ -150,7 +150,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 1. **Render Concise Command Card**:
    * Provide exact invocation syntax, parameter definitions (`<cut>` / `<subsystem_slug>`), input prerequisites, and generated output deliverables across all 8 skills and 36 subagents.
 2. **Reference Command Matrix**:
-   * Read and refer to the command reference matrix in `"<plugin_root>/docs/cheatsheet.md"`, and point users to `"<plugin_root>/docs/cheatsheet.md"`, `"<plugin_root>/docs/developer-workflows.md"`, and `"<plugin_root>/docs/troubleshooting.md"` as needed.
+   * Read and refer to `"<plugin_root>/docs/cheatsheet.md"` (and `"<plugin_root>/docs/troubleshooting.md"` when troubleshooting an error).
 3. **Background Run Setup**:
    * When asked about permission prompts or unattended runs, explain that web searches never prompt but page fetches do, and point to `"<plugin_root>/README.md"` ("Background Reviewer URL Permissions" under Install & Setup) for the sites to allow once in Settings > General > Global Permissions.
 
@@ -167,9 +167,9 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
    * **Orphaned Directories & Unpromoted Drafts**: Subdirectories under `specs/` not declared in `concepts_brief.md` Section 5, plus any unpromoted `.concepts_brief_draft.md` or `specs/*/.design_draft.md` working drafts.
    * **Broken Cross-References**: Itemized broken Markdown relative links or missing referenced spec paths.
    * **Dependency Integrity**: Cyclic dependencies or invalid dependency slugs in Section 5.
-   * **Test Lock State**: If `.test_lock.json` is present on disk, report whether a cut is intentionally at `sdd_status: EVAL_PENDING` (keep lock) vs. stale from an interrupted `DRAFT` run (unlock via `sdd_egm_test_lock.py unlock`), linking `"<plugin_root>/docs/troubleshooting.md"`.
+   * **Test Lock State**: If `.test_lock.json` exists, treat it as healthy when a cut is at `sdd_status: EVAL_PENDING` (note that it is retained intentionally), and flag it as a stale-lock discrepancy only when no cut is `EVAL_PENDING` (suggesting `sdd_egm_test_lock.py unlock`).
    * **Candidate Remediation Actions**: Concrete, copy-pasteable commands or file edits to resolve detected discrepancies.
 2. **Clean-Pass Banner**:
-   If zero discrepancies are detected, Mode 4 SHALL output the exact clean-pass banner:
-   `🟢 Documentation Health: PASS — 0 orphaned spec directories, 0 broken cross-references, 0 dependency cycles or invalid slugs.`
+   If zero discrepancies are detected (an intentional `EVAL_PENDING` lock is not a discrepancy), Mode 4 SHALL output the exact clean-pass banner:
+   `🟢 Documentation Health: PASS — 0 orphaned spec directories or unpromoted drafts, 0 broken cross-references, 0 dependency cycles or invalid slugs, 0 stale test locks.`
 

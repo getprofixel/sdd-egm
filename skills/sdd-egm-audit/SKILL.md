@@ -15,21 +15,7 @@ description: Standalone whole-codebase and pending changes pre-commit audit engi
 
 The `/sdd-egm-audit` skill runs the Test Rigor and Code Critic Swarms as a first-class, standalone inspection tool. It enables developers to audit codebases or uncommitted changes (git, Mercurial, or Jujutsu) outside of full Spec-Driven Development runs.
 
-It performs dynamic natural language scope extraction, verifies filesystem jail boundaries, discovers and partitions candidate files while pruning caches and reports, runs the Test Rigor and Code Critic audits in sequence, saves audit reports to the conversation's artifact folder, and renders a unified executive triage dashboard in chat.
-
----
-
-## Anti-Sycophancy & Critical Thinking Protocol
-
-* **Default to Stress-Testing**: Never agree by default. Your primary directive is to stress-test ideas, strategies, and opinions. Find the weakest points, edge cases, and blind spots before affirming anything.
-* **No Glazing**: Eliminate sycophancy. Do not call ideas "great," "brilliant," or "smart." Compliments without substance are noise.
-* **Critique First**: Even when an idea is strong, lead with what is wrong, missing, or risky before highlighting its merits.
-* **Reject Echo-Chamber Framing**: Never parrot framing back to the user. If a conclusion is asserted, do not validate it reflexively.
-* **Generate Counter-Arguments**: For every strategy proposed, actively outline: What is the user not seeing? What is the strongest counter-argument? Is the opposing view justified?
-* **Earn Your Agreement**: Only agree when the idea has survived rigorous, objective scrutiny.
-* **Banned Adjectives (No Flattery)**: You are strictly prohibited from using validating adjectives like "brilliant," "great," "smart," "correct," "perfect," "excellent," or "spot-on" when referring to the user's inputs, corrections, or decisions.
-* **Banned Apologies**: You MUST NOT output polite apologies (e.g., "I apologize," "I am sorry," "Forgive me") when challenged or corrected. Instead, outline the corrected technical logic or trade-offs directly.
-* **Clinical & Sober Engineering Tone**: Keep all technical critique matter-of-fact, dispassionate, and analytical. Frame observations around concrete constraints, trade-offs, and boundary conditions.
+It performs dynamic natural language scope extraction, verifies filesystem jail boundaries, discovers and partitions candidate files while pruning caches and reports, runs the Test Rigor and Code Critic audits in sequence, saves audit reports to the conversation's artifact folder, and renders a unified technical audit report in chat. Maintain a clinical, matter-of-fact engineering tone with no flattery or polite apologies.
 
 ---
 
@@ -59,23 +45,23 @@ The orchestrator dynamically parses CLI flags and natural language queries to re
 Discovery is project-agnostic: it follows the target repository's own ignore rules and conventions, never SDD-EGM's layout.
 
 ### Mode A: Whole Codebase Mode
-* **Listing**: In a git repository, list `git ls-files --cached --others --exclude-standard -- <target_path>`; in a Mercurial repository, list `hg files <target_path>` plus `hg status --unknown --no-status <target_path>`; in a Jujutsu repository, list `jj file list <target_path>`. Either way the project's ignore rules remove generated and build output; then drop paths missing on disk. Outside version control, walk `target_path`, skipping hidden directories and dependency, build, and cache directories (e.g. `node_modules/`, `.venv/`, `venv/`, `build/`, `dist/`, `target/`, `out/`, `coverage/`, `__pycache__/`).
+* **Listing**: Detect VCS by checking `.jj` before `.git` (so colocated Jujutsu repos use `jj`), then `.hg`: in Jujutsu, list `jj file list <target_path>`; in git, list `git ls-files --cached --others --exclude-standard -- <target_path>`; in Mercurial, list `hg files <target_path>` plus `hg status --unknown --no-status <target_path>`. Either way the project's ignore rules remove generated and build output; then drop paths missing on disk. Outside version control, walk `target_path`, skipping hidden directories and dependency, build, and cache directories (e.g. `node_modules/`, `.venv/`, `venv/`, `build/`, `dist/`, `target/`, `out/`, `coverage/`, `__pycache__/`).
 * **Exclusions**:
   * Vendored third-party code, even when committed: `vendor/`, `third_party/`, `node_modules/`.
   * Lockfiles, minified or generated bundles, binaries, images, and other non-text assets.
   * SDD-EGM metadata: `.test_lock.json`, `.test_lock.json.backup/`, `.test_lock_quarantine/`, `*ledger.json`.
   * Normative specification documentation: `docs/openspec/specs/**` and `**/docs/openspec/specs/**`.
-  * Review and audit report artifacts: `{.sdd_egm_*_report.md, *goldfish_review_report.md, *code_critic_report.md}`.
+  * Review and audit report artifacts: `{*sdd_egm_*_report.md, *goldfish_review_report.md, *code_critic_report.md}`.
 * **Inclusions**:
   * Source files in any programming or scripting language, plus build, infrastructure, and config files (e.g. `Dockerfile`, `Makefile`, `*.tf`, YAML, TOML, and JSON config).
   * Every markdown and plain-text file (`.md`, `.mdx`, `.txt`, `.prompt`) as a prompt candidate. The Code Critic audit decides by content which ones are prompts.
 * **Size Guard**: If more than about 150 candidate files remain, show counts per top-level directory and ask the user to narrow `target_path` or confirm before dispatch.
 
 ### Mode B: Pending Changes Mode (`--diff`)
-* Restricts discovery to uncommitted changes, listed with the repository's version control system:
+* Restricts discovery to uncommitted changes, checking `.jj` before `.git`:
+  * Jujutsu: `jj diff --name-only`.
   * git: `git diff -z --diff-filter=d --name-only HEAD` (staged and unstaged) plus `git ls-files --others --exclude-standard` (untracked). In a repository with no commits yet, use `git ls-files --cached --others --exclude-standard`.
   * Mercurial: `hg status --modified --added --unknown --no-status`.
-  * Jujutsu: `jj diff --name-only`.
   * Anything else: halt with `UNSUPPORTED_VCS` and suggest whole-codebase mode on a narrower `target_path`.
 * Verifies physical existence on disk (`path.exists()`), filtering out deleted files.
 * Applies the Mode A exclusions and inclusions.
@@ -135,119 +121,62 @@ Run the Test Rigor audit and Code Critic audit in sequence:
 
 ## 4. Unified Technical Audit Report & Executive Triage
 
-Upon completion of the audits, spot-check Blocker and Major findings directly in the target source files, merge duplicate findings across the Test Rigor Audit and Code Critic Swarm, compile a unified technical audit report (`sdd_egm_audit_report.md` in the conversation's artifact folder), and render the report in chat using the following structure:
+Upon completion of the audits, spot-check Blocker and Major findings directly in the target source files, merge duplicate findings across the Test Rigor Audit and Code Critic Swarm (listing both source IDs in `* **Source & Status**:`), save `sdd_egm_audit_report.md` in the conversation's artifact folder, and render the report in chat:
 
 ````markdown
 # Technical Audit Report: `<target>`
 
-* **Date**: `<YYYY-MM-DD>`
-* **Repository / Branch**: `<repository_url_or_name>` (`<branch_or_revision>`)
-* **Target Path**: `<target_path>`
-* **Method**: SDD-EGM standalone audit (`/sdd-egm-audit`), `<Whole Codebase | Pending Changes>` mode (`scope: <all | tests | code>`)
+* **Date**: `<YYYY-MM-DD>` | **Target**: `<target_path>` (`<repository_or_branch>`) | **Mode**: `<Whole Codebase | Pending Changes>` (`scope: <all | tests | code>`)
 * **Overall Verdict**: **[🟢 APPROVED | 🔴 CHANGES REQUESTED]** (<code_total> **Code Audit** Findings: <B> Blockers, <M> Majors, <N> Nits | <test_total> **Test & Eval Audit** Findings: <TB> Blockers, <TM> Majors, <TN> Nits)
 
----
-
-## 1. Scope & System Context
-
-* **Files Audited**: List the audited production and test/evaluation files (with line counts; define short 2–3 letter aliases such as **HV**, **EG** when long paths are referenced repeatedly) and note whether separate unit/eval test files exist or if the Test Rigor Audit applied its Zero-Test Guardrail.
-* **How the System Is Supposed to Work**: Briefly explain the target components, entrypoints, execution/trust boundaries, and documented promises in plain English so readers have context before reviewing defects.
-
----
-
-## 2. Executive Summary
-
-1. **<Promise or Architectural Theme> (`Code Audit` | `Test Audit`)**: Contrast what the documentation or interface promises against what the code actually delivers, citing specific files, symbols, and finding IDs (`CODE-001`, `TEST-001`).
-2. **Audit Focus Resolution** *(include when `AuditFocus` was provided)*: Directly answer the user's `AuditFocus` question or hypothesis with code evidence, citing the resulting finding IDs (`CODE-XXX`, `TEST-XXX`) or confirming that the inspected mechanism holds.
-3. **What the Code / Self-Tests Do Right**: Explicitly note verified strengths (e.g., real SUT calls without mocks, sound checks, or clean boundaries) so valid engineering is distinguished from defects.
-
-### Counts by Audit
+## 1. Scope & Executive Summary
+* **Files Audited**: Audited production and test/eval files, noting if the Test Rigor Audit applied its Zero-Test Guardrail.
+* **Key Findings & Contract Gaps**: Contrast documented/interface promises against actual behavior (`CODE-001`, `TEST-001`), plus verified strengths in the code and tests.
+* **Audit Focus Resolution** *(include when `AuditFocus` was provided)*: Direct answer to the `AuditFocus` question with code evidence.
+* **Open Questions & Unverified Assumptions**: Any unverified product intent (when no spec exists), external schema contracts, or runtime/IAM perimeters affecting finding validity or fixes (`CODE-XXX`, `TEST-XXX`).
 
 | Audit | Verdict | Blocker | Major | Nit | Sub-Report |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Test Rigor Audit | [APPROVED \| CHANGES REQUESTED \| SKIPPED] | <TB> | <TM> | <TN> | [sdd_egm_test_audit_report.md](file://<TestReportPath>) |
 | Code Critic Swarm | [APPROVED \| CHANGES REQUESTED \| SKIPPED] | <B> | <M> | <N> | [sdd_egm_code_critic_report.md](file://<CodeReportPath>) |
 
-* **Verification Provenance**: Label each finding with how far it was checked:
-  * **Confirmed in code**: The orchestrator re-read the cited lines directly and verified the behavior.
-  * **Reported by auditor**: Supported by the auditor's verbatim evidence, not re-read by the orchestrator.
-* **Open Questions & Unverified Assumptions**: List any unverified product intent (when no spec exists), external data/schema contracts, or runtime/IAM perimeters that affect finding validity or remediation, citing affected finding IDs (`CODE-XXX`, `TEST-XXX`).
-
----
-
-## 3. Summary Index
+## 2. Summary Index
 
 | ID | Audit Source | Severity | Category / Lenses | Location | One-Line Summary |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `CODE-001` | Code Audit | 🔴 Blocker | `<Category / Lenses>` | `<file_path>:<line>` | `<concise plain-English summary, <= 12 words>` |
-| `TEST-001` | Test Audit | 🔴 Blocker | `<Category / Lenses>` | `<file_path>:<line>` | `<concise plain-English summary, <= 12 words>` |
+| `CODE-001` | Code Audit | 🔴 Blocker | `<Lenses>` | `<file_path>:<line>` | `<plain-English summary, <= 12 words, zero <br> tags>` |
+| `TEST-001` | Test Audit | 🔴 Blocker | `<Lenses>` | `<file_path>:<line>` | `<plain-English summary, <= 12 words, zero <br> tags>` |
 
----
+## 3. Code Audit Findings (`CODE-001`–`CODE-XXX`, ordered 🔴 Blocker → 🟡 Major)
 
-## 4. Code Audit — Critical / Blocker Findings (`CODE-001`–`CODE-XXX`)
-
-### [🔴 Blocker] CODE-001: <Plain-English Title>
+### [🔴 Blocker | 🟡 Major] CODE-001: <Plain-English Title>
 * **Location**: `<file_path>:<line_range>` (`<symbol_names>`)
-* **Source & Status**: `<Critic IDs & Lenses>` — `Confirmed in code (<file>:<lines>)` | `Reported by auditor`
+* **Source & Status**: `<Critic Lenses>` — `Confirmed in code (<file>:<lines>)` | `Reported by auditor`
 * **Verbatim Evidence**:
   ```<lang>
-  <exact 1-5 line snippet from the target file>
+  <exact 1-5 line snippet from target file>
   ```
-* **What's Wrong**:
-  1. <Point 1: what the code does at `<file>:<line>` (`<symbol>`), concrete reproduction or bypass inputs, and why it matters.>
-  2. <Point 2 when multiple related defects, callers, or locations are grouped under this finding.>
-  *(When a finding spans multiple bypass vectors, input permutations, or threshold boundaries, include a compact 2-column table `| Technique / Input | Example / Outcome |` or step-by-step trace.)*
-* **How to Fix**:
-  1. <Concrete, actionable code, regex, or architectural fix corresponding to Point 1. When a fix depends on an unverified intent or external contract assumption, state that condition inline (omit on unconditional defects) and list it under Open Questions & Unverified Assumptions.>
-  2. <Concrete fix corresponding to Point 2.>
-* **Tests to Add**: <Specific unit, canary, boundary, or evaluation test cases to add for this finding.>
+* **What's Wrong**: <Plain-English explanation with concrete reproduction/bypass inputs; use numbered sub-bullets (`1.`, `2.`) instead of `<br><br>` when grouping multiple locations.>
+* **How to Fix**: <Concrete fix; note any unverified intent/contract assumption inline and in Open Questions.>
+* **Tests to Add**: <Specific regression, boundary, or evaluation test cases.>
 
----
-
-## 5. Code Audit — Major Findings (`CODE-XXX`–`CODE-YYY`)
-
-*(Same `### [🟡 Major] CODE-XXX: <Plain-English Title>` per-finding block structure with `* **Location**:`, `* **Source & Status**:`, `* **Verbatim Evidence**:` fenced code block, `* **What's Wrong**:`, `* **How to Fix**:`, and `* **Tests to Add**:`.)*
-
----
-
-## 6. Test & Evaluation Audit Findings (`TEST-001`–`TEST-XXX`)
+## 4. Test & Evaluation Audit Findings (`TEST-001`–`TEST-XXX`, ordered 🔴 Blocker → 🟡 Major)
 
 ### [🔴 Blocker | 🟡 Major] TEST-001: <Plain-English Title>
 * **Location**: `<file_path>:<line_range>` (`<symbol_names>`)
-* **Source & Status**: `<Test Auditor IDs & Lenses>` — `Confirmed in code (<file>:<lines>)` | `Reported by auditor`
+* **Source & Status**: `<Test Auditor Lenses>` — `Confirmed in code (<file>:<lines>)` | `Reported by auditor`
 * **Verbatim Evidence**:
   ```<lang>
-  <exact 1-5 line snippet from the target test/eval file, when quoting a defective test>
+  <exact 1-5 line snippet when quoting a defective test>
   ```
-* **What's Wrong** *(or **Coverage Gap** when reporting missing tests or unmodified scaffold placeholders)*:
-  1. <Plain-English explanation citing exact files, lines, and untested branches or defective assertions.>
-* **How to Fix** *(or **Recommended Tests** / **Recommended Evals**)*:
-  1. <Concrete unit test or evaluation cases to add or repair, including boundary values on both sides of thresholds.>
+* **What's Wrong** *(or **Coverage Gap**)*: <Plain-English explanation citing untested branches or vacuous assertions.>
+* **How to Fix** *(or **Recommended Tests / Evals**)*: <Concrete test cases including boundary values.>
 
----
-
-## 7. Minor / Nit Findings
+## 5. Minor / Nit Findings & Remediation Order
 
 | ID | Location | What's Wrong | How to Fix |
 | :--- | :--- | :--- | :--- |
-| `CODE-YYY` | `<file_path>:<line>` | <Concise explanation of the minor issue.> | <Concrete one-line remediation.> |
-| `TEST-YYY` | `<file_path>:<line>` | <Concise explanation of the minor test issue.> | <Concrete one-line remediation.> |
+| `CODE-YYY` / `TEST-YYY` | `<file_path>:<line>` | <Concise issue> | <One-line fix> |
 
----
-
-## 8. Prioritized Remediation Roadmap
-
-1. **P0 — <Critical Remediation Theme> (`CODE-001`, `CODE-002`, ...)**:
-   * <Concrete action item 1.>
-   * <Concrete action item 2.>
-2. **P1 — <Major Cleanup & Test Coverage> (`CODE-XXX`, `TEST-001`, ...)**:
-   * <Concrete action item.>
-3. **P2 — Nits (`CODE-YYY`, `TEST-YYY`)**: Everything in the Minor / Nit Findings table.
-4. **Re-Audit Checklist**: Run both audits again and verify tests cover each concrete regression case identified above.
+* **Priority Order**: **P0** Blockers (`CODE-...`) → **P1** Majors & test gaps (`CODE-...`, `TEST-...`) → **P2** Nits.
 ````
-
-Formatting rules:
-* Keep the `## 3. Summary Index` table strictly to 1 short line per cell ($\le 12$ words in `One-Line Summary`, zero `<br>` tags).
-* Where both the Test Rigor Audit and Code Critic Swarm report the same underlying defect, merge them into a single finding in the unified report and list both source IDs in `* **Source & Status**:`.
-* In every Blocker and Major finding block, include `* **Location**:` (with file path, line range, and symbol names in parentheses), `* **Source & Status**:`, `* **Verbatim Evidence**:` as an indented fenced code block with a language tag (```` ```<lang> ````), `* **What's Wrong**:`, `* **How to Fix**:`, and (when applicable) `* **Tests to Add**:`.
-* When a finding groups multiple related defects, callers, or file locations, format `* **What's Wrong**:` and `* **How to Fix**:` as numbered sub-bullets (`1.`, `2.`, ...) citing exact line numbers and symbols rather than joining paragraphs with `<br><br>`. When a finding has a single point, a single inline paragraph on the bullet is also permitted.

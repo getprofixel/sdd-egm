@@ -16,7 +16,7 @@
    * **Behavioral Evaluations (`Test Tier: eval`) — When `EVAL_PENDING` Is Selected**:
      Verify `tests/eval/` syntax and test collection (`py_compile` / `--collect-only` or `--dry-run`) without live API calls before committing the Red baseline.
 3. **Red Baseline VCS Commit (Optional by VCS)**:
-   * Upon True Red verification, record the red-phase test baseline in the active workspace VCS while preserving user identity (`git`: `git add <target_test_files> && git commit --no-verify -m "test: red-phase test baseline for <subsystem_id>"`; `hg`: `hg commit <target_test_files> -m "test: red-phase test baseline for <subsystem_id>"`; `jj`: `jj commit <target_test_files> -m "test: red-phase test baseline for <subsystem_id>"`; `none`: skip VCS commit—`.test_lock.json.backup/` serves as the baseline).
+   * Upon True Red verification, run `commit_files(<target_test_files>, "test: red-phase test baseline for <subsystem_id>")` (`SKILL.md` Step 1.1).
 4. **Red Phase Diagnostic Report**:
    * Render Red Phase Execution Summary in chat detailing total tests, failing tests, and failure messages.
 
@@ -33,13 +33,13 @@
    * Read the synthesizer's JSON completion envelope: `Status` (`APPROVED` | `CHANGES_REQUESTED`), `ReportPath`, `BlockerCount`, `MajorCount`.
 2. **Test Remediation & Path-Scoped Amend Commit (Step 3.5)**:
    * If `Status == "CHANGES_REQUESTED"`, reuse `sdd_egm_red_implementer` by sending the blocking findings via `send_message(Recipient=red_worker_id, Message=...)`.
-   * Stage and amend only `<target_test_files>` in the Red baseline commit (Rule 9).
+   * Run `amend_files(<target_test_files>)` (Rule 9) to update only test files in the Red baseline commit.
    * Re-run the Test Audit Swarm until `Status == "APPROVED"`.
    * Then return to `SKILL.md` Step 3 Track A to present Confirmation 1 and snapshot `.test_lock.json`.
 
 ## Step 4: Green Phase (Production Code Implementation & Verification)
 1. **Dispatch Green Implementer (Single-Spawn Reuse)**:
-   * Spawn `sdd_egm_green_implementer` once via `invoke_subagent` (Rule 8 format) passing target source files, read-only test paths, `<plugin_root>`, `<lock_args>` (Rule 1), `spec.md`, and `design.md`, and store `green_worker_id` (`ConversationId`) for single-spawn reuse via `send_message` across repair iterations (Rule 8).
+   * Spawn `sdd_egm_green_implementer` once via `invoke_subagent` (Rule 8 format) passing target source files, read-only test paths, `spec.md`, and `design.md`, and store `green_worker_id` (`ConversationId`) for single-spawn reuse via `send_message` across repair iterations (Rule 8).
 2. **Orchestrator Impasse, Broken-Test Amendment (Step 4.5) & Tampering Interception**:
    * Follow `SKILL.md` Step 4 Track A.2 on every iteration (`IMPASSE_BROKEN_TEST` handling and `sdd_egm_test_lock.py verify`).
 3. **Step 4a (Fast Offline Inner Loop: Native Unit Tests & Static Linters)**:
@@ -51,7 +51,7 @@
      * Python: Detects `pyproject.toml` with `[tool.ruff]` or `ruff.toml` -> `ruff check <files>`. Detects `pyproject.toml` with `[tool.mypy]` or `mypy.ini` -> `mypy <files>`.
      * Rust: Detects `Cargo.toml` -> `cargo clippy`.
      * Node: Detects `eslint.config.*` or `.eslintrc*` -> `eslint <files>`.
-     Scope target files to modified and untracked files in the active VCS (`git`: union of `git diff --name-only HEAD` and `git ls-files --others --exclude-standard`; `hg`: `hg status --modified --added --unknown --no-status`; `jj`: `jj diff --name-only`; `none`: active `<target_production_files>` and `<target_test_files>`), filtered by `Path.is_file()` and tool language extensions (`.py`, `.rs`, `.ts`, `.js`).
+     Scope target files to `changed_files()` (`SKILL.md` Step 1.1), filtered by `Path.is_file()` and tool language extensions (`.py`, `.rs`, `.ts`, `.js`).
      Execute discovered linters directly (`<linter> [files...]`).
      For crate-scoped tools (`cargo clippy`), execute without file arguments once target filtering confirms at least one `.rs` file was modified.
      If a discovered toolchain is not installed (spawn exits 127), emit `[LINTER_SKIPPED: <tool> not installed]` and proceed with exit code 0.

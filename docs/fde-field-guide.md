@@ -24,7 +24,7 @@ Repeatable engagement workflows for **Forward Deployed Engineers (FDEs)**, **Cus
 ### Playbook A: 60-Minute Live Customer Architecture Scoping
 **Goal**: Turn an unstructured customer discovery call into a signed-off, dependency-ordered scoping brief (`concepts_brief.md`).
 
-1. **Set stakeholder expectations before screen-sharing**: Active SDD-EGM skills (`brainstorm`, `concept-review`, `draft-and-discuss`, `review`, `audit`) run under an **Anti-Sycophancy Protocol**—the assistant will challenge vague assumptions and lead with risks rather than praising ideas. Frame this upfront for customer stakeholders (*"We use an adversarial architecture assistant to surface edge cases and scope creep live"*).
+1. **Set stakeholder expectations before screen-sharing**: Interactive SDD-EGM design and triage skills (`brainstorm`, `concept-review`, `draft-and-discuss`, `review`) enforce **Tone & Critical Rigor**—the assistant will challenge vague assumptions and lead with risks rather than praising ideas. Frame this upfront for customer stakeholders (*"We use an adversarial architecture assistant to surface edge cases and scope creep live"*).
 2. **Run Socratic scoping (`25–30 min`)**:
    ```bash
    /sdd-egm-brainstorm "<customer use case, known data sources, and compliance constraints>"

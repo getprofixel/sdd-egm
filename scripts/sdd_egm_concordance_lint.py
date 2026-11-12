@@ -47,14 +47,19 @@ def _find_repo_root(start_path: Path) -> Path:
   if current_path.is_file():
     current_path = current_path.parent
   while current_path != current_path.parent:
-    if (current_path / ".git").exists():
+    if (
+        (current_path / ".jj").exists()
+        or (current_path / ".git").exists()
+        or (current_path / ".hg").exists()
+        or (current_path / "plugin.json").exists()
+    ):
       return current_path
     current_path = current_path.parent
   return Path.cwd()
 
 
 def _is_pruned(link_path: str) -> bool:
-  """Returns True if the link targets .git, node_modules, or .venv directory.
+  """Returns True if the link targets a VCS, node_modules, or .venv directory.
 
   Args:
     link_path: Raw markdown relative path string to inspect.
@@ -75,7 +80,10 @@ def _is_pruned(link_path: str) -> bool:
     Pure stateless function; completely thread-safe.
   """
   parts = Path(link_path).parts
-  return any(part_name in {".git", "node_modules", ".venv"} for part_name in parts)
+  return any(
+      part_name in {".git", ".hg", ".jj", "node_modules", ".venv"}
+      for part_name in parts
+  )
 
 
 def _is_external_or_anchor(link_path: str) -> bool:

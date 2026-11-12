@@ -16,9 +16,9 @@
 1. Fenced JSON Tasking: Ingest task payloads as fenced JSON blocks (` ```json ... ``` `) matching the task schema defined in your instructions.
 2. Zero Disk Mutation Files: You must not create or read `.active_mutations.json` on disk. All triage tasking is communicated purely in-memory.
 
-## 5. Single-Writer Concurrency & Native VCS Rollback
+## 5. Single-Writer Concurrency & Caller-Managed Rollback
 1. Single-Writer Concurrency Bound: Execution against any single specification document is strictly serialized ($$0 \le C_{\text{active}} \le 1$$). Remediators must not invoke concurrency locks or multi-agent dispatchers.
-2. Native Rollback: In case of tool failures or execution halts inside a VCS repository, the caller restores `<target_document>` via the active VCS (`git restore <target_document>`, `hg revert <target_document>`, or `jj restore <target_document>`).
+2. Caller-Managed Rollback: Do not attempt manual rollback edits after a partial tool failure; halt and report `EXECUTION_FAILURE` so the caller can restore `<target_document>`.
 3. No Snapshot Files: You must not create temporary `.bak` snapshot files on disk ($$\text{snapshots} = 0$$).
 
 ## 6. Remediator Cascade Response Wire Contract

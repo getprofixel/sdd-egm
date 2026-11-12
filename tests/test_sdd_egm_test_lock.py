@@ -385,6 +385,23 @@ class TestLockTest(unittest.TestCase):
         manifest = json.loads(lock_path.read_text(encoding="utf-8"))
         self.assertEqual(list(manifest["files"].keys()), ["pkg/widget_test.py"])
 
+  def test_concordance_lint_hg_and_jj_repo_root_and_pruning(self) -> None:
+    """Concordance linter resolves .hg/.jj roots and prunes .hg/.jj links."""
+    from scripts import sdd_egm_concordance_lint as concordance_lint
+
+    for marker in (".hg", ".jj"):
+      with tempfile.TemporaryDirectory() as raw:
+        ws = Path(raw).resolve()
+        (ws / marker).mkdir()
+        sub = ws / "docs" / "openspec"
+        sub.mkdir(parents=True)
+        doc = sub / "notes.md"
+        doc.write_text(f"See [vcs](../../{marker}/store) and [self](notes.md).\n", encoding="utf-8")
+
+        self.assertEqual(concordance_lint._find_repo_root(doc), ws)
+        self.assertTrue(concordance_lint._is_pruned(f"{marker}/store"))
+        self.assertEqual(concordance_lint.lint_document(doc), 0)
+
 
 if __name__ == "__main__":
   unittest.main()

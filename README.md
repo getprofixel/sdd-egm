@@ -63,7 +63,7 @@ Install the whole repository (not only `skills/`), since the skills dispatch `ag
 
 ### Before Your First Run
 * **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm-spec-apply` and `/sdd-egm-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
-* **Host toolchains by archetype**: Standard `in_memory_library` cuts need only your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Only `packaged_service` cuts require `hadolint`, and only `declarative_infra` cuts require `terraform` or `tofu` (checked upfront in Step 1).
+* **Host toolchains by archetype**: Standard `in_memory_library` cuts need only your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Only `packaged_service` cuts targeting a `Dockerfile`/`Containerfile` require `hadolint`, and only `declarative_infra` cuts targeting `*.tf`/`*.tofu` require `terraform` or `tofu` (checked upfront in Step 1).
 * **No `.env` required for the plugin**: SDD-EGM uses the models configured in your Antigravity session. [`.env.example`](.env.example) is only a reference template for target projects that declare live `Test Tier: eval` suites.
 
 <details>
