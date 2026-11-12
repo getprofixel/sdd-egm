@@ -2,13 +2,34 @@
 
 > **Disclaimer:** This is not an officially supported Google product. This project is an experimental prototype provided on an "as-is" basis without dedicated staffing or support.
 
-**SDD-EGM** is a spec-driven development plugin for **Google Antigravity** that takes software from a rough idea to tested, reviewed code—with design decisions written down and approved before any code is written. It includes **8 user-facing skills** and **36 background subagents**.
+**SDD-EGM** is a spec-driven development plugin for **Google Antigravity**, built for **Forward Deployed Engineers (FDEs)**, **solo engineers**, and **small teams** shipping **0-to-1 software and AI projects**. When you are starting from a rough problem or empty repo—without an existing platform architecture, test harness, or a bench of human reviewers—SDD-EGM takes your project from initial scoping to tested, reviewed code while keeping design decisions, tests, and implementation separated so a single chat session never grades its own work.
 
-* 🐘 **The elephant**: The main agent keeps the whole conversation and writes each decision into a document you approve (`concepts_brief.md` and each cut's `design.md`). Later steps build from those documents on disk rather than fragile chat history.
-* 🐟 **The goldfish**: Fresh reviewer subagents (`27` in total) that see only those written documents and code, never the drafting conversation. An elephant reviewing its own decisions tends to confirm them; a goldfish has nothing to defend.
-* 🔴🟢 **Red, then green**: Code is built test-first. One agent writes failing tests from the spec, and goldfish reviewers audit the tests. Once you approve, the tests are locked with SHA-256 digests and a separate agent writes production code until every test passes.
+---
 
-Read the background post: [“Elephants, Goldfish, and the New Golden Age of Software Engineering”](https://drensin.medium.com/elephants-goldfish-and-the-new-golden-age-of-software-engineering-c33641a48874)
+## Why SDD-EGM?
+
+AI coding agents optimize heavily for **completing the goal in front of them**. When you give a single session one broad goal—*"build this feature"*—it will often resolve ambiguous requirements with silent assumptions, take risky workarounds to get past blockers, rationalize its own shortcuts when asked to self-review, or bend tests to match whatever it happened to build.
+
+SDD-EGM counters this by breaking development into a **sequence of narrow goals**—and pairing every authoring step with **separate AI conversations whose sole goal is to find fault** in what is being built:
+
+* 🐘 **The elephant (surface decisions, don't rush to code)**: Your main conversation's goal is to interview you one question at a time, expose trade-offs upfront, and write agreed decisions into files on disk (`concepts_brief.md` and each subsystem's `design.md`) before any code exists.
+* 🐟 **The goldfish (goal: find fault, not ship)**: Isolated critic subagents start in fresh conversations with only the written documents or code—never the drafting chat—and are tasked strictly with hunting down hidden assumptions, dangerous workarounds, security gaps, and weak tests.
+* 🔴🟢 **Red, then green (separate the test author from the code author)**: One agent writes failing tests from the approved requirements, and test-auditor goldfish verify those tests would catch broken code. Once you approve, the tests are locked against edits and a separate coding agent must make the implementation pass them—after which **code-auditor goldfish inspect the implementation to make sure the coder didn't take shortcuts just to satisfy the tests** (catching hardcoded returns, hollow stubs, ignored inputs, swallowed errors, or security gaps).
+
+## Design Philosophy
+
+[Dave Rensin's original Elephant & Goldfish essay](https://drensin.medium.com/elephants-goldfish-and-the-new-golden-age-of-software-engineering-c33641a48874) highlighted the value of using independent, short-session auditors in separate conversations (the **Goldfish**) to stress-test ideas and overcome the sycophancy of a long-running chat.
+
+The view that motivated **SDD-EGM** is that while many developers using AI tools were already doing a manual version of that with a second chat tab, spinning up half a dozen narrow reviewers by hand and reconciling their feedback is too tedious to do regularly. What stood out in Google's [`elephant-goldfish-model` (EGM)](https://github.com/google/elephant-goldfish-model) plugin was its **synthesizer**—making it easy to run many independent, single-lens goldfish in parallel and address their combined findings in one place without bloating the main conversation's context window.
+
+**SDD-EGM** extends that synthesizer pattern from design review to the **entire 0-to-1 build lifecycle**—the workflow FDEs, solo engineers, and small teams run when taking a project from an ambiguous idea to tested code. Instead of stopping once a design doc is reviewed, it pairs every stage of the build with its own synthesizer-coordinated critic swarm (and off-thread document remediators): **system scoping** (`10` concept critics), **subsystem design** (`8` design critics), **test & AI-eval rigor** (`3` test critics), **locked-test implementation**, and **code & agentic-security review** (`6` code critics).
+
+Because many 0-to-1 builds today are themselves **AI agents and LLM-powered systems**, those swarms include dedicated goldfish focused specifically on AI failure modes—checking autonomous tool boundaries and runaway loops during scoping, enforcing real behavioral model evaluations (rather than mocked calls or regex checks on prompt text) during testing, and auditing prompts, skills, and code for indirect prompt injection, over-broad tool permissions, and outdated model APIs.
+
+### Choosing Between [`google/elephant-goldfish-model` (EGM)](https://github.com/google/elephant-goldfish-model) and SDD-EGM
+
+* **Use [`google/elephant-goldfish-model` (EGM)](https://github.com/google/elephant-goldfish-model)** when you want a **lighter-weight, multi-harness design and document workflow**—running across Claude Code, Codex, Cursor, Copilot, and Antigravity, designing feature slices in established codebases (or critiquing non-software proposals with configurable document standards), bootstrapping repo documentation (`/egm-bootstrap`), or checking doc-to-code drift (`/egm-drift-report`).
+* **Use `SDD-EGM`** when you are building **0-to-1 software or AI projects in Antigravity** and want an end-to-end build pipeline that decomposes a rough idea into ordered, independently testable **subsystems** (called **cuts** in `concepts_brief.md`) and carries each subsystem through numbered requirements, failing-first tests, locked-test coding, AI evaluations, and code/security audits—or when you want standalone software plan reviews (`/sdd-egm-review <plan.md>`) and code/test audits (`/sdd-egm-audit`).
 
 ---
 
@@ -16,38 +37,34 @@ Read the background post: [“Elephants, Goldfish, and the New Golden Age of Sof
 
 | Who You Are / What You Need | Recommended Starting Point |
 | :--- | :--- |
-| **PMs, Tech Leads & Domain Experts** building an app or prototype with AI assistance | [**Guided Builder Playbook (`docs/guided-builder.md`)**](docs/guided-builder.md) — plain-English glossary, zero-jargon walkthrough, and how to handle stage approvals & triage |
-| **FDEs & Customer Engineers** scoping workshops, fast PoCs, or client repo assessments | [**FDE Field Guide (`docs/fde-field-guide.md`)**](docs/fde-field-guide.md) — 60-min live scoping, same-day PoC fast-track, zero-footprint repo audits, and handoff hygiene |
-| **Software Developers** shipping production code, reviewing `/plan` docs, or auditing PRs | [**Developer Workflows (`docs/developer-workflows.md`)**](docs/developer-workflows.md) — entry-point matrix, archetypes, `git`/`hg`/`jj`, Go/TS/Rust test layouts, and AI evals |
+| **Developers, FDEs & Solo Engineers** building 0-to-1 projects or configuring tests, VCS & AI evals | [**Developer Workflows (`docs/developer-workflows.md`)**](docs/developer-workflows.md) — entry-point matrix, archetypes, `git`/`hg`/`jj` & `.gitignore`, language test layouts, and AI evals |
+| **Auditing an existing repo or PR diff** with zero setup (no specs or briefs required) | [**Standalone Audit Guide (`docs/audit-guide.md`)**](docs/audit-guide.md) — `--diff`, `--scope`, `--focus`, what the 9 goldfish check, and how to read audit verdicts |
+| **Less-technical builders** (PMs, analysts, researchers, or anyone wanting a plain-English walkthrough without dev jargon) | [**Guided Builder Playbook (`docs/guided-builder.md`)**](docs/guided-builder.md) — plain-English glossary, step-by-step walkthrough, and how stage approvals & review triage work |
 | **Visual / Slide Overview** | [**29-Slide Overview Deck (`docs/assets/sdd-egm-overview.pdf`)**](docs/assets/sdd-egm-overview.pdf) |
-| **Lookup & Error Recovery** | [**Command Cheatsheet**](docs/cheatsheet.md) · [**27-Reviewer & Schema Reference (`DEVELOPER_GUIDE.md`)**](docs/DEVELOPER_GUIDE.md) · [**Troubleshooting**](docs/troubleshooting.md) |
+| **Lookup & Error Recovery** | [**Command Cheatsheet**](docs/cheatsheet.md) · [**Skill & Goldfish Reference (`DEVELOPER_GUIDE.md`)**](docs/DEVELOPER_GUIDE.md) · [**Troubleshooting**](docs/troubleshooting.md) |
 
 ---
 
 ## Quick Overview: The 8 Skills
 
-Start anywhere—run `/sdd-egm-audit` on an existing repository with zero setup, jump straight into `/sdd-egm-draft-and-discuss` for a single feature, or run the full multi-cut pipeline (a **cut** is one piece with a single job and a defined interface, designed, tested, and built on its own):
+> **Start at `/sdd-egm-draft-and-discuss` for smaller projects:** For self-contained builds—like creating an email bot or a dashboard to display key metrics—starting directly at `/sdd-egm-draft-and-discuss "<idea>"` (followed by `review` → `spec` → `spec-apply`) is likely enough. Reserve `/sdd-egm-brainstorm` for larger, ambiguous projects with multiple subsystems and lots of undetermined parameters.
 
-```mermaid
-flowchart TD
-    B["1. /sdd-egm-brainstorm<br/>Drafts docs/openspec/concepts_brief.md (DRAFT)"] --> CR["2. /sdd-egm-concept-review<br/>10 goldfish reviewers -> concepts_brief.md (HARDENED)"]
-    CR --> DD["3. /sdd-egm-draft-and-discuss<br/>Per-cut 3-stage design -> specs/&lt;cut&gt;/design.md"]
-    DD --> RV["4. /sdd-egm-review<br/>8 goldfish reviewers -> goldfish_review_report.md"]
-    RV --> SP["5. /sdd-egm-spec<br/>RFC 2119 & Gherkin compiler -> specs/&lt;cut&gt;/spec.md"]
-    SP --> AP["6. /sdd-egm-spec-apply<br/>Red tests -> SHA-256 lock -> Green code -> 6 code reviewers"]
-    AP -. "next cut in DAG" .-> DD
-```
+Pick the entry point that matches your starting state—`/sdd-egm-brainstorm` for a large multi-subsystem build (decomposing the system into ordered, independently testable **subsystems**, called **cuts** in `concepts_brief.md`), `/sdd-egm-draft-and-discuss` for a single project or feature, `/sdd-egm-review <plan.md>` for an existing design doc, or `/sdd-egm-audit` on existing code:
+
+* **1. Concept Phase (Once per Project)**: `/sdd-egm-brainstorm` → `/sdd-egm-concept-review`
+* **2. Subsystem Loop (Repeat for Each Subsystem)**: `/sdd-egm-draft-and-discuss` → `/sdd-egm-review` → `/sdd-egm-spec` → `/sdd-egm-spec-apply`
+* **Standalone (Run Any Time, Zero Setup)**: `/sdd-egm-audit`, `/sdd-egm-guide`
 
 | Phase | Command | Purpose |
 | :--- | :--- | :--- |
-| **Any Time (Zero Setup)** | `/sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 3 test reviewers and 6 code reviewers on a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo. |
-| **Any Time (Zero Setup)** | `/sdd-egm-guide [query]` | Shows a live per-cut progress table with the next command to run, answers questions, looks up flags, or runs `doctor` link/DAG checks. |
-| **Concept (Once per System)** | `/sdd-egm-brainstorm "<idea>"` | One-at-a-time interview + 3 approved stages producing `docs/openspec/concepts_brief.md` (`DRAFT`). |
-| **Concept (Optional Hardening)** | `/sdd-egm-concept-review` | 10-reviewer parallel stress-test, 4-table chat triage, and automated remediation (`HARDENED`). |
-| **Per Cut** | `/sdd-egm-draft-and-discuss [<cut> \| "<intent>"]` | Designs a planned cut from the brief, adds a new cut, or designs a standalone feature with no brief (`specs/<cut>/design.md`). |
-| **Per Cut (Optional Review)** | `/sdd-egm-review [<cut> \| <path/to/plan.md>]` | 8-reviewer stress-test on `design.md` or any standalone Markdown plan / `/plan` output. |
-| **Per Cut** | `/sdd-egm-spec <cut>` | Compiles `design.md` into numbered `REQ-XXXX` requirements and `GIVEN`/`WHEN`/`THEN` scenarios (`specs/<cut>/spec.md`). |
-| **Per Cut** | `/sdd-egm-spec-apply <cut>` | Test-first Red $\rightarrow$ 3 test reviewers $\rightarrow$ SHA-256 test lock $\rightarrow$ Green $\rightarrow$ 6 code reviewers $\rightarrow$ `[x]` verified boxes ticked in `spec.md`. |
+| **1. Concept (Once per Project)** | `/sdd-egm-brainstorm "<idea>"` | One-at-a-time interview + 3 approved stages producing `docs/openspec/concepts_brief.md` (`DRAFT`) with scope boundaries and ordered subsystem cuts. |
+| **1. Concept (Once per Project)** | `/sdd-egm-concept-review` | 10 goldfish agents stress-test the brief in parallel; after you triage findings in chat, the brief is marked `HARDENED`. |
+| **2. Per Subsystem** | `/sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
+| **2. Per Subsystem** | `/sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan / `/plan` output) before specs or tests are written. |
+| **2. Per Subsystem** | `/sdd-egm-spec <subsystem>` | Translates `design.md` into numbered, testable requirements and concrete scenarios (`specs/<subsystem>/spec.md`). |
+| **2. Per Subsystem** | `/sdd-egm-spec-apply <subsystem>` | Writes failing tests first → 3 test goldfish → locks tests → writes passing code → 6 code goldfish → checks off `[x]` requirements in `spec.md`. |
+| **Standalone (Zero Setup)** | `/sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 3 test goldfish and 6 code goldfish on a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo ([Audit Guide](docs/audit-guide.md)). |
+| **Standalone (Zero Setup)** | `/sdd-egm-guide [query]` | Shows a live per-subsystem progress table with the next command to run, answers questions, looks up flags, or runs `doctor` link checks. |
 
 ---
 
@@ -63,13 +80,13 @@ Install the whole repository (not only `skills/`), since the skills dispatch `ag
 
 ### Before Your First Run
 * **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm-spec-apply` and `/sdd-egm-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
-* **Host toolchains by archetype**: Standard `in_memory_library` cuts need only your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Only `packaged_service` cuts targeting a `Dockerfile`/`Containerfile` require `hadolint`, and only `declarative_infra` cuts targeting `*.tf`/`*.tofu` require `terraform` or `tofu` (checked upfront in Step 1).
-* **No `.env` required for the plugin**: SDD-EGM uses the models configured in your Antigravity session. [`.env.example`](.env.example) is only a reference template for target projects that declare live `Test Tier: eval` suites.
+* **Host tools**: Standard code subsystems need only your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
+* **No `.env` required for the plugin**: SDD-EGM uses the models configured in your Antigravity session. [`.env.example`](.env.example) is only an optional template for target projects running live model evaluations.
 
 <details>
-<summary><strong>Background Reviewer URL Permissions (Optional — avoids fetch prompts during unattended reviews)</strong></summary>
+<summary><strong>Background Goldfish URL Permissions (Optional — avoids fetch prompts during unattended runs)</strong></summary>
 
-Reviewers run unattended in the background. Web searches never prompt, whereas fetching a documentation page prompts unless pre-approved (reviewers stop fetching after the first denied fetch). To allow trusted documentation and package-registry fetches without prompts, add these domains in **Settings > General > Global Permissions** (or `"chat.tools.urls.autoApprove"` in `settings.json`):
+Goldfish agents run unattended in the background. Web searches never prompt, whereas fetching a documentation page prompts unless pre-approved (agents stop fetching after the first denied fetch). To allow trusted documentation and package-registry fetches without prompts, add these domains in **Settings > General > Global Permissions** (or `"chat.tools.urls.autoApprove"` in `settings.json`):
 
 ```json
 {
@@ -86,18 +103,6 @@ Reviewers run unattended in the background. Web searches never prompt, whereas f
 
 Allow specific documentation/registry domains rather than `*`, code forges (`github.com`, `githubusercontent.com`), or multi-tenant hosts (`readthedocs.io`, `run.app`): each allowed domain matches all of its subdomains and becomes reachable from sandboxed terminal commands.
 </details>
-
----
-
-## Plugin Self-Test
-
-```bash
-# Run unit tests with the Python standard library (zero external dependencies)
-python3 -m unittest discover -s tests -t . -v
-
-# Or run unit tests via pytest
-pytest tests/
-```
 
 ---
 

@@ -2,7 +2,7 @@
 
 Canonical skill-by-skill reference for **Elephant-Goldfish Spec-Driven Development (SDD-EGM)**—covering artifact schemas, case-study examples, what each of the **27 Goldfish reviewers** checks and rates as a blocker, and the **36-subagent** topology.
 
-* **Looking for an operational workflow guide?** Start with [**Guided Builder Playbook**](guided-builder.md) (PMs & domain experts), [**FDE Field Guide**](fde-field-guide.md) (customer engagements), or [**Developer Workflows**](developer-workflows.md) (software engineers).
+* **Looking for a practical how-to guide?** Start with [**Developer Workflows**](developer-workflows.md) (for developers, FDEs, and solo engineers) or the [**Guided Builder Playbook**](guided-builder.md) (plain-English walkthrough).
 * **Quick lookup & recovery**: [**Command Cheatsheet**](cheatsheet.md) · [**Troubleshooting & Recovery**](troubleshooting.md) · [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
 
 ---
@@ -41,7 +41,7 @@ Read more: [“Elephants, Goldfish, and the New Golden Age of Software Engineeri
 
 ## 2. Overview: What Each Skill Does
 
-Start anywhere: run `/sdd-egm-audit` on an existing repository with no setup, or use the lifecycle below to build a system cut by cut (a **cut** is one piece with a single job and a defined interface, designed, tested, and built on its own).
+Pick the entry point that matches what already exists in your repo—`/sdd-egm-audit` on existing code, `/sdd-egm-review <plan.md>` on an existing design doc, `/sdd-egm-draft-and-discuss` for a single self-contained project or feature, or `/sdd-egm-brainstorm` to decompose a larger system into ordered **subsystems** (called **cuts** in `concepts_brief.md`).
 
 ```text
 1. /sdd-egm-brainstorm       → docs/openspec/concepts_brief.md (DRAFT)
@@ -118,7 +118,7 @@ Refines a rough idea for a new system, then divides it into independently implem
 * **Review happens in `/sdd-egm-concept-review`**: Deliberately separate, so the brief is judged by independent reviewers that never saw the drafting conversation.
 
 ### Where Brainstorm Fits: Use It or Skip It?
-* **Use it or skip it?** Start here when the idea is still rough or you don't yet know how to split it—working out the split is brainstorm's job. If you already know exactly which single component you're building, go straight to `/sdd-egm-draft-and-discuss "<intent>"`. Both review skills are optional too: for a quick prototype, go from `draft-and-discuss` straight to `spec` and `spec-apply`.
+* **Use it or skip it?** Start here when the idea is still rough or you don't yet know how to split it—working out the split is brainstorm's job (followed by `/sdd-egm-concept-review` to harden the brief before designing individual cuts). If you already know you are building a single standalone component, start at `/sdd-egm-draft-and-discuss "<intent>"` and run `/sdd-egm-review <cut>` on its design.
 * **Cuts aren't final**: Missed something, or adding a feature later? `/sdd-egm-draft-and-discuss <new_cut>` adds it to the brief once its design is approved; rerunning `brainstorm` would replace the hardened brief. (An added cut isn't concept-reviewed unless you run `/sdd-egm-concept-review` again.)
 
 ### How It Works: Discuss First, Then Draft in Three Stages
@@ -149,7 +149,7 @@ Each cut entry in Section 5 of `concepts_brief.md` is what later steps build fro
 ```
 
 **Build Order (`url_shortener` case study):**
-`url_encoder` (`in_memory_library`) $\rightarrow$ `redirect_api` (`packaged_service`) $\rightarrow$ `database_infra` (`declarative_infra`). A cloud app gets separate app and infra cuts; each cut depends only on cuts listed before it.
+`url_encoder` (`in_memory_library`) → `redirect_api` (`packaged_service`) → `database_infra` (`declarative_infra`). A cloud app gets separate app and infra cuts; each cut depends only on cuts listed before it.
 
 | Field | How Later Steps Use It |
 | :--- | :--- |
@@ -210,7 +210,7 @@ Grouping findings into four tables lets you decide a whole table in one reply, s
 
 | Report Table | What Goes Here |
 | :--- | :--- |
-| **Table 1 — Macro Architecture** | Concept-wide problems resolved in the brief: contradictions, broken invariants, cycles. Every open blocker is here, even one about a single cut (e.g., `RSK-001` 🔴 Blocker, Security: `redirect_api` and `database_infra` share one superuser database identity $\rightarrow$ give each cut its own least-privilege identity). |
+| **Table 1 — Macro Architecture** | Concept-wide problems resolved in the brief: contradictions, broken invariants, cycles. Every open blocker is here, even one about a single cut (e.g., `RSK-001` 🔴 Blocker, Security: `redirect_api` and `database_infra` share one superuser database identity → give each cut its own least-privilege identity). |
 | **Table 2 — Cut Deferrals** | Issues specific to one cut (`[DEFERRED_TO_CUT: <cut_slug>]`), left for that cut's `design.md` to resolve. Never blockers. |
 | **Table 3 — Relitigations** | Findings that reopen a non-goal or an earlier settled decision. They cannot block, and are usually rejected as a batch, which reaffirms what was decided. |
 | **Table 4 — Minor Formatting** | Typos and markdown formatting. Usually accepted as a batch. |

@@ -2,7 +2,7 @@
 
 Single-page command, flag, and side-effect lookup for all **8 user-facing skills** and **36 background subagents** (`18 model: inherit` and `18 model: flash`).
 
-* **Role Guides**: [**Guided Builder**](guided-builder.md) · [**FDE Field Guide**](fde-field-guide.md) · [**Developer Workflows**](developer-workflows.md)
+* **Workflow Guides**: [**Developer Workflows**](developer-workflows.md) (Developers, FDEs & Solo Engineers) · [**Standalone Audit Guide**](audit-guide.md) (`--diff`, `--scope`, `--focus`) · [**Guided Builder Playbook**](guided-builder.md) (Plain-English Walkthrough)
 * **Deep Reference & Recovery**: [**27-Reviewer & Schema Reference (`DEVELOPER_GUIDE.md`)**](DEVELOPER_GUIDE.md) · [**Troubleshooting**](troubleshooting.md) · [**29-Slide Deck (PDF)**](assets/sdd-egm-overview.pdf)
 
 ---
@@ -34,4 +34,4 @@ Single-page command, flag, and side-effect lookup for all **8 user-facing skills
   * `/sdd-egm-audit --diff` — uncommitted changes (`git`, `hg`, or `jj`), including untracked files
   * `/sdd-egm-audit src/auth --scope code` — production code only (use `--scope code` on prototypes that have no test files yet)
   * `/sdd-egm-audit --focus "verify retry backoff matches the API spec"` — targeted risk/contract check (`AuditFocus`)
-* **Monorepo & Docroot Discovery**: Skills resolve `{openspec_root}` in order: `docs/openspec/` $\rightarrow$ `.openspec/` $\rightarrow$ default `docs/openspec/` (or `<subproject>/docs/openspec/` inside a monorepo subproject; `--spec-root <path>` on `/sdd-egm-spec`).
+* **Monorepo & Docroot Discovery**: Skills resolve `{openspec_root}` in order: `docs/openspec/` → `.openspec/` → default `docs/openspec/` (or `<subproject>/docs/openspec/` inside a monorepo subproject; `--spec-root <path>` on `/sdd-egm-spec`).

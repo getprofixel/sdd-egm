@@ -1,6 +1,6 @@
-# Guided Builder Playbook (PMs, Tech Leads & Domain Experts)
+# Guided Builder Playbook (Plain-English Walkthrough)
 
-This guide shows how to take an idea from a plain-English description to working, tested software using **SDD-EGM**—without needing to write code, tests, or Gherkin specifications by hand.
+This guide is for PMs, analysts, researchers, and anyone who wants a plain-English, step-by-step walkthrough of **SDD-EGM**—without needing to write code, tests, or Gherkin specifications by hand.
 
 * **Prefer a visual flip-through first?** Open the [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf).
 * **Hit an error or stuck state?** Jump to [**Troubleshooting & Recovery**](troubleshooting.md).
@@ -62,13 +62,12 @@ Open an empty folder (or an existing repository) in Antigravity. SDD-EGM works i
    * To advance to the next stage, reply **`Approved`** in plain chat.
    * Anything else (a question or a tweak) revises the current stage and waits for your **`Approved`** again.
 
-### Step 3: Stress-Test the Plan (Optional for Quick Prototypes)
+### Step 3: Harden the Plan With Goldfish Agents
 
-* After `/sdd-egm-brainstorm`, run `/sdd-egm-concept-review` (10 reviewers check the whole concept).
-* After `/sdd-egm-draft-and-discuss`, run `/sdd-egm-review <cut_name>` (8 reviewers check that cut's design).
+Before any tests or code are written, run the Goldfish review pass to catch missing edge cases, security risks, and unclear assumptions while changes are still cheap:
 
-> [!NOTE]
-> **Building a quick prototype?** You can skip both review commands and jump straight from `/sdd-egm-draft-and-discuss` to `/sdd-egm-spec <cut_name>`.
+* After `/sdd-egm-brainstorm`, run **`/sdd-egm-concept-review`** (10 goldfish agents stress-test the brief and promote it to `HARDENED`).
+* After `/sdd-egm-draft-and-discuss`, run **`/sdd-egm-review <cut_name>`** (8 goldfish agents stress-test that cut's `design.md`).
 
 #### How to Handle Review Triage Without Getting Overwhelmed
 When reviewers finish, you are offered 3 ways to review their findings:

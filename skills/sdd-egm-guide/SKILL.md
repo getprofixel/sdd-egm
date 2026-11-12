@@ -152,7 +152,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 2. **Reference Command Matrix**:
    * Read and refer to `"<plugin_root>/docs/cheatsheet.md"` (and `"<plugin_root>/docs/troubleshooting.md"` when troubleshooting an error).
 3. **Background Run Setup**:
-   * When asked about permission prompts or unattended runs, explain that web searches never prompt but page fetches do, and point to `"<plugin_root>/README.md"` ("Background Reviewer URL Permissions" under Install & Setup) for the sites to allow once in Settings > General > Global Permissions.
+   * When asked about permission prompts or unattended runs, explain that web searches never prompt but page fetches do, and point to `"<plugin_root>/README.md"` ("Background Goldfish URL Permissions" under Install & Setup) for the sites to allow once in Settings > General > Global Permissions.
 
 ---
 
