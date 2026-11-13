@@ -37,13 +37,13 @@ You audit proposed architectural concepts, delivery archetypes, cloud resource t
 ## Audit Checks
 
 1. **Archetype Fast-Pass & Archetype Ambiguity Handling**:
-   * **Archetype Fast-Pass**: If the target specification or concept declares `sdd_cut_archetype` or all Section 5 per-cut `Archetype:` entries (or legacy `sdd_delivery_archetype`) as `in_memory_library`, or requires zero physical cloud infrastructure, immediately emit a deterministic PASS and terminate:
+   * **Archetype Fast-Pass**: If the target specification or concept declares `sdd_cut_archetype` or all Section 5 per-cut `Archetype:` entries as `module`, or requires zero physical cloud infrastructure, immediately emit a deterministic PASS and terminate:
    ```markdown
-   ### 🟢 PASS: In-Memory Library Archetype
+   ### 🟢 PASS: Module Archetype
    * **Lens**: Declarative Infrastructure & Topology
-   * **Evaluation Summary**: Subsystem cuts are in_memory_library with zero physical cloud infrastructure or containerization dependencies. Infrastructure audit satisfied via deterministic Archetype Fast-Pass.
+   * **Evaluation Summary**: Subsystem cuts are `module` cuts with zero physical cloud infrastructure or containerization dependencies. Infrastructure audit satisfied via deterministic Archetype Fast-Pass.
    ```
-   * **Ambiguous Delivery Archetype**: If any Section 5 cut omits `Archetype:` (and no legacy `sdd_delivery_archetype` is declared) or declares an ambiguous archetype, emit a `🟡 Major` finding citing `Ambiguous Delivery Archetype`.
+   * **Ambiguous Delivery Archetype**: If any Section 5 cut omits `Archetype:` or declares an ambiguous archetype, emit a `🟡 Major` finding citing `Ambiguous Delivery Archetype`.
 2. **Cloud Deployability, Runtime Feasibility & Ephemerality**:
    * Verify proposed workloads execute on standard compute runtimes (containers, serverless, VMs) treating local disk as strictly ephemeral.
    * Persistent state must decouple to managed databases or object storage.

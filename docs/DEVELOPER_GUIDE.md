@@ -137,7 +137,7 @@ Each cut entry in Section 5 of `concepts_brief.md` is what later steps build fro
 ### Cut: `url_encoder`
 * **Target Spec:** `docs/openspec/specs/url_encoder/spec.md`
 * **Core Role:** Encodes IDs as 6-char Base62 short codes and back.
-* **Archetype:** `in_memory_library`
+* **Archetype:** `module`
 * **Status:** Proposed
 * **Depends on:** None
 * **Data Boundaries:** `encode_id(int) -> str` · `decode_code(str) -> int`
@@ -149,13 +149,13 @@ Each cut entry in Section 5 of `concepts_brief.md` is what later steps build fro
 ```
 
 **Build Order (`url_shortener` case study):**
-`url_encoder` (`in_memory_library`) → `redirect_api` (`packaged_service`) → `database_infra` (`declarative_infra`). A cloud app gets separate app and infra cuts; each cut depends only on cuts listed before it.
+`url_encoder` (`module`) → `redirect_api` (`container_service`) → `database_infra` (`infra`). A cloud app gets separate app and infra cuts; each cut depends only on cuts listed before it.
 
 | Field | How Later Steps Use It |
 | :--- | :--- |
 | **Target Spec** | Where `/sdd-egm-spec` will write the cut's spec. |
 | **Core Role · Data Boundaries · Key Capabilities** | Anchor the scope of `/sdd-egm-draft-and-discuss <cut>`. Boundaries list what crosses between cuts, not full schemas. |
-| **Archetype** | Inherited by `draft-and-discuss` (no re-prompt); tailors downstream review and test rules (`in_memory_library`, `packaged_service`, `declarative_infra`). |
+| **Archetype** | Inherited by `draft-and-discuss` (no re-prompt); tailors downstream review and test rules (`module`, `container_service`, `infra`). |
 | **Depends on** | Only cuts listed above it. `draft-and-discuss` and `guide` use it to pick the next unblocked cut to design. |
 | **Verification Invariant** | Testable acceptance criterion for this cut alone. |
 | **Upholds** | The cross-cut rules (`CINV-n`) this cut must satisfy. |
@@ -199,7 +199,7 @@ Reviewers never see the drafting conversation, so a decision that isn't written 
 | **Economics** (`sdd_egm_gb_economics`) | `flash` | Memory and CPU at peak load, unbounded queues, storage growth and cleanup, token and API costs, hosting budgets. | Unbounded memory that ends in out-of-memory crashes, runaway token use that blows the API budget, or runaway storage growth. |
 | **Migration** (`sdd_egm_gb_migration`) | `flash` | Additive-only schema changes, backward and forward compatibility, config migration and deprecation, zero-downtime rollout, instant rollback. | A migration that permanently loses or corrupts data, a breaking format change with no recovery path, or no way to roll back. |
 | **SRE** (`sdd_egm_gb_sre`) | `flash` | Telemetry and error codes, failures contained within a cut, timeouts and circuit breakers, graceful shutdown or exit codes. SLOs are left to you. | A failure that cascades across cuts, an unhandled `SIGTERM` that corrupts data or crashes the service, or no error isolation on critical paths. |
-| **Packaging** (`sdd_egm_gb_packaging`)<br>*(Auto-passes if every cut is an `in_memory_library`)* | `flash` | Packaging that fits each archetype, lean imports from trusted, verified sources, large assets kept out of packages, OS and CPU coverage for binaries. | Forcing C or Rust compilers onto users, a container target with no container cut, multi-GB models in the package, or imported libraries an attacker could swap for malicious code. |
+| **Packaging** (`sdd_egm_gb_packaging`)<br>*(Auto-passes if every cut is `module`)* | `flash` | Packaging that fits each archetype, lean imports from trusted, verified sources, large assets kept out of packages, OS and CPU coverage for binaries. | Forcing C or Rust compilers onto users, a container target with no container cut, multi-GB models in the package, or imported libraries an attacker could swap for malicious code. |
 | **Security** (`sdd_egm_gb_security`) | `flash` | Auth, least-privilege identities, secrets, input validation, PII isolation, rate limits, SSRF, audit logs. Each finding names the untrusted source, boundary, and affected resource. | Unauthenticated access to sensitive data, unsafe deserialization of untrusted input, a shared superuser identity, plaintext secrets, or broken encryption. |
 | **Infrastructure** (`sdd_egm_gb_infrastructure`)<br>*(Auto-passes if there's no cloud infra)* | `flash` | Stateless compute, state in managed storage, private networking and connection pooling, separate environments, phased deploys with smoke tests. | App logic and infra in one cut, state on local disk, circular cloud dependencies, big-bang deploys with no checkpoints, or exceeding hard provider limits. |
 | **Agentic Safety** (`sdd_egm_gb_agentic_safety`)<br>*(Auto-passes if there's no AI)* | `flash` | Guardrails on dangerous tools, explicit limits on loops and recursion, defenses against prompt injection and cross-agent state poisoning, and enforced (not prose-only) human approval for high-impact actions. | An agent that can run dangerous tools unchecked, a runaway loop that exhausts resources, prompt injection or state poisoning that bypasses guardrails, or prose-only ("ask first") approval on destructive actions. |
@@ -327,7 +327,7 @@ Eight independent Goldfish reviewers stress-test `design.md` in parallel before 
 | **Hostile Critic** (`sdd_egm_gr_hostile_critic`) | `inherit` | Attacks the design, looking for single points of failure, cascading failures, races and deadlocks, hostile or worst-case inputs, and unbounded resource use. | A critical single point of failure, an unmitigated race or deadlock, unbounded resource use, or no circuit breaker where a failure would cascade. |
 | **Codebase Grounding** (`sdd_egm_gr_codebase_details`) | `flash` | Searches the repository to confirm that every file, function, and import the design names exists, and that its changes won't break existing callers. | A path in an existing module that doesn't exist, a signature change that breaks callers, or an import of something that isn't there. |
 | **Implementation Readiness** (`sdd_egm_gr_implementation_readiness`) | `inherit` | Asks whether a person or agent could build it with no decisions left open: every file listed, every branch mapped to a test, test commands given, and evals planned for any AI behavior. | Open decisions, missing files or test commands, or agent actions the evals miss. Services and infra must start with a thin end-to-end version. |
-| **Operability** (`sdd_egm_gr_operability`)<br>*(Auto-passes for `in_memory_library`)* | `flash` | Checks what it takes to run in production: graceful shutdown and draining, separate health and readiness checks, container packaging, infrastructure code, and runbooks. | No `SIGTERM` handling, health and readiness checks not separated, an invalid container recipe, or app logic mixed into infra code. |
+| **Operability** (`sdd_egm_gr_operability`)<br>*(Auto-passes for `module`)* | `flash` | Checks what it takes to run in production: graceful shutdown and draining, separate health and readiness checks, container packaging, infrastructure code, and runbooks. | No `SIGTERM` handling, health and readiness checks not separated, an invalid container recipe, or app logic mixed into infra code. |
 | **Conciseness** (`sdd_egm_gr_conciseness`) | `flash` | Trims prose that repeats tables, boilerplate, and legalese without losing technical detail, so the agents that build from the design waste less context. | Bloat bad enough to block understanding or exhaust the context of the agents that read the design. |
 
 ### Triage Walkthrough: From Finding to Fix (`url_encoder` Example)
@@ -394,7 +394,7 @@ The test writer (`sdd_egm_red_implementer`) and the coder (`sdd_egm_green_implem
 
 ![Red, Green, and Review swimlanes in /sdd-egm-spec-apply](assets/diagrams/spec-apply-red-green.png)
 
-*(Pure `declarative_infra` cuts with only `linter`/`probe` requirements take a shorter path: no unit tests, reviewer swarms, or test lock, and one approval stop at the end.)*
+*(Pure `infra` cuts with only `linter`/`probe` requirements take a shorter path: no unit tests, reviewer swarms, or test lock, and one approval stop at the end.)*
 
 ### 9.2 What the Test Reviewers Check (Before Any Code)
 
@@ -431,9 +431,9 @@ Provides a read-only, 4-mode ambient navigator that inspects your workspace (`do
    ```
    | Subsystem Cut | Archetype | Discussion | Design | Spec | Applied | Next Slash Command |
    | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-   | `url_encoder` | `in_memory_library` | `[DONE]` | `[DONE]` | `[DONE]` | `[DONE]` | `Complete` |
-   | `redirect_api` | `packaged_service` | `[TODO]` | `[TODO]` | `[TODO]` | `[TODO]` | `/sdd-egm-draft-and-discuss redirect_api` |
-   | `database_infra` | `declarative_infra` | `[TODO]` | `[TODO]` | `[TODO]` | `[TODO]` | `Blocked (waiting on: redirect_api)` |
+   | `url_encoder` | `module` | `[DONE]` | `[DONE]` | `[DONE]` | `[DONE]` | `Complete` |
+   | `redirect_api` | `container_service` | `[TODO]` | `[TODO]` | `[TODO]` | `[TODO]` | `/sdd-egm-draft-and-discuss redirect_api` |
+   | `database_infra` | `infra` | `[TODO]` | `[TODO]` | `[TODO]` | `[TODO]` | `Blocked (waiting on: redirect_api)` |
 
 2. **Mode 2 (Conceptual Tutor)**: Answers questions about how SDD-EGM works (e.g., `/sdd-egm-guide "Why are design.md and spec.md separate?"`).
 3. **Mode 3 (Command Cheatsheet Lookup)**: Displays command syntax and flags from [`docs/cheatsheet.md`](cheatsheet.md).

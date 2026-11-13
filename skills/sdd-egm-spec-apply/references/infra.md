@@ -1,6 +1,6 @@
-# `/sdd-egm-spec-apply` Reference: Declarative Track (`declarative_infra`)
+# `/sdd-egm-spec-apply` Reference: Infrastructure Track (`infra`)
 
-## Step 2: Red Phase — Track B: Declarative Track (`declarative_infra`)
+## Step 2: Red Phase — Track B: Infrastructure Track (`infra`)
 1. **Non-Destructive Red Baseline Evaluation**:
    * Extract target manifest file paths from `* **Target File:** [<path>]` metadata bullets in `spec.md`.
    * Extract checklist of required cloud resource blocks from specification scenarios.
@@ -12,7 +12,7 @@
 2. **Emit Declarative Baseline Diagnostic**:
    * Output `RED_PHASE_DECLARATIVE_BASELINE: status=<STATUS>, manifests_found=<count>, missing_directives=<count>`.
 
-## Step 4: Green Phase — Track B: Declarative Track (`declarative_infra`)
+## Step 4: Green Phase — Track B: Infrastructure Track (`infra`)
 1. **Manifest Authoring**:
    * If `red_phase_status` is `NOT_APPLICABLE (PRESERVED_EXISTING)` and not in Option 2 remediation, manifest authoring is bypassed to protect custom configurations.
    * If entering from Step 6 Option 2 (`operational_status: REMEDIATION_PENDING`), bypass guard is explicitly overridden, allowing targeted adjustments.
@@ -28,11 +28,11 @@
    * Verify static validation exit code 0.
    * Inspect manifest: physically verify all specification cloud resource blocks are present as active, functional code. Empty manifests or commented stubs fail with `SEMANTIC_DIRECTIVE_MISSING: <missing_resources>`.
 4. **Confirmation Bypass**:
-   * Confirmation 2 is bypassed for `declarative_infra`, flowing directly to Step 5.
+   * Confirmation 2 is bypassed for `infra`, flowing directly to Step 5.
 
-## Step 5: Post-Green Hygiene — Track C: Declarative Track (`declarative_infra`)
+## Step 5: Post-Green Hygiene — Track C: Infrastructure Track (`infra`)
 1. **Critic Bypass & Inline 4-Point Manifest Hygiene Audit**:
-   * Procedural code critics (`sdd_egm_synthesizer_code_critic`) and Confirmation 3 are bypassed on `declarative_infra` cuts.
+   * Procedural code critics (`sdd_egm_synthesizer_code_critic`) and Confirmation 3 are bypassed on `infra` cuts.
    * Orchestrator conducts active inline 4-point manifest hygiene audit:
      - Point 1 (Zero Plaintext Secrets): Scan for hardcoded API keys, tokens, or credentials.
      - Point 2 (Least-Privilege IAM): Verify IAM roles avoid wildcard administrative grants (`roles/owner`, `*`).

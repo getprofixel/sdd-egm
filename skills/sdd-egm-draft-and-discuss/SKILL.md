@@ -47,18 +47,18 @@ The orchestrator dynamically resolves its operational branch based on input para
 1. **Roadmap Cut Mode**:
    * Activated when `concepts_brief.md` is present and the target matches a declared Section 5 cut slug.
    * Anchors scope strictly to declared Section 5 capabilities, constraints, and assigned architectural decisions.
-   * Bypasses cut archetype selection prompts (inheriting the declared cut archetype from Section 5 of `concepts_brief.md`—never the legacy top-level `sdd_delivery_archetype` unless Section 5 omits `Archetype:`—and normalizing legacy `packaged_container` -> `packaged_service`).
+   * Bypasses cut archetype selection prompts (inheriting the declared cut archetype from Section 5 of `concepts_brief.md`).
    * Resolves every `CINV-` ID on the cut's `Upholds:` line against `### Core Invariants` in Section 1 of `concepts_brief.md`, and carries each rule into the design's System Invariants (Section 2) as an `INV-` entry that cites its `CINV-` ID, so Subsection 4.2 maps it to a verification tier. If an ID is missing from Section 1, report it in chat instead of guessing the rule.
 2. **Ad-Hoc Roadmap Cut Mode**:
    * Activated when `concepts_brief.md` is present but the input is freeform intent or an undeclared slug.
    * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
-   * Confirms the cut archetype across `{in_memory_library, packaged_service, declarative_infra}` during Phase 1 Socratic discovery before staging `.design_draft.md` (recommending `in_memory_library` for internal domain or algorithmic cuts and reserving `packaged_service` for the network/daemon entrypoint cut, without hijacking Turn 1).
+   * Confirms the cut archetype across `{module, container_service, infra}` during Phase 1 Socratic discovery before staging `.design_draft.md` (recommending `module` for code, CLI, or AI/agent modules and reserving `container_service` strictly for containerized server/daemon entrypoints, without hijacking Turn 1).
    * Conducts discovery in cut isolation.
    * Upon final `design.md` promotion, atomically appends the new cut block and corresponding Mermaid DAG node to Section 5 of `concepts_brief.md`. Write the block in the `/sdd-egm-brainstorm` Section 5 format: a `### Cut:` heading followed by the slug in backticks (``### Cut: `<subsystem_id>` ``), then the `* **Label:**` bullets `Target Spec`, `Core Role`, `Archetype`, `Status` (`Proposed`), `Depends on`, `Data Boundaries`, `Key Capabilities`, `Verification Invariant`, and `Upholds` (`None` unless the developer names `CINV-` IDs). Use the slug as its Section 3 Mermaid node ID and draw each edge from prerequisite to dependent.
 3. **Standalone Zero-Brief Mode**:
    * Activated when `concepts_brief.md` is absent entirely.
    * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
-   * Confirms the cut archetype across `{in_memory_library, packaged_service, declarative_infra}` during Phase 1 Socratic discovery before staging `.design_draft.md` (recommending `in_memory_library` for internal domain or algorithmic cuts and reserving `packaged_service` for the network/daemon entrypoint cut, without hijacking Turn 1).
+   * Confirms the cut archetype across `{module, container_service, infra}` during Phase 1 Socratic discovery before staging `.design_draft.md` (recommending `module` for code, CLI, or AI/agent modules and reserving `container_service` strictly for containerized server/daemon entrypoints, without hijacking Turn 1).
    * Bootstraps `{openspec_root}` as `docs/openspec/` (or `<subproject>/docs/openspec/` in a monorepo) if missing, creating `{openspec_root}/specs/<subsystem_id>/` without raising missing-brief diagnostics.
    * Conducts discovery in complete cut isolation and skips roadmap synchronization on promotion.
 
@@ -91,7 +91,7 @@ Conduct focused, 1-by-1 single-question Socratic interviews to align requirement
      1. **Target Project's Evaluation Harness Stack**: `Eval Runner & SDK Stack`, `Tool-Call & Trajectory Interception Mechanism`, and `LLM Judge Framework/Model`.
      2. **Invariant Grading Policy**: Which behavioral invariants and flows are verified via `Deterministic Tool-Call Check` (tool-call trajectory/schema assertions) vs. `LLM-as-a-Judge` vs. `Hybrid` (`Hybrid (Tool-Call Check + Judge)`).
 2. **Zero-Eval Fast-Path**:
-   * For purely deterministic code, CLI scripts, or `declarative_infra` cuts with zero runtime LLM/agent behavior (or when the engineer explicitly opts out of LLM evaluations for the cut), skip evaluation questioning and record `Eval Scope: None (Purely Deterministic Cut — Verified 100% via Hermetic Unit Tests and Static Linters)` in Section 4.
+   * For purely deterministic code, CLI scripts, or `infra` cuts with zero runtime LLM/agent behavior (or when the engineer explicitly opts out of LLM evaluations for the cut), skip evaluation questioning and record `Eval Scope: None (Purely Deterministic Cut — Verified 100% via Hermetic Unit Tests and Static Linters)` in Section 4.
 
 ### 1.4 External Platform Currency & Superseding Features
 1. **Current Versions**: Whenever the cut calls external APIs, SDKs, or models, search the provider's official documentation, changelog, and deprecation pages before asking the engineer to confirm the current stable versions to use (model IDs, SDK packages and versions, API versions).

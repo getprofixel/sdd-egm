@@ -46,8 +46,8 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * Extract concept specification fields:
      - `Hypothesis`: Extracted from Section 1 (`## 1. Executive Summary & Core Tenets`).
      - `CandidateCuts`: Extracted from Section 5 headings (`### Cut: ...`).
-     - `CutArchetypes`: Extracted from each Section 5 cut's `* **Archetype:**` bullet (`in_memory_library`, `packaged_service` [legacy alias: `packaged_container`], or `declarative_infra`; falling back to legacy frontmatter `sdd_delivery_archetype` only if a brief predates per-cut archetypes).
-   * **Malformed Brief Check**: If `Hypothesis`, `CandidateCuts`, or per-cut `Archetype:` declarations (or legacy `sdd_delivery_archetype`) are missing, unparseable, or malformed, halt execution immediately with an actionable diagnostic before dispatching the review swarm.
+     - `CutArchetypes`: Extracted from each Section 5 cut's `* **Archetype:**` bullet (`module`, `container_service`, or `infra`).
+   * **Malformed Brief Check**: If `Hypothesis`, `CandidateCuts`, or per-cut `Archetype:` declarations are missing, unparseable, or malformed, halt execution immediately with an actionable diagnostic before dispatching the review swarm.
 2. **Direct TargetFile Dispatch Payload Construction**:
    * Construct the review dispatch payload for `sdd_egm_synthesizer_brainstorm`:
      - `TargetFile`: `{openspec_root}/concepts_brief.md`

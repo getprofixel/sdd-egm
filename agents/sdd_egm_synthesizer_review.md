@@ -40,7 +40,7 @@ Upon receiving the review dispatch payload via `invoke_subagent`:
    * Instruct case-insensitive envelope key parsing for incoming payloads.
    * Extract `TargetFile` unconditionally. Ingest full target file without line partitioning.
    * Tolerant payload ingestion rule: silently ignore and drop any legacy partition parameters.
-   * In-Memory Library Fast-Pass & Pruning: Check `TargetArchetype`. If archetype is `in_memory_library`, prune or omit `sdd_egm_gr_operability` from the active review pool and record `🟢 PASS: In-Memory Library Fast-Pass (Operability review omitted for pure in-memory library)` under the Executive Summary.
+   * Module Archetype Fast-Pass & Pruning: Check `TargetArchetype`. If archetype is `module`, prune or omit `sdd_egm_gr_operability` from the active review pool and record `🟢 PASS: Module Fast-Pass (Operability review omitted for non-containerized module)` under the Executive Summary.
    * Fail-Safe Fallback: On unrecognized or missing archetype, fall back to default full roster enqueue.
 2. **Context Ingestion for Relitigation Identification**:
    * Inspect `TargetArtifact` in the dispatch payload. If `TargetArtifact` is omitted, default to `{openspec_root}/specs/<subsystem_id>/goldfish_review_report.md` (when `SubsystemId` is available) or `<target_dir>/<plan_stem>_goldfish_review_report.md`.

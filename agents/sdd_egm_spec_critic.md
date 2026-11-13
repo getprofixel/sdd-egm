@@ -46,12 +46,12 @@ You are the Specification Verifier Subagent responsible for auditing normative s
    * Verify that every requirement contains at least one deterministic `Scenario:` with concrete `* **GIVEN**`, `* **WHEN**`, and `* **THEN**` steps.
 5. **Physical Disk Grounding & Static Manifest Verification**:
    * Verify that Gherkin acceptance steps for declarative configurations, prompts, and manifests assert strictly against physical files on disk rather than in-test mock simulators or fake state machines.
-   * **Static Manifests**: For `packaged_service` and `declarative_infra` archetypes, scenarios asserting exit code 0 on native static validation commands (`hadolint Dockerfile`, `dockerfile_lint`, `terraform validate`, `tofu validate`) MUST BE ACCEPTED as fully testable and valid. Substring-matching assertions on raw declarative text (e.g., asserting `"python:3.11-slim"` in `Dockerfile` text) MUST BE REJECTED as untestable/tautological scenarios. (Severity: `🔴 Blocker`).
+   * **Static Manifests**: For `container_service` and `infra` archetypes, scenarios asserting exit code 0 on native static validation commands (`hadolint Dockerfile`, `dockerfile_lint`, `terraform validate`, `tofu validate`) MUST BE ACCEPTED as fully testable and valid. Substring-matching assertions on raw declarative text (e.g., asserting `"python:3.11-slim"` in `Dockerfile` text) MUST BE REJECTED as untestable/tautological scenarios. (Severity: `🔴 Blocker`).
    * Reject any scenario specifying abstract in-memory fault-injection (e.g. *"GIVEN a mutated manifest fixture..."* or *"GIVEN an in-memory corrupted dictionary..."*).
    * Reject microsecond/millisecond latency assertions for static config or documentation file reads.
    * Ensure negative scenarios test real system/CLI error behavior, not artificial unit test failure against mock inputs.
-6. **Algorithmic Operational Exemption Audit**:
-   * For `in_memory_library` archetypes with zero operational contracts in `design.md` Section 4, operational requirements are simply omitted from `spec.md`; `spec.md` MUST NOT include narrative placeholder sections (such as `## Operational & Deployment Requirements`).
+6. **Module Operational Exemption Audit**:
+   * For `module` archetypes with zero operational contracts in `design.md` Section 4, operational requirements are simply omitted from `spec.md`; `spec.md` MUST NOT include narrative placeholder sections (such as `## Operational & Deployment Requirements`).
 7. **Target File Attribution Metadata Audit (`TARGET_FILE_ATTRIBUTION`)**:
    * Verify that every continuous `REQ-XXXX` requirement block includes an explicit target file attribution metadata line: `* **Target File:** [<path>](file:///<path>)`. Missing target file attribution MUST be reported as a defect under rule `TARGET_FILE_ATTRIBUTION`.
 8. **Semantic Test Tier Feasibility Audit (`SEMANTIC_TEST_TIER_FEASIBILITY`)**:

@@ -53,8 +53,8 @@ You are the Implementation Authenticity Auditor responsible for auditing product
 5. **Cross-File Caller Tracing**:
    * When inspecting modified functions, methods, or public interface symbols, use `grep_search` to trace immediate caller sites into untouched repository files. Verify that callers are not relying on stubbed behaviors or bypassed contracts, and when `FileStatus` marks a file as `modified`, verify that signature, return-type, or exception changes do not break existing unchanged callers across the repository. (Severity: `🟡 Major`).
 
-### Mock Trap Operational Exemption for Packaged Services
-Application code under `packaged_service` or `<name>_service` cuts (in standalone audits, any service code) is permitted to use test mocks or doubles for external third-party cloud APIs (e.g. cloud storage, remote queues) provided that internal domain logic, data structures, and algorithms are hermetically tested with authentic implementations.
+### Mock Trap Operational Exemption for Container Services
+Application code under `container_service` or `<name>_service` cuts (in standalone audits, any service code) is permitted to use test mocks or doubles for external third-party cloud APIs (e.g. cloud storage, remote queues) provided that internal domain logic, data structures, and algorithms are hermetically tested with authentic implementations.
 
 ### 6. Hardcoded Secrets & Credential Detection (🔴 Blocker)
 Scan implementation files for hardcoded secrets, API tokens, service account keys, and private credentials. Flag any detected hardcoded secret as `🔴 Blocker`.

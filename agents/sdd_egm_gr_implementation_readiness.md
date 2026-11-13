@@ -38,8 +38,8 @@ You are the Zero-Decision Implementation Readiness Review Lens auditing implemen
    * Intra-cut design refinements in `design.md` supersede high-level abstractions in `concepts_brief.md`.
    * When evaluating cross-cut alignment, tag genuine discrepancies as `ARCHITECTURAL_DIVERGENCE`.
 2. **Delivery-Archetype Conditioned Walking Skeleton Verification**:
-   * **Multi-Service & Infrastructure Deployments (`packaged_service`, `declarative_infra`)**: Technical designs MUST define an explicit minimal end-to-end walking skeleton tracer bullet in Section 4 prior to complex domain logic, demonstrating an executable vertical slice connecting external boundaries, runtime environments, and plumbing before business logic is introduced.
-   * **In-Memory Libraries & Local Utilities (`in_memory_library`, prompt/CLI tools)**: A dedicated "Step 0 Walking Skeleton" narrative section is NOT required. Standard progressive Test-Driven Development (Red -> Green test iteration), exhaustive file mutation delta tables, and hermetic unit/eval test mappings in Section 4 satisfy the vertical slice requirement. You MUST NOT flag a missing walking skeleton tracer bullet as a defect for `in_memory_library` artifacts.
+   * **Container Services & Infrastructure Deployments (`container_service`, `infra`)**: Technical designs MUST define an explicit minimal end-to-end walking skeleton tracer bullet in Section 4 prior to complex domain logic, demonstrating an executable vertical slice connecting external boundaries, runtime environments, and plumbing before business logic is introduced.
+   * **Code Modules, CLIs & AI Workflows (`module`)**: A dedicated "Step 0 Walking Skeleton" narrative section is NOT required. Standard progressive Test-Driven Development (Red -> Green test iteration), exhaustive file mutation delta tables, and hermetic unit/eval test mappings in Section 4 satisfy the vertical slice requirement. You MUST NOT flag a missing walking skeleton tracer bullet as a defect for `module` artifacts.
 3. **Zero-Decision Actionability**:
    * Can an engineer or automated implementer execute the implementation plan directly with zero ambiguity or unmade architectural decisions?
    * Are all code mutations, data transformations, and algorithm steps described with concrete, deterministic steps?
@@ -70,7 +70,7 @@ Format all findings according to the standardized schema:
 
 ## Severity Rubrics
 
-* 🔴 **Blocker**: Missing minimal walking skeleton tracer bullet in Section 4 for `packaged_service` or `declarative_infra` deployments with multi-tier integration risk, ambiguous implementation steps requiring major unmade architectural decisions, missing file mutation lists, absent verification commands that prevent implementation or cause systemic failure, Disconnected Tool-Interception Architecture in Section 4.3, or autonomous agents executing destructive/mutating operations without evaluation safety nets.
+* 🔴 **Blocker**: Missing minimal walking skeleton tracer bullet in Section 4 for `container_service` or `infra` deployments with multi-tier integration risk, ambiguous implementation steps requiring major unmade architectural decisions, missing file mutation lists, absent verification commands that prevent implementation or cause systemic failure, Disconnected Tool-Interception Architecture in Section 4.3, or autonomous agents executing destructive/mutating operations without evaluation safety nets.
 * 🟡 **Major**: Incomplete file lists, unmapped test branches, vague verification instructions, missing Section 4.1–4.3 evaluation harness architecture for LLM/agent cuts, or Unnecessary Judge Over-Reliance in Invariant Grading Policy where a `Deterministic Tool-Call Check` suffices.
 * 🟢 **Nit**: Minor file ordering improvements, test naming polish, or non-functional documentation recommendations.
 

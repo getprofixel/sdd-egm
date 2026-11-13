@@ -23,7 +23,7 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 ## 2. Plain-English Glossary (10 Terms You Will See)
 
 * **Cut**: One self-contained building block of your project (for example, `url_encoder` or `billing_rules`) designed, tested, and built on its own.
-* **Archetype**: How a cut is delivered. Pick **`in_memory_library`** whenever unsure (ordinary code, logic, CLI modules, or functions). Only pick **`packaged_service`** when you need a Dockerfile + HTTP/daemon entrypoint, or **`declarative_infra`** when writing Terraform/OpenTofu cloud config.
+* **Archetype**: How a subsystem is delivered. Pick **`module`** whenever unsure (normal code, CLIs, web logic without Docker, or AI agents). Only pick **`container_service`** when packaging a server with a `Dockerfile`, or **`infra`** when writing Terraform/OpenTofu cloud configs.
 * **Elephant**: Your main chat session. It remembers your goals and writes decisions into files on disk so context is never lost.
 * **Goldfish**: Fresh background reviewer agents. They read only the written files—never your chat—so they critique the plan objectively instead of agreeing with earlier assumptions.
 * **Invariant (`CINV-1` / `INV-1`)**: A business or technical rule that must never break (for example, *"every short code resolves to at most one URL"*).

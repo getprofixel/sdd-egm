@@ -17,7 +17,7 @@ It executes a two-phase interactive workflow that separates multi-turn Socratic 
 * **Phase 1 (Socratic Concept & Scope Discovery)**: Conducts multi-turn, 1-by-1 Socratic questioning to explore the problem hypothesis, target workflows, functional goals, explicit non-goals (YAGNI), hard constraints, and high-level decomposition boundaries until explicit developer consensus is reached—before staging `.concepts_brief_draft.md` or requesting stage approval.
 * **Phase 2 (3-Stage Concept Drafting & Stage Approvals)**:
   * **Stage 1 (Intent, Scope & Hard Constraints)**: Stages the agreed problem statement, goals, non-goals, and hard constraints into `.concepts_brief_draft.md` for Stage 1 approval.
-  * **Stage 2 (Architecture, Per-Cut Archetypes & Candidate Cuts)**: Establishes candidate subsystem cuts, assigns each cut its own per-cut delivery archetype (`in_memory_library`, `packaged_service`, or `declarative_infra`), and builds the acyclic dependency DAG for Stage 2 approval.
+  * **Stage 2 (Architecture, Per-Cut Archetypes & Candidate Cuts)**: Establishes candidate subsystem cuts, assigns each cut its own per-cut delivery archetype (`module`, `container_service`, or `infra`), and builds the acyclic dependency DAG for Stage 2 approval.
   * **Stage 3 (Invariants & Synthesis)**: Confirms cross-cut invariants with the developer and presents the complete synthesized concept brief at Stage 3, publishing canonical `concepts_brief.md` in `sdd_status: DRAFT` and handing off to `/sdd-egm-concept-review`.
 
 Every Phase 2 drafting stage ends at an explicit developer stage approval in chat (Stages 1–3). The orchestrator never enters Phase 2 until Phase 1 Socratic discovery reaches consensus, and never advances to the next stage or publishes the canonical brief without explicit approval. Anything short of explicit approval (questions, partial feedback, requested edits) is treated as a revision request. Always show the content being approved in chat and request stage approval in plain chat rather than via `ask_question` modal prompts.
@@ -104,9 +104,9 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * The number and size of cuts is the developer's call. When proposing a decomposition, state the trade-off: each cut gets its own design → review → spec → build cycle, so more cuts mean more cycles, while fewer cuts mean larger designs and reviews.
    * If the concept fits in a single cut, mention that `/sdd-egm-draft-and-discuss "<intent>"` can skip the brief; continue with the brief unless the developer chooses that route.
    * Assign each cut a specific per-cut archetype (`Archetype:` in Section 5) and confirm all proposed cut archetypes with the developer in the Stage 2 table:
-     - `in_memory_library`: Internal domain logic, data-processing pipelines, parsers, storage adapters, algorithmic packages, and embedded libraries (most internal cuts in a service or cloud application belong here so they are not forced through container/Dockerfile, `SIGTERM`, or port-binding checks downstream).
-     - `packaged_service`: The containerized or packaged network/daemon entrypoint, web service, microservice, or executable CLI daemon cut (legacy alias: `packaged_container`).
-     - `declarative_infra`: Declarative cloud infrastructure and IaC provisioning cuts (Terraform, OpenTofu, CloudFormation), decoupled from application logic.
+     - `module`: Code modules, libraries, CLIs, web/API handlers without Docker, data pipelines, and AI agent/prompt workflows (most cuts in a project—including internal cuts inside a larger service or cloud app—belong here so they are not forced through `Dockerfile`, `SIGTERM`, or health-probe checks downstream).
+     - `container_service`: A containerized long-running server/daemon entrypoint packaged with a `Dockerfile`/`Containerfile` and requiring `/healthz` + `/readyz` probes and `SIGTERM` draining.
+     - `infra`: Declarative cloud infrastructure and IaC provisioning cuts (Terraform, OpenTofu, CloudFormation), decoupled from application logic.
    * Assign each cut a clean semantic slug (`<cut_slug>`; downstream skills call it `<subsystem_id>`). Slugs MUST be lowercase snake_case (`^[a-z0-9]+(_[a-z0-9]+)*$`); they become `specs/<cut_slug>/` directory names. Do not reuse a directory name that already exists under `{openspec_root}/specs/` unless the cut is that same subsystem.
 2. **Directed Acyclic Graph (DAG)**:
    * Ensure subsystem dependencies form a acyclic directed graph.
@@ -120,7 +120,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
      ### Cut: `<cut_slug>`
      * **Target Spec:** `{openspec_root}/specs/<cut_slug>/spec.md`
      * **Core Role:** <single-sentence functional responsibility>
-     * **Archetype:** `<in_memory_library | packaged_service | declarative_infra>`
+     * **Archetype:** `<module | container_service | infra>`
      * **Status:** Proposed
      * **Depends on:** <backticked prerequisite cut slugs, comma-separated, or None>
      * **Data Boundaries:** <what crosses this cut's boundary: calls, events, files, or data shapes, not full schemas>
@@ -188,7 +188,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * In a new brief, leave the Section 4 table empty: `/sdd-egm-concept-review` records triage decisions there. When revising an existing brief, carry its Section 4 forward unchanged. Brainstorm invariants belong in Section 1, not Section 4.
    * Verify the published file before handing off:
      - Run `python3 "<plugin_root>/scripts/sdd_egm_concordance_lint.py" --target "{openspec_root}/concepts_brief.md"` and fix any reported error; it rejects cut headings it cannot parse.
-     - Re-read the file and confirm that `sdd_concept` and `sdd_status: DRAFT` are present in the frontmatter, every cut in Section 5 declares a valid `* **Archetype:**` (`in_memory_library`, `packaged_service`, or `declarative_infra`), every cut appears as a Mermaid node, every `Depends on:` entry names a cut declared above it, and every `Upholds:` ID exists in Section 1.
+     - Re-read the file and confirm that `sdd_concept` and `sdd_status: DRAFT` are present in the frontmatter, every cut in Section 5 declares a valid `* **Archetype:**` (`module`, `container_service`, or `infra`), every cut appears as a Mermaid node, every `Depends on:` entry names a cut declared above it, and every `Upholds:` ID exists in Section 1.
 4. **Downstream Handoff**:
    * Conclude the session by outputting the next slash command link to launch the dedicated review swarm:
      ```markdown

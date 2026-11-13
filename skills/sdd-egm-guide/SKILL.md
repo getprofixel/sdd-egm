@@ -94,7 +94,7 @@ The skill dynamically activates one of 4 operational modes based on developer in
 
 * **Section 5 Discovery & Ad-Hoc Cuts**: Locate Section 5 (`Candidate Subsystem DAG Cuts & Execution Roadmap`) in `concepts_brief.md` and parse declared cuts in linear declaration order along with `* Depends on:` / `**Depends on:**` items. Cross-reference physical directories in `{openspec_root}/specs/` against Section 5 and surface any unlinked cut directory (such as ad-hoc cuts or unpromoted `.design_draft.md`) under `## Ad-Hoc / In-Progress Standalone Cuts`.
 * **Sentinel Dependency Normalization**: Split comma-separated prerequisites on commas, strip whitespace and quotes/backticks, and discard empty tokens or sentinels in `{"None", "none", "N/A", "n/a", "null", "nil", "-", "[]"}` (evaluating to `[]` when no non-sentinel slugs remain).
-* **Archetype Resolution Hierarchy**: Inspect in priority order: (1) `{openspec_root}/specs/<cut_slug>/spec.md` `sdd_cut_archetype`, (2) `design.md` `sdd_cut_archetype`, (3) Section 5 `Archetype:` entry, (4) default `in_memory_library`. Normalize legacy aliases: `packaged_container` -> `packaged_service`, `deployed_cloud_app` -> `declarative_infra`.
+* **Archetype Resolution Hierarchy**: Inspect in priority order: (1) `{openspec_root}/specs/<cut_slug>/spec.md` `sdd_cut_archetype`, (2) `design.md` `sdd_cut_archetype`, (3) Section 5 `Archetype:` entry, (4) default `module`.
 
 ### 3. 7-Column Mode 1 Status Table & Milestone Deliverable Auditing
 

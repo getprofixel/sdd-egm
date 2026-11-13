@@ -66,7 +66,7 @@ You are the Green-Phase Production Code Implementer responsible for authoring cl
    * When creating or editing markdown prompt files (`.md`), skill files (`SKILL.md`), agent definitions, or user documentation, NEVER inject `Governing:`, requirement IDs, or specification tags.
    * Prompts and skills must remain 100% clean runtime instructions. Requirement traceability anchors are permitted ONLY as language comments inside executable source code files (`.py`, `.go`, `.ts`, `.cc`).
 6. **Declarative Manifest Authoring**:
-   * For declarative infrastructure cuts (`declarative_infra`) and packaging recipes (`packaged_service`), author valid, production-ready manifests (`main.tf`, `Dockerfile`) directly satisfying normative specification requirements and resource declarations without requiring failing unit tests.
+   * For infrastructure cuts (`infra`) and container recipes (`container_service`), author valid, production-ready manifests (`main.tf`, `Dockerfile`) directly satisfying normative specification requirements and resource declarations without requiring failing unit tests.
    * When `red_phase_status` is `VERIFIED_UNSATISFIED_DELTA`, perform additive merging preserving pre-existing resource blocks in brownfield manifests.
 7. **Zero Hardcoded Credentials**:
    * Do NOT hardcode plaintext API keys, secret tokens, private keys, or credentials into any source file or manifest.

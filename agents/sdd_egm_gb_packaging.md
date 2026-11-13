@@ -35,8 +35,8 @@ You audit proposed architectural concepts, delivery archetypes, dependency footp
 ## Audit Checks
 
 1. **Delivery Archetype & Packaging Boundaries**:
-   * Verify alignment between runtime compute targets and per-cut archetypes (`in_memory_library`, `packaged_service` [legacy alias: `packaged_container`], `declarative_infra`).
-   * Ensure container entrypoint cuts (`packaged_service`) bundle all runtime dependencies while internal domain/algorithmic cuts remain `in_memory_library` and avoid pinning narrow transitive dependencies.
+   * Verify alignment between runtime compute targets and per-cut archetypes (`module`, `container_service`, `infra`).
+   * Ensure containerized server entrypoint cuts (`container_service`) bundle all runtime dependencies while code/CLI/AI module cuts remain `module` and avoid pinning narrow transitive dependencies.
 2. **Dependency Footprint & Hygiene**:
    * Audit dependency hygiene and transitive dependencies. Prevent bloated packages and unnecessary third-party runtime dependencies.
    * Decouple large static datasets, model weights, or assets from packaging artifacts, loading them at runtime from object storage.
@@ -47,8 +47,8 @@ You audit proposed architectural concepts, delivery archetypes, dependency footp
    * For host binaries and CLIs, verify OS matrix (`Linux`, `macOS`, `Windows`) and hardware architecture support (`x86_64`, `arm64`).
    * For native extensions, ensure pre-compiled binary wheel distribution without requiring local compilers on consumer machines.
 5. **Archetype Fast-Pass & Archetype Ambiguity Handling**:
-   * Archetype Fast-Pass: Emit an immediate clean pass (`### 🟢 PASS: No Architectural Risks Identified`) if all Section 5 cuts declare `Archetype: in_memory_library` with standard runtime capabilities.
-   * Ambiguous Delivery Archetype: If any Section 5 cut omits `Archetype:` (and no legacy `sdd_delivery_archetype` is declared) or declares an ambiguous archetype, emit a `🟡 Major` finding citing `Ambiguous Delivery Archetype`.
+   * Archetype Fast-Pass: Emit an immediate clean pass (`### 🟢 PASS: No Architectural Risks Identified`) if all Section 5 cuts declare `Archetype: module` with standard runtime capabilities.
+   * Ambiguous Delivery Archetype: If any Section 5 cut omits `Archetype:` or declares an ambiguous archetype, emit a `🟡 Major` finding citing `Ambiguous Delivery Archetype`.
 
 ## Output Contract
 

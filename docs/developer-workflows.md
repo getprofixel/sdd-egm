@@ -13,7 +13,7 @@ Pick the entry point that matches your starting state and project size:
 | Task | Workflow | Steps Skipped |
 | :--- | :--- | :--- |
 | **Pre-PR check on uncommitted changes** (`git`, `hg`, or `jj`) | `/sdd-egm-audit --diff` *(see [**Audit Guide**](audit-guide.md))* | All spec/design steps; writes nothing into the repo |
-| **Audit an unfamiliar repo or ask a targeted risk question** | `/sdd-egm-audit src/auth --focus "check token expiry races"` *(pass `--scope code` if no tests yet; see [**Audit Guide**](audit-guide.md))* | All spec/design steps |
+| **Audit an unfamiliar repo or ask a targeted risk question** | `/sdd-egm-audit src/agent --focus "can untrusted email content trigger tool calls?"` *(pass `--scope code` if no tests yet; see [**Audit Guide**](audit-guide.md))* | All spec/design steps |
 | **Stress-test an existing RFC or `/plan` Markdown file** | `/sdd-egm-review plans/auth_refactor.md` | `brainstorm`, `concept-review`, `draft-and-discuss` |
 | **Smaller self-contained project or single feature** (e.g., an email bot, a metrics dashboard, or one CLI/API tool) | `/sdd-egm-draft-and-discuss "<idea>"` → `/sdd-egm-review <subsystem>` → `/sdd-egm-spec <subsystem>` → `/sdd-egm-spec-apply <subsystem>` | `brainstorm`, `concept-review` (no multi-subsystem brief needed) |
 | **Add a new subsystem to an existing `concepts_brief.md`** | `/sdd-egm-draft-and-discuss "<new subsystem>"` *(do **not** re-run `brainstorm`, which replaces the brief)* → `/sdd-egm-review <subsystem>` → `spec` → `spec-apply` | `brainstorm`, `concept-review` |
@@ -27,9 +27,15 @@ Pick the entry point that matches your starting state and project size:
 
 ## 2. Choosing the Right Delivery Archetype per Subsystem
 
-Every subsystem (called a **cut** in `concepts_brief.md`) declares one of three archetypes (`sdd_cut_archetype`). **Default to `in_memory_library` for 80%+ of subsystems**—even inside a web service or cloud system, keep domain logic, parsers, storage adapters, and AI workflows in `in_memory_library` subsystems, and reserve `packaged_service` solely for the thin HTTP/gRPC/daemon entrypoint:
+Archetypes are assigned **per subsystem, not once for the whole repository**, because the archetype controls which operational checks the goldfish enforce on that specific piece of code:
 
-| Behavior | `in_memory_library` | `packaged_service` | `declarative_infra` |
+* **`module` (default — use for most subsystems)**: Any code module, library, CLI, non-containerized web/API handler, database/API client, or AI agent workflow. Goldfish focus on code correctness, unit tests, and AI evals **without** demanding a `Dockerfile`, `/healthz` routes, or `SIGTERM` handlers.
+* **`container_service` (containerized server / daemon entrypoint)**: Reserve this for the subsystem that binds a network port or runs as a long-lived daemon packaged with a `Dockerfile`/`Containerfile`. Choosing it turns on container and server-lifecycle checks (`hadolint`, non-root `USER`, `/healthz` & `/readyz`, `SIGTERM` graceful drain).
+* **`infra` (Terraform / OpenTofu configs)**: Use for `*.tf` / `*.tofu` cloud infrastructure subsystems kept separate from application code; skips unit-test locking and validates IaC formatting, schemas, IAM, and network boundaries instead.
+
+For example, in a cloud-deployed AI support app, `ticket_classifier` and `reply_agent` are both `module`, `http_api` is `container_service`, and `cloud_infra` is `infra`:
+
+| Behavior | `module` | `container_service` | `infra` |
 | :--- | :--- | :--- | :--- |
 | **Required host binaries (Step 1 pre-flight)** | Language test runner only (`pytest`, `go test`, `npm test`, `cargo test`) | Test runner **+ `hadolint`** when `spec.md` targets a `Dockerfile`/`Containerfile` | **`terraform` or `tofu`** when `spec.md` targets `*.tf`/`*.tofu` (`tflint` optional) |
 | **Operability / Packaging goldfish** | **Auto-pass** | Enforces `SIGTERM` graceful drain, separate `/healthz` & `/readyz`, non-root `USER`, pinned image tags, zero `ARG`/`ENV` secrets | Enforces stateless compute, managed state, least-privilege IAM, network perimeters, resource tags |
@@ -67,46 +73,34 @@ scratch/
 
 ---
 
-## 4. Language, Linter & Test-Layout Conventions
+## 4. Adapts to Your Repo's Language, Linters & Test Layout (Zero Config)
 
-### Static Linter Auto-Discovery
-Missing language linters never block execution (`[LINTER_SKIPPED: <tool> not installed]`), whereas installed linters configured in the repo must exit `0` on modified files:
-* **Python**: `[tool.ruff]` in `pyproject.toml` or `ruff.toml` → `ruff check <files>`; `[tool.mypy]` or `mypy.ini` → `mypy <files>`.
-* **TypeScript / JavaScript**: `eslint.config.*` or `.eslintrc*` → `eslint <files>`.
-* **Rust**: `Cargo.toml` → `cargo clippy`.
-* **Containers (`packaged_service`)**: `hadolint <Dockerfile>` (checked upfront before starting).
-* **Terraform / OpenTofu (`declarative_infra`)**: `terraform` (or `tofu`) `fmt -check` + `tflint --offline` (optional) + `validate` (when `.terraform/` is initialized; otherwise reports `PROVIDER_DEFERRED`).
+SDD-EGM doesn't require a plugin config file or force a Python-only project layout—it detects the conventions already in your repository:
 
-### Co-Located Tests (`Go`, `TypeScript`) vs. `tests/` (`Python`, `Rust`)
-* **`tests/` directory (default)**: `sdd_egm_test_lock.py` locks all test files and fixtures (`*.py`, `*_test.go`, `*.test.ts`, `*.rs`, `.json`, `.yaml`, `.yml`, `.csv`, `.sql`) under `tests/`.
-* **Co-located tests (`pkg/foo_test.go`, `src/foo.test.ts`)**: Supported via `--test-dir <dir> --test-glob '*_test.go'` (or `'*.test.ts'`). Keep `--test-dir` pointed at a package subdirectory (such as `src/` or `internal/`) rather than `.` when `.test_lock.json` sits at repo root, because `.test_lock.json.backup/` must not reside inside `--test-dir`.
-* **Rust tests**: Place unit/integration tests for SDD-EGM subsystems in `tests/*.rs` rather than inline `#[cfg(test)] mod tests` inside `src/*.rs`. Because `sdd_egm_test_lock.py` hashes whole files, locking `src/lib.rs` would block the Green coding agent from writing production code in `src/lib.rs`.
-
-### Monorepos & Custom OpenSpec Roots
-* Skills automatically resolve `{openspec_root}` in order: `docs/openspec/` → `.openspec/` → default `docs/openspec/` (or `<subproject>/docs/openspec/` inside a monorepo subproject).
-* `/sdd-egm-spec` also accepts `--spec-root <path>` (must resolve inside the workspace root).
+* **Your repo's linters & typecheckers run *before* code review or human sign-off**: If your project already configures `ruff` or `mypy` (Python), `eslint` (TypeScript/JS), `cargo clippy` (Rust), `hadolint` (`container_service`), or `terraform`/`tofu fmt` & `validate` (`infra`), `/sdd-egm-spec-apply` runs them automatically on modified files and makes the coding agent fix every violation before the 6 code goldfish or you ever review the diff. On a brand-new 0-to-1 repo with no linters set up yet, missing language linters are skipped cleanly without blocking you.
+* **Works with both `tests/` folders and co-located test files**: Whether your language puts tests in a `tests/` directory (Python, JS/TS) or right beside source code (`foo_test.go` in Go, `src/*.test.ts` in TypeScript), `/sdd-egm-spec-apply` automatically locks only the test files and fixtures while leaving your source files editable.
+  * *One Rust note*: Put Rust tests for SDD-EGM subsystems in `tests/*.rs` rather than inline `#[cfg(test)]` blocks inside `src/*.rs`—because test locking works at the file level, locking `src/lib.rs` would also lock the production code inside it.
+* **Works in single-app repos and monorepos**: Design and spec docs live in `docs/openspec/` by default (or `.openspec/` if present), and inside a monorepo subproject they stay scoped to `<subproject>/docs/openspec/` so separate packages never collide.
 
 ---
 
-## 5. Building & Grading AI / Agent Subsystems (`Test Tier: eval` & `EVAL_PENDING`)
+## 5. Testing AI Agents Without Mock Theater (`eval` & `EVAL_PENDING`)
 
-When a subsystem modifies prompts, tool schemas, or LLM/agent calls:
+Left to themselves, coding agents almost always write hollow tests for AI features—either mocking out the model call completely or asserting substrings on Markdown prompt text (`assert "never hallucinate" in prompt`). SDD-EGM enforces real verification across three layers:
 
-1. **Split deterministic wrappers from model behavior in `design.md` Section 4.2**:
-   * Put retries, timeouts, schema parsing, and fallback guards in **`unit`** (`tests/test_*.py`), offline and hermetic.
-   * Put real prompt/model behavior in **`eval`** (`tests/eval/`), never disguised as regex or substring assertions on Markdown prompt prose.
-2. **Isolate `tests/eval/` from offline unit runs**: Configure `pytest` (`norecursedirs = ["eval"]` or markers) / `package.json` scripts so default offline `pytest` / `npm test` runs do not trigger paid live model calls; `/sdd-egm-spec-apply` runs the explicit `* **Eval Harness:**` command declared in `spec.md` in a separate live-eval step.
-3. **Pick the deterministic-first grading method**:
-   * `Deterministic Tool-Call Check` — wrap tools with an in-memory call recorder and assert tool names, arguments, and call order in code (no judge LLM needed).
-   * `LLM-as-a-Judge` — score free-text quality with a separate judge rubric and pass threshold.
-   * `Hybrid (Tool-Call Check + Judge)` — assert tool calls in code and judge prose quality separately.
-4. **Two-pass `EVAL_PENDING` mode when live API keys aren't ready yet**:
-   * Selecting **`Skip Live LLM Evaluations (EVAL_PENDING)`** at the start of `/sdd-egm-spec-apply` still runs the full offline Red → Test Audit → Lock → Green → Code Critic loop, verifies `tests/eval/` collection syntax, and sets `sdd_status: EVAL_PENDING` (which unblocks dependent subsystems in `/sdd-egm-guide`).
-   * Keep `.test_lock.json` and `.test_lock.json.backup/` intact; once credentials are ready, re-run `/sdd-egm-spec-apply <subsystem>` to jump straight to live evaluations and promote `spec.md` to `VERIFIED`.
+1. **Separate offline code tests from live model behavior**:
+   * Retries, timeouts, tool-argument validation, and schema parsing go into fast, offline **unit tests** that run on every edit without spending tokens.
+   * Prompt quality, tool selection, and multi-turn agent behavior go into dedicated **live evaluations** (`tests/eval/`), kept isolated from your default offline `pytest` / `npm test` run so inner-loop coding stays fast and free.
+2. **Prefer deterministic checks over LLM judges whenever possible**:
+   * **Tool-call & trajectory checks (first choice)**: Record which tools the agent called and with what arguments, and assert on them directly in code—fast, deterministic, and no second LLM needed.
+   * **LLM-as-a-judge / Hybrid**: Reserve judge rubrics for free-text quality that code assertions genuinely cannot check.
+3. **Keep building offline when API keys aren't ready (`EVAL_PENDING`)**:
+   * If live model credentials aren't set up yet, choose **`Skip Live LLM Evaluations`** at the start of `/sdd-egm-spec-apply`. It still runs the entire offline Red → Test Audit → Lock → Green → Code Review pipeline, checks that `tests/eval/` loads cleanly, and marks the subsystem `EVAL_PENDING` so downstream subsystems aren't blocked.
+   * Keep `.test_lock.json` in place; once credentials are ready, re-running `/sdd-egm-spec-apply <subsystem>` skips straight to running the live evals and marks the spec `VERIFIED`.
 
 ---
 
-## 6. Concept Deferrals vs. Design Deferrals
+## 6. Deferring Review Findings Without Losing Track of Them
 
-* **In `/sdd-egm-concept-review`**: Marking a finding `[DEFERRED_TO_CUT: <slug>]` writes it into `concepts_brief.md` Sections 4 & 5, so `/sdd-egm-draft-and-discuss <slug>` automatically inherits it when you design that subsystem.
-* **In `/sdd-egm-review` (design review)**: Cross-subsystem deferrals are disallowed (reclassified to Table 1), and Table 2 `[DEFERRED_TO_IMPLEMENTATION]` items (granular helper names, local algorithm steps) are recorded **only in `goldfish_review_report.md`** so `design.md` stays architectural. Because `/sdd-egm-spec` reads **only `design.md`**, any contract requirement you want enforced by tests **must be accepted into `design.md`**, not deferred.
+* **Deferring to a later subsystem (in `/sdd-egm-concept-review`)**: When a goldfish raises a valid concern that belongs in a downstream subsystem rather than the current one, deferring it to that subsystem writes the decision directly into `concepts_brief.md`—so `/sdd-egm-draft-and-discuss` automatically brings it back up when you reach that subsystem.
+* **Deferring low-level details (in `/sdd-egm-review`)**: Implementation-level nits (helper names, local data structures) stay logged in `goldfish_review_report.md` so `design.md` stays readable. Any behavior you actually want **enforced by tests**, however, should be **accepted** into `design.md`, because `/sdd-egm-spec` generates testable requirements strictly from `design.md`.

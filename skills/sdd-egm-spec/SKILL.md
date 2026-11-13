@@ -49,14 +49,10 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
        Error [MissingDesignArtifactError]: Technical design document not found at {openspec_root}/specs/<subsystem_slug>/design.md.
        Please run /sdd-egm-draft-and-discuss <subsystem_slug> to author the technical design before compiling specifications.
        ```
-5. **Frontmatter Ingestion & Archetype Alias Normalization**:
-   * Parse `sdd_cut_archetype` from `design.md` Line-1 YAML frontmatter (anchored to top comment block starting within first 20 lines).
-   * Case-insensitively normalize legacy archetype aliases:
-     * `packaged_container` -> `packaged_service`
-     * `deployed_cloud_app` -> `declarative_infra`
-     * `in_memory_library` -> `in_memory_library`
+5. **Frontmatter Ingestion & Archetype Validation**:
+   * Parse `sdd_cut_archetype` from `design.md` Line-1 YAML frontmatter (anchored to top comment block starting within first 20 lines), validating case-insensitively against `{module, container_service, infra}`.
    * If frontmatter comment block is unclosed `<!--`, contains invalid YAML syntax, or evaluates to a non-dictionary structure, halt immediately with `MalformedFrontmatterError`.
-   * If tag is missing or comment block is absent, default to `in_memory_library` with `fallback_applied: true` and log an audit message.
+   * If tag is missing or comment block is absent, default to `module` with `fallback_applied: true` and log an audit message.
    * If explicit tag is provided but unmapped (e.g. `docker_app`), halt immediately with `InvalidArchetypeError`.
 
 ---
@@ -109,8 +105,8 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
      * **Strict Prohibition on Disguised `unit` Tests**:
        * **NEVER `unit` for Agent Workflows (`MUST be eval`)**: Never assign `unit` to runtime LLM workflows, multi-turn dialogues, human approval gates, or dynamic agent routing (for example, the project's agent prompt or workflow files), and never disguise an LLM workflow as a `unit` test via `"GIVEN <skill_or_agent_file> on disk WHEN inspecting markdown instructions/rules THEN the orchestrator/agent SHALL infer/prompt/execute..."`. Unit tests on Markdown prompt files are restricted to YAML frontmatter/schema parsing (`yaml.safe_load`), never English prose scraping.
        * **NEVER `unit` for Documentation Prose or Removal Checks**: Simple documentation edits require no test script (`linter`); one-off removal/deletion checks (`Target File: tests/test_*.py` or legacy cleanup) MUST use `probe` so `tests/` is never polluted with prose-scraping or sibling-test-importing unit tests.
-       * **Static Manifest Validation & Command Allowlist**: For `packaged_service` and `declarative_infra` archetypes, compile Gherkin scenarios specifying native static linting and syntax validation commands (`hadolint Dockerfile`, `dockerfile_lint`, `dockerfile_lint Dockerfile`, `terraform validate`, `tofu validate`) asserting exit code 0. Filter static commands against `ALLOWED_STATIC_COMMANDS` allowlist (`ALLOWED_STATIC_COMMANDS = {"hadolint Dockerfile", "dockerfile_lint", "dockerfile_lint Dockerfile", "terraform validate", "tofu validate"}`), halting immediately with `InvalidStaticValidationCommandError` if any un-allowlisted command or shell metacharacter is detected. Automated acceptance scenarios MUST strictly excise live `docker build` container daemon execution.
-       * **Algorithmic Operational Exemption**: For `in_memory_library` archetypes with zero operational requirements in `design.md` Section 4, omit operational requirements entirely; do NOT generate narrative placeholder headings or sections (such as `## Operational & Deployment Requirements`). If `design.md` Section 4 declares explicit in-memory operational constraints (such as thread safety or memory limits), compile these strictly into discrete `REQ-XXXX` items.
+       * **Static Manifest Validation & Command Allowlist**: For `container_service` and `infra` archetypes, compile Gherkin scenarios specifying native static linting and syntax validation commands (`hadolint Dockerfile`, `dockerfile_lint`, `dockerfile_lint Dockerfile`, `terraform validate`, `tofu validate`) asserting exit code 0. Filter static commands against `ALLOWED_STATIC_COMMANDS` allowlist (`ALLOWED_STATIC_COMMANDS = {"hadolint Dockerfile", "dockerfile_lint", "dockerfile_lint Dockerfile", "terraform validate", "tofu validate"}`), halting immediately with `InvalidStaticValidationCommandError` if any un-allowlisted command or shell metacharacter is detected. Automated acceptance scenarios MUST strictly excise live `docker build` container daemon execution.
+       * **Module Operational Exemption**: For `module` archetypes with zero operational requirements in `design.md` Section 4, omit operational requirements entirely; do NOT generate narrative placeholder headings or sections (such as `## Operational & Deployment Requirements`). If `design.md` Section 4 declares explicit in-process operational constraints (such as thread safety or memory limits), compile these strictly into discrete `REQ-XXXX` items.
        * ☁️ **Operational Deployment Scenarios**: Subsystems targeting cloud infrastructure MUST specify explicit deployment scenarios.
        * ❌ **Prohibition on Synthetic Fault-Injection & Latency Scenarios**: Do NOT author abstract in-memory fault-injection or static file latency scenarios.
 4. **Draft Persistence & Pre-Critic Concordance Linting**:

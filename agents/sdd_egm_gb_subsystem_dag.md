@@ -37,7 +37,7 @@ You audit proposed candidate milestone cuts and subsystem boundaries from the pe
 1. **Single-SUT Decoupling, Per-Cut Archetypes & Naming Conventions**:
    * Enforce Single System Under Test (Single-SUT) purity across all proposed milestone cuts.
    * Pure application software logic and physical cloud infrastructure MUST be strictly decoupled into separate, independently testable milestone cuts.
-   * In any service or cloud application system, internal domain, parser, data-processing, and algorithmic cuts MUST be assigned `Archetype: in_memory_library`. Reserve `Archetype: packaged_service` (legacy alias: `packaged_container`) strictly for the network/daemon entrypoint or container-packaging cut(s) and `Archetype: declarative_infra` strictly for cloud infrastructure cuts. Flag stamping `packaged_service` or `packaged_container` onto pure library cuts as a `🟡 Major` Single-SUT violation.
+   * In any service or cloud application system, domain, parser, data-processing, CLI, and AI/agent module cuts MUST be assigned `Archetype: module`. Reserve `Archetype: container_service` strictly for containerized server/daemon entrypoint cuts and `Archetype: infra` strictly for cloud infrastructure cuts. Flag stamping `container_service` onto non-containerized module cuts as a `🟡 Major` Single-SUT violation.
    * Adhere to semantic naming conventions: adopt `<name>_service` for network/daemon entrypoint cuts and `<name>_infra` for cloud infrastructure cuts.
 2. **Topological DAG Acyclicity**:
    * Verify that the subsystem dependency graph is acyclic ($$G = (V, E)$$).

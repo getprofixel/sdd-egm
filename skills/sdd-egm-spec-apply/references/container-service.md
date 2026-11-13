@@ -1,4 +1,4 @@
-# `/sdd-egm-spec-apply` Reference: Packaged Service (`packaged_service`)
+# `/sdd-egm-spec-apply` Reference: Container Service (`container_service`)
 
 ## Step 2: Red Phase (Test Compilation & Baseline Verification)
 1. **Unlock Stale Test Lock & Dispatch Red Implementer Subagent**:

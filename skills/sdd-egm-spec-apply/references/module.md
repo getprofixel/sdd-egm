@@ -1,4 +1,4 @@
-# `/sdd-egm-spec-apply` Reference: In-Memory Library (`in_memory_library`)
+# `/sdd-egm-spec-apply` Reference: Code Module (`module`)
 
 ## Step 2: Red Phase (Test Compilation & Baseline Verification)
 1. **Unlock Stale Test Lock & Dispatch Red Implementer Subagent**:
