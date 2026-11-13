@@ -94,6 +94,9 @@ Left to themselves, coding agents almost always write hollow tests for AI featur
 2. **Prefer deterministic checks over LLM judges whenever possible**:
    * **Tool-call & trajectory checks (first choice)**: Record which tools the agent called and with what arguments, and assert on them directly in code—fast, deterministic, and no second LLM needed.
    * **LLM-as-a-judge / Hybrid**: Reserve judge rubrics for free-text quality that code assertions genuinely cannot check.
+
+   ![Three AI evaluation grading modes: Deterministic Tool-Call Check, LLM-as-a-Judge, and Hybrid](assets/diagrams/eval-grading-modes.png)
+
 3. **Keep building offline when API keys aren't ready (`EVAL_PENDING`)**:
    * If live model credentials aren't set up yet, choose **`Skip Live LLM Evaluations`** at the start of `/sdd-egm-spec-apply`. It still runs the entire offline Red → Test Audit → Lock → Green → Code Review pipeline, checks that `tests/eval/` loads cleanly, and marks the subsystem `EVAL_PENDING` so downstream subsystems aren't blocked.
    * Keep `.test_lock.json` in place; once credentials are ready, re-running `/sdd-egm-spec-apply <subsystem>` skips straight to running the live evals and marks the spec `VERIFIED`.

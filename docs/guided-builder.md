@@ -70,6 +70,8 @@ Before any tests or code are written, run the goldfish review pass to catch miss
 * If you ran `/sdd-egm-brainstorm`, run **`/sdd-egm-concept-review`** next (10 goldfish stress-test `concepts_brief.md` and mark it `HARDENED`, then run `/sdd-egm-draft-and-discuss` on your first subsystem).
 * After `/sdd-egm-draft-and-discuss`, run **`/sdd-egm-review <subsystem>`** (8 goldfish stress-test that subsystem's `design.md`).
 
+![Review, Report, Triage, and off-thread Remediator loop](assets/diagrams/review-triage-loop.png)
+
 #### How to Handle Review Triage Without Getting Overwhelmed
 When the goldfish finish, you are offered 3 ways to review their findings:
 * Pick **`Option 2: Focused Walkthrough`** (or **`Option 1: Fast Path`**):

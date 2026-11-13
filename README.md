@@ -16,6 +16,8 @@ SDD-EGM counters this by breaking development into a **sequence of narrow goals*
 * 🐟 **The goldfish (goal: find fault, not ship)**: Isolated critic subagents start in fresh conversations with only the written documents or code—never the drafting chat—and are tasked strictly with hunting down hidden assumptions, dangerous workarounds, security gaps, and weak tests.
 * 🔴🟢 **Red, then green (separate the test author from the code author)**: One agent writes failing tests from the approved requirements, and test-auditor goldfish verify those tests would catch broken code. Once you approve, the tests are locked against edits and a separate coding agent must make the implementation pass them—after which **code-auditor goldfish inspect the implementation to make sure the coder didn't take shortcuts just to satisfy the tests** (catching hardcoded returns, hollow stubs, ignored inputs, swallowed errors, or security gaps).
 
+![Red, Green, and Review workflow in /sdd-egm-spec-apply](docs/assets/diagrams/spec-apply-red-green.png)
+
 ## Design Philosophy
 
 [Dave Rensin's original Elephant & Goldfish essay](https://drensin.medium.com/elephants-goldfish-and-the-new-golden-age-of-software-engineering-c33641a48874) highlighted the value of using independent, short-session auditors in separate conversations (the **Goldfish**) to stress-test ideas and overcome the sycophancy of a long-running chat.
@@ -54,6 +56,8 @@ Pick the entry point that matches your starting state—`/sdd-egm-brainstorm` fo
 * **1. Concept Phase (Once per Project)**: `/sdd-egm-brainstorm` → `/sdd-egm-concept-review`
 * **2. Subsystem Loop (Repeat for Each Subsystem)**: `/sdd-egm-draft-and-discuss` → `/sdd-egm-review` → `/sdd-egm-spec` → `/sdd-egm-spec-apply`
 * **Standalone (Run Any Time, Zero Setup)**: `/sdd-egm-audit`, `/sdd-egm-guide`
+
+![SDD-EGM concept phase, per-subsystem loop, and when to skip brainstorm](docs/assets/diagrams/pipeline-overview.png)
 
 | Phase | Command | Purpose |
 | :--- | :--- | :--- |
