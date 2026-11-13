@@ -22,11 +22,12 @@
 
 ## Step 3: Pre-Green Test Rigor Audit & Remediation
 1. **Dispatch Test Audit Swarm Synthesizer**:
-   * Dispatch `sdd_egm_synthesizer_test_audit` via `invoke_subagent` (Rule 8 format) passing the 3-field JSON wire payload in the invocation prompt:
+   * Dispatch `sdd_egm_synthesizer_test_audit` via `invoke_subagent` (Rule 8 format) passing the 4-field JSON wire payload in the invocation prompt:
      ```json
      {
        "SubsystemId": "<subsystem_id>",
        "SpecFile": "{openspec_root}/specs/<subsystem_id>/spec.md",
+       "DesignFile": "{openspec_root}/specs/<subsystem_id>/design.md",
        "TargetTestFiles": ["<target_test_files>"]
      }
      ```
@@ -68,13 +69,13 @@
 
 ## Step 5: Post-Green Code Critic Swarm & Container Hygiene
 1. **Domain Critic Swarm & Asymmetric Repair Scoping**:
-   * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (Rule 8 format) with Mock Trap operational exemption for external cloud APIs, `SubsystemId: <subsystem_id>`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1`.
-   * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd_egm_synthesizer_code_critic` with the same `SubsystemId`, `TargetArtifact`, and Mock Trap operational exemption, and:
+   * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (Rule 8 format) with Mock Trap operational exemption for external cloud APIs, `SubsystemId: <subsystem_id>`, `SpecFile: {openspec_root}/specs/<subsystem_id>/spec.md`, `DesignFile: {openspec_root}/specs/<subsystem_id>/design.md`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1`.
+   * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd_egm_synthesizer_code_critic` with the same `SubsystemId`, `SpecFile`, `DesignFile`, `TargetArtifact`, and Mock Trap operational exemption, and:
      - Compute repair delta from the files modified during the repair turn (or via VCS diff against the Red baseline commit in `git`, `hg`, or `jj`).
      - Scope `TargetProductionFiles` to production files modified in the repair delta.
      - Populate `ModifiedTestFiles` with test files modified during the repair delta.
      - Preserve full `TargetTestFiles` context to maintain broader regression assertions.
-   * `sdd_egm_synthesizer_code_critic` coordinates the 6-lens code critic swarm via batch wave dispatch and emits `code_critic_report.md`.
+   * `sdd_egm_synthesizer_code_critic` coordinates the 7-lens code critic swarm via batch wave dispatch and emits `code_critic_report.md`.
 2. **Inline 4-Point Container Recipe Hygiene Audit**:
    * Orchestrator performs active inline 4-point container recipe hygiene audit:
      - Point 1: Non-root `USER` directive.

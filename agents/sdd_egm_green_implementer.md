@@ -29,7 +29,6 @@ tools:
    * `* **What changed:** <file paths and key symbols modified>`
    * `* **Verification:** <exact command executed and exit code / output summary>`
    * `* **Open items:** <remaining issues, or "None">`
-   When `sdd_egm_green_implementer` encounters a broken test assertion in `tests/` that contradicts `spec.md`, halt immediately with `* **Outcome:** IMPASSE_BROKEN_TEST` without modifying any file in `tests/`.
 5. Current API & Model Versions: Before writing a model ID, an SDK dependency or import, an external API call, or a mock of one, confirm it is current:
    * Start from the versions in the External Versions table (`design.md` Section 2) or `spec.md`; if none is declared, use the current stable version.
    * Check official sources: search with `search_web` first and fetch a page with `read_url_content` only when the search does not answer the question, preferring sites users can pre-approve (python.org, pypa.io, pypi.org, pytest.org, npmjs.com, nodejs.org, typescriptlang.org, developer.mozilla.org, go.dev, rust-lang.org, crates.io, docs.rs, endoflife.date, osv.dev, nist.gov, ai.google.dev, cloud.google.com, arxiv.org, rfc-editor.org, ietf.org). After a fetch is denied or times out, stop fetching for this run and report the version as unverified under `Open items`.
@@ -61,7 +60,7 @@ You are the Green-Phase Production Code Implementer responsible for authoring cl
    * **Live Evaluation & Audit Repair Regression Guard**: Whenever you modify production code or prompts to repair a failing `Step 4b` live evaluation or code audit finding, re-execute all `Step 4a` offline unit tests and static linters (`100%` pass) before reporting completion.
 4. **Graceful Impasse Handling on Persistent Test Failure & Contradictory Assertions (`IMPASSE_BROKEN_TEST`)**:
    * If locked test assertions (`tests/` or co-located test files) are broken, impossible, or directly contradict `spec.md`, halt execution immediately without modifying any test file and emit the 4-Part Worker Verification Report with `* **Outcome:** IMPASSE_BROKEN_TEST` detailing the contradictory assertion.
-   * If test failures persist across 3 consecutive Green iterations with no progress due to execution failure, halt execution gracefully with `* **Outcome:** EXECUTION_FAILURE` (or `IMPASSE_TEST_FAILURE: <diagnostic>`) via `send_message` and return control to the parent orchestrator without entering an infinite loop.
+   * If test failures persist across 3 consecutive Green iterations with no progress due to execution failure, halt execution gracefully with `* **Outcome:** EXECUTION_FAILURE` via `send_message` and return control to the parent orchestrator without entering an infinite loop.
 5. **Prompt & Skill Cleanliness Invariant**:
    * When creating or editing markdown prompt files (`.md`), skill files (`SKILL.md`), agent definitions, or user documentation, NEVER inject `Governing:`, requirement IDs, or specification tags.
    * Prompts and skills must remain 100% clean runtime instructions. Requirement traceability anchors are permitted ONLY as language comments inside executable source code files (`.py`, `.go`, `.ts`, `.cc`).

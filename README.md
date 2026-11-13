@@ -22,7 +22,7 @@ SDD-EGM counters this by breaking development into a **sequence of narrow goals*
 
 The view that motivated **SDD-EGM** is that while many developers using AI tools were already doing a manual version of that with a second chat tab, spinning up half a dozen narrow reviewers by hand and reconciling their feedback is too tedious to do regularly. What stood out in Google's [`elephant-goldfish-model` (EGM)](https://github.com/google/elephant-goldfish-model) plugin was its **synthesizer**—making it easy to run many independent, single-lens goldfish in parallel and address their combined findings in one place without bloating the main conversation's context window.
 
-**SDD-EGM** extends that synthesizer pattern from design review to the **entire 0-to-1 build lifecycle**—the workflow FDEs, solo engineers, and small teams run when taking a project from an ambiguous idea to tested code. Instead of stopping once a design doc is reviewed, it pairs every stage of the build with its own synthesizer-coordinated critic swarm (and off-thread document remediators): **system scoping** (`10` concept critics), **subsystem design** (`8` design critics), **test & AI-eval rigor** (`3` test critics), **locked-test implementation**, and **code & agentic-security review** (`6` code critics).
+**SDD-EGM** extends that synthesizer pattern from design review to the **entire 0-to-1 build lifecycle**—the workflow FDEs, solo engineers, and small teams run when taking a project from an ambiguous idea to tested code. Instead of stopping once a design doc is reviewed, it pairs every stage of the build with its own synthesizer-coordinated critic swarm (and off-thread document remediators): **system scoping** (`10` concept critics), **subsystem design** (`8` design critics), **test & AI-eval rigor** (`3` test critics), **locked-test implementation**, and **code & agentic-security review** (`7` code critics).
 
 Because many 0-to-1 builds today are themselves **AI agents and LLM-powered systems**, those swarms include dedicated goldfish focused specifically on AI failure modes—checking autonomous tool boundaries and runaway loops during scoping, enforcing real behavioral model evaluations (rather than mocked calls or regex checks on prompt text) during testing, and auditing prompts, skills, and code for indirect prompt injection, over-broad tool permissions, and outdated model APIs.
 
@@ -38,10 +38,10 @@ Because many 0-to-1 builds today are themselves **AI agents and LLM-powered syst
 | Who You Are / What You Need | Recommended Starting Point |
 | :--- | :--- |
 | **Developers, FDEs & Solo Engineers** building 0-to-1 projects or configuring tests, VCS & AI evals | [**Developer Workflows (`docs/developer-workflows.md`)**](docs/developer-workflows.md) — entry-point matrix, archetypes, `git`/`hg`/`jj` & `.gitignore`, language test layouts, and AI evals |
-| **Auditing an existing repo or PR diff** with zero setup (no specs or briefs required) | [**Standalone Audit Guide (`docs/audit-guide.md`)**](docs/audit-guide.md) — `--diff`, `--scope`, `--focus`, what the 9 goldfish check, and how to read audit verdicts |
+| **Auditing an existing repo or PR diff** with zero setup (no specs or briefs required) | [**Standalone Audit Guide (`docs/audit-guide.md`)**](docs/audit-guide.md) — `--diff`, `--scope`, `--focus`, what the 10 goldfish check, and how to read audit verdicts |
 | **Less-technical builders** (PMs, analysts, researchers, or anyone wanting a plain-English walkthrough without dev jargon) | [**Guided Builder Playbook (`docs/guided-builder.md`)**](docs/guided-builder.md) — plain-English glossary, step-by-step walkthrough, and how stage approvals & review triage work |
 | **Visual / Slide Overview** | [**29-Slide Overview Deck (`docs/assets/sdd-egm-overview.pdf`)**](docs/assets/sdd-egm-overview.pdf) |
-| **Lookup & Error Recovery** | [**Command Cheatsheet**](docs/cheatsheet.md) · [**Skill & Goldfish Reference (`DEVELOPER_GUIDE.md`)**](docs/DEVELOPER_GUIDE.md) · [**Troubleshooting**](docs/troubleshooting.md) |
+| **Lookup & Error Recovery** | [**Command Cheatsheet**](docs/cheatsheet.md) · [**Schemas & 28-Goldfish Reference (`docs/reference.md`)**](docs/reference.md) · [**Troubleshooting**](docs/troubleshooting.md) |
 
 ---
 
@@ -62,9 +62,9 @@ Pick the entry point that matches your starting state—`/sdd-egm-brainstorm` fo
 | **2. Per Subsystem** | `/sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
 | **2. Per Subsystem** | `/sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan / `/plan` output) before specs or tests are written. |
 | **2. Per Subsystem** | `/sdd-egm-spec <subsystem>` | Translates `design.md` into numbered, testable requirements and concrete scenarios (`specs/<subsystem>/spec.md`). |
-| **2. Per Subsystem** | `/sdd-egm-spec-apply <subsystem>` | Writes failing tests first → 3 test goldfish → locks tests → writes passing code → 6 code goldfish → checks off `[x]` requirements in `spec.md`. |
-| **Standalone (Zero Setup)** | `/sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 3 test goldfish and 6 code goldfish on a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo ([Audit Guide](docs/audit-guide.md)). |
-| **Standalone (Zero Setup)** | `/sdd-egm-guide [query]` | Shows a live per-subsystem progress table with the next command to run, answers questions, looks up flags, or runs `doctor` link checks. |
+| **2. Per Subsystem** | `/sdd-egm-spec-apply <subsystem>` | Writes failing tests first → 3 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` requirements in `spec.md`. |
+| **Standalone (Zero Setup)** | `/sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 3 test goldfish and 7 code goldfish on a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo ([Audit Guide](docs/audit-guide.md)). |
+| **Standalone (Zero Setup)** | `/sdd-egm-guide [query]` | Explains how the plugin and its skills work, shows a live per-subsystem progress table with the next command to run, looks up flags, or runs `doctor` link checks. |
 
 ---
 

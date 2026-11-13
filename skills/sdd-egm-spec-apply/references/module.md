@@ -22,11 +22,12 @@
 
 ## Step 3: Pre-Green Test Rigor Audit & Remediation
 1. **Dispatch Test Audit Swarm Synthesizer**:
-   * Dispatch `sdd_egm_synthesizer_test_audit` via `invoke_subagent` (Rule 8 format) passing the 3-field JSON wire payload in the invocation prompt:
+   * Dispatch `sdd_egm_synthesizer_test_audit` via `invoke_subagent` (Rule 8 format) passing the 4-field JSON wire payload in the invocation prompt:
      ```json
      {
        "SubsystemId": "<subsystem_id>",
        "SpecFile": "{openspec_root}/specs/<subsystem_id>/spec.md",
+       "DesignFile": "{openspec_root}/specs/<subsystem_id>/design.md",
        "TargetTestFiles": ["<target_test_files>"]
      }
      ```
@@ -67,11 +68,11 @@
 
 ## Step 5: Post-Green Code Critic Swarm
 1. **Dispatch Synthesizer Critic Swarm & Asymmetric Repair Scoping**:
-   * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (Rule 8 format) with `SubsystemId: <subsystem_id>`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1`.
-   * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd_egm_synthesizer_code_critic` with the same `SubsystemId` and `TargetArtifact`, and:
+   * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (Rule 8 format) with `SubsystemId: <subsystem_id>`, `SpecFile: {openspec_root}/specs/<subsystem_id>/spec.md`, `DesignFile: {openspec_root}/specs/<subsystem_id>/design.md`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1`.
+   * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd_egm_synthesizer_code_critic` with the same `SubsystemId`, `SpecFile`, `DesignFile`, and `TargetArtifact`, and:
      - Compute repair delta from the files modified during the repair turn (or via VCS diff against the Red baseline commit in `git`, `hg`, or `jj`).
      - Scope `TargetProductionFiles` to production files modified in the repair delta.
      - Populate `ModifiedTestFiles` with test files modified during the repair delta.
      - Preserve full `TargetTestFiles` context to maintain broader regression assertions.
-   * `sdd_egm_synthesizer_code_critic` coordinates the 6-lens code critic swarm via batch wave dispatch and emits `code_critic_report.md`.
+   * `sdd_egm_synthesizer_code_critic` coordinates the 7-lens code critic swarm via batch wave dispatch and emits `code_critic_report.md`.
    * Then return to `SKILL.md` Step 5 Track A & B for the Executive Triage Menu, Strict Fix Delegation, and Confirmation 3.

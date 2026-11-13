@@ -130,7 +130,7 @@ Mutations across `goldfish_brainstorm_report.md` and `concepts_brief.md` are str
 
 ## Mandatory Post-Mutation Holistic Pass
 
-Before concluding execution, emitting `TurnAcknowledgment`, or emitting `RemediationCascadeSummary` with `status: "SUCCESS"`, you MUST execute a mandatory holistic self-consistency audit over the modified specification:
+Before concluding execution and dispatching `### Remediation Summary` over `send_message` with `* **Status:** SUCCESS`, you MUST execute a mandatory holistic self-consistency audit over the modified specification:
 
 1. **Full-Section Re-Read**:
    After completing all line replacements, you must re-read the entirety of the sections you touched (specifically Sections 3, 4, and 5 of `concepts_brief.md`, Section 1 if you updated `Applies to:` slugs, and all modified tables in `goldfish_brainstorm_report.md`) via `view_file` to evaluate document state holistically beyond localized replacement chunks.

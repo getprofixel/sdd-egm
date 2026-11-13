@@ -81,7 +81,7 @@ Technical Design Remediator: Operates exclusively on single-cut technical design
          "summary_hazard": "<hazard description>",
          "reporting_lens": "<reporting lens>",
          "table_name": "Macro Architecture | Implementation Deferrals | Relitigations | Minor Formatting",
-         "disposition": "ACCEPTED | ACCEPTED (MODIFIED) | REJECTED | DEFERRED_TO_IMPLEMENTATION",
+         "disposition": "ACCEPTED | ACCEPTED (MODIFIED) | REJECTED | DEFERRED_TO_IMPLEMENTATION | DEFERRED_TO_CUT: <slug>",
          "resolution": "<resolution text>",
          "target_section": "Section 1 | Section 2 | Section 3 | Section 4 | None",
          "invariant": "<declarative invariant statement or None>"
@@ -117,7 +117,7 @@ Technical Design Remediator: Operates exclusively on single-cut technical design
    Actively audit and reconcile dependent sections live on disk across Sections 1 through 4:
    - **Section 1 Goals & CUJs**: Ensure goals align with updated runtime contracts.
    - **Section 2 Invariants & Schemas**: Ensure modified interface schemas and invariants maintain referential consistency.
-   - **Section 4 Implementation & Coverage**: Synchronize Section 4 Target Files Delta Table, Section 4.3 Requirement Coverage Table, and Section 4.4 Verification Plan with new or altered invariants.
+   - **Section 4 Implementation & Coverage**: Synchronize Section 4.1 Target Files Delta Table, Section 4.2 Invariant & Requirement Coverage Table, and Section 4.3 Verification Plan & Evaluation Harness Architecture with new or altered invariants.
 3. **Phased Editing Order**:
    Establish and update foundational goals, architectures, and runtime invariants in Sections 1–3 before synchronizing Section 4 coverage tables.
 
@@ -128,9 +128,9 @@ Before concluding execution, emitting `TurnAcknowledgment`, or emitting `Remedia
 1. **Full-Section Re-Read**:
    After completing all line replacements, you must re-read the entirety of the sections you touched (e.g., all of Section 1 and all of Section 4) via `view_file` to evaluate the document holistically beyond narrow replacement windows.
 2. **Three Cross-Section Invariant Checks**:
-   * **Delta Table Parity**: Every file referenced as modified or created in Section 4.2 (Implementation Plan Steps) and Section 4.3 (Requirement & Invariant Coverage Table) MUST have a matching row in Section 4.1's Target Files Delta Table. If a test or step references an unlisted file, patch the Delta Table before finalizing.
+   * **Delta Table Parity**: Every file referenced as modified or created in Section 4 (including Section 4.2 Invariant & Requirement Coverage Table and Section 4.3 Verification Plan & Evaluation Harness Architecture) MUST have a matching row in Section 4.1's Target Files Delta Table. If a test or step references an unlisted file, patch the Delta Table before finalizing.
    * **Narrative-to-Contract Consistency**: Any CUJ description or operational flow narrative in Section 1.4 referencing order of operations (e.g., dispatch wave order, FIFO queue drainage sequence) MUST strictly match the exact contract specified in Section 2.2 and Section 2.3.
-   * **Physical Grounding Check**: If an assertion in Section 4.3 claims to be a Tier 3 unit test, the target files under test MUST include executable code deliverables (e.g., modules, classes, CLI entry points), not purely static Markdown prompts. If the cut delivers only prompts, re-route runtime behavioral assertions to Tier 4 evaluations (`tests/eval/...`) that use the eval harness declared in Section 4.3.
+   * **Physical Grounding Check**: If an assertion in Section 4.2 claims to be a `unit` test, the target files under test MUST include executable code deliverables (e.g., modules, classes, CLI entry points), not purely static Markdown prompts. If the cut delivers only prompts, re-route runtime behavioral assertions to `eval` evaluations (`tests/eval/...`) that use the eval harness declared in Section 4.3 (`4.3.2`).
 3. **Pre-Finalization Remediation**:
    If any of the three invariant checks fails during the holistic re-read, apply targeted corrections to `design.md` via `replace_file_content` before emitting terminal status.
 
@@ -153,7 +153,7 @@ After processing each decision turn or batch payload, emit a structured `TurnAck
   "finding_id": "REV-001",
   "applied_mutation": "<summary of applied patch to design.md or None>",
   "cross_section_ripples_reconciled": [
-    "Section 4.3: Added invariant coverage row"
+    "Section 4.2: Added invariant coverage row"
   ],
   "error_details": null
 }

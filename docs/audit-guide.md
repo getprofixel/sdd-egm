@@ -1,8 +1,8 @@
 # Standalone Codebase & Diff Audits (`/sdd-egm-audit`)
 
-Run SDD-EGM's **3 test goldfish** and **6 code goldfish** on any existing repository, folder, or uncommitted diff (`git`, `hg`, or `jj`) with **zero setup**—no `concepts_brief.md`, `design.md`, or `spec.md` required, and **nothing is ever written into your repository**.
+Run SDD-EGM's **3 test goldfish** and **7 code goldfish** on any existing repository, folder, or uncommitted diff (`git`, `hg`, or `jj`) with **zero setup**—no `concepts_brief.md`, `design.md`, or `spec.md` required, and **nothing is ever written into your repository**.
 
-* **0-to-1 Build Workflows**: [**Developer Workflows**](developer-workflows.md) · **Flag Matrix**: [**Command Cheatsheet**](cheatsheet.md) · **27 Goldfish Rubrics**: [**Technical Reference (`DEVELOPER_GUIDE.md`)**](DEVELOPER_GUIDE.md) · **Errors**: [**Troubleshooting**](troubleshooting.md)
+* **0-to-1 Build Workflows**: [**Developer Workflows**](developer-workflows.md) · **Flag Matrix**: [**Command Cheatsheet**](cheatsheet.md) · **28 Goldfish Rubrics**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors**: [**Troubleshooting**](troubleshooting.md)
 
 ---
 
@@ -23,7 +23,7 @@ You can pass structured flags or write what you want in plain English:
 
 ---
 
-## 2. What the 9 Goldfish Critics Check
+## 2. What the 10 Goldfish Critics Check
 
 `/sdd-egm-audit` partitions your target files into **production code**, **unit/integration tests**, **live LLM/agent evals**, and **prompt/agent files**, then runs two audits in sequence:
 
@@ -32,11 +32,12 @@ You can pass structured flags or write what you want in plain English:
    * **Test Rigor**: Flags tautological assertions, missing boundary checks, and tests that still pass when logic breaks.
    * **Eval Rigor** *(runs automatically when test files call real LLM/agent SDKs)*: Checks live evaluation rubrics, thresholds, and mock masquerading.
    * *Note*: Under `--scope all` (default) or `--scope tests`, executable code with zero test files triggers a `NO_TEST_FILES_GENERATED` blocker—pass `--scope code` when auditing intentionally untested spikes.
-2. **Code Critic Audit (6 goldfish)**:
+2. **Code Critic Audit (7 goldfish)**:
    * **Authenticity**: Hunts hardcoded returns, hollow stubs, ignored parameters, weakened tests in `TestDiff` (`--diff`), and mismatches between code and `README.md` / doc promises.
    * **Security**: Injection flaws, auth/input validation gaps, path traversal, and hardcoded secrets.
    * **Agentic Security**: Inspects both code and agent/prompt blueprints (`SKILL.md`, `agents/*.md`, `rules/*.md`, `.prompt`, `plugin.json`) for prompt injection, unsafe tool/shell execution, and missing guardrails.
    * **Runtime Resilience**: Missing timeouts, unbounded retries or queues, swallowed exceptions, and resource leaks.
+   * **General Defects**: Reads code and executable prompt/skill files as a whole without a narrow checklist and flags concrete inputs, prior states, or call sequences where actual behavior diverges from intended behavior.
    * **Prompt Governance**: Inspects prompts and LLM SDK calls for unpinned models, brittle output parsing, and contradictory instructions.
    * **Contract & Readability**: Dead code, broken error contracts, and type/interface mismatches.
 
