@@ -39,21 +39,32 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
 2. **Resolve Docroot & Spec Root**:
    * If `--spec-root <path>` is supplied, verify directory existence and path containment within workspace root (`CanonicalPath(spec_root) <= CanonicalPath(workspace_root)`). If invalid, non-existent, or attempting path traversal outside project root, halt immediately with `InvalidSpecRootError`.
    * Discover `{openspec_root}` by locating `docs/openspec/` with fallback to `.openspec/` (or `<subproject>/docs/openspec/` with fallback `<subproject>/.openspec/` when scoped to a subproject in a monorepo). If neither exists, halt immediately with `OpenSpecRootNotFoundError`.
-3. **Turn 1 Loading of `design.md`**:
-   * Read `{openspec_root}/specs/<subsystem_slug>/design.md` on Turn 1.
+3.  **Bounded Turn 1 Loading of `design.md`**:
+    *   Read `{openspec_root}/specs/<subsystem_slug>/design.md` on Turn 1 (and
+        `{openspec_root}/architecture_brief.md` only if needed to inherit
+        `sdd_implements`). Do **NOT** read sibling SDD skills, subagent `.md`
+        files (`sdd_egm_spec_critic.md`), `sdd_egm_concordance_lint.py` source
+        code, or review reports (`goldfish_review_report.md`).
 4. **Missing Design Document Error Handling**:
    * If `design.md` does not exist on disk, is missing, or is 0 bytes:
      * Halt immediately on Turn 1 without creating or modifying any files with `MissingDesignArtifactError`.
      * Emit an informative error message directing the user to draft the technical design first via `/sdd-egm-draft-and-discuss <subsystem_slug>`:
+
        ```text
        Error [MissingDesignArtifactError]: Technical design document not found at {openspec_root}/specs/<subsystem_slug>/design.md.
        Please run /sdd-egm-draft-and-discuss <subsystem_slug> to author the technical design before compiling specifications.
        ```
 5. **Frontmatter Ingestion & Archetype Validation**:
-   * Parse `sdd_cut_archetype` from `design.md` Line-1 YAML frontmatter (anchored to top comment block starting within first 20 lines), validating case-insensitively against `{module, container_service, infra}`.
-   * If frontmatter comment block is unclosed `<!--`, contains invalid YAML syntax, or evaluates to a non-dictionary structure, halt immediately with `MalformedFrontmatterError`.
-   * If tag is missing or comment block is absent, default to `module` with `fallback_applied: true` and log an audit message.
-   * If explicit tag is provided but unmapped (e.g. `docker_app`), halt immediately with `InvalidArchetypeError`.
+    *   Parse `sdd_cut_archetype` from `design.md` Line-1 YAML frontmatter
+        (accepting either a top `<!-- ... -->` comment block or a Line-1
+        `--- ... ---` YAML fence starting within the first 20 lines), validating
+        case-insensitively against `{module, container_service, infra}`.
+    *   If the frontmatter block is unclosed (`<!--` or `---`), contains invalid
+        YAML syntax, or evaluates to a non-dictionary structure, halt
+        immediately with `MalformedFrontmatterError`.
+    *   If tag is missing or frontmatter block is absent, default to `module`
+        with `fallback_applied: true` and log an audit message.
+    * If explicit tag is provided but unmapped (e.g. `docker_app`), halt immediately with `InvalidArchetypeError`.
 
 ---
 
@@ -61,6 +72,7 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
 
 1. **Line-1 OpenSpec YAML Metadata Header Emission**:
    * Prepend the standard OpenSpec metadata comment block starting at Line 1 (`LineNumber = 1`) with zero leading whitespace:
+
      ```markdown
      <!--
      sdd_cut_archetype: <normalized_archetype>
@@ -85,13 +97,13 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
         * `* **CUJ:** <CUJ Title>`
         * At least one `#### Scenario: <Scenario Name>` with deterministic `* **GIVEN**`, `* **WHEN**`, and `* **THEN**` steps.
 3. **Translate Architecture into RFC 2119 Requirements & Gherkin Scenarios**:
-   * **Specification Authority on Test Tiers**: The specification (`spec.md`) is the definitive, authoritative source determining whether each requirement is `unit`, `eval`, `probe`, or `linter` based on the intrinsic behavioral nature of the requirement. Do NOT suppress `eval` or `probe` classifications merely because `design.md` did not pre-allocate `tests/eval/` or `scratch/` files.
-     * **Test Tier Classification Rules**:
-       * Static structural properties (YAML frontmatter keys, configuration schemas, static AST/regex invariants, CLI helper invocations) MUST be classified as `unit` or `linter`.
-       * `unit`: Permanent offline hermetic unit tests under `tests/` (sealed in `.test_lock.json`) verifying deterministic executable code contracts, pure algorithms, functions, classes, path arithmetic, data structures, or static schema/YAML frontmatter parsing (via `yaml.safe_load`). When `design.md` marks existing files, functions, or configuration stores as `MODIFY`, include preservation scenarios verifying that surrounding content, trailing sections, or existing baseline behaviors remain intact.
-       * `linter`: Static analysis, syntax/link verification, and simple documentation updates (`ruff`, `mypy`, `eslint`, `hadolint`, `terraform fmt`, `sdd_egm_concordance_lint.py`, or prose/diagram edits in `docs/*.md` / `README.md` that require no test script); generates zero test files during Red phase.
-       * `probe`: One-off ephemeral scratch verification scripts under `scratch/probe_*.py` or `.tmp_probes/` (never enters `tests/`, never locked into `.test_lock.json`, and unlinked in Step 6 Finalization) used to verify that obsolete code, retired test functions (`Target File: tests/test_*.py`), or banned legacy symbols were removed, or that out-of-scope files were not mutated.
-       * `eval`: Behavioral LLM evaluation suites under `tests/eval/` verifying agent prompt definitions, persona constraints, autonomous tool decisioning, multi-turn reasoning, conversational interview pacing, human approval stage halts, natural language query parsing, dynamic routing recommendations, and runtime LLM workflow progression (e.g. executing the workflow steps in the project's agent prompt or skill files). Target files located under `tests/eval/` MUST declare `Test Tier: eval`.
+    * **Specification Authority on Test Tiers**: The specification (`spec.md`) is the definitive, authoritative source determining whether each requirement is `unit`, `eval`, `probe`, or `linter` based on the intrinsic behavioral nature of the requirement. Do NOT suppress `eval` or `probe` classifications merely because `design.md` did not pre-allocate `tests/eval/` or `scratch/` files.
+        * **Test Tier Classification Rules**:
+        * Static structural properties (YAML frontmatter keys, configuration schemas, static AST/regex invariants, CLI helper invocations) MUST be classified as `unit` or `linter`.
+        * `unit`: Permanent offline hermetic unit tests under `tests/` (sealed in `.test_lock.json`) verifying deterministic executable code contracts, pure algorithms, functions, classes, path arithmetic, data structures, or static schema/YAML frontmatter parsing (via `yaml.safe_load`). When `design.md` marks existing files, functions, or configuration stores as `MODIFY`, include preservation scenarios verifying that surrounding content, trailing sections, or existing baseline behaviors remain intact.
+        * `linter`: Static analysis, syntax/link verification, and simple documentation updates (`ruff`, `mypy`, `eslint`, `hadolint`, `terraform fmt`, `sdd_egm_concordance_lint.py`, or prose/diagram edits in `docs/*.md` / `README.md` that require no test script); generates zero test files during Red phase.
+        * `probe`: One-off ephemeral scratch verification scripts under `scratch/probe_*.py` or `.tmp_probes/` (never enters `tests/`, never locked into `.test_lock.json`, and unlinked in Step 6 Finalization) used to verify that obsolete code, retired test functions (`Target File: tests/test_*.py`), or banned legacy symbols were removed, or that out-of-scope files were not mutated.
+        * `eval`: Behavioral LLM evaluation suites under `tests/eval/` verifying agent prompt definitions, persona constraints, autonomous tool decisioning, multi-turn reasoning, conversational interview pacing, human approval stage halts, natural language query parsing, dynamic routing recommendations, and runtime LLM workflow progression (e.g. executing the workflow steps in the project's agent prompt or skill files). Target files located under `tests/eval/` MUST declare `Test Tier: eval`.
          - **Grading Method Homogeneity & 5-Bullet Eval Contract Schema**: Each `Test Tier: eval` requirement block (`### [ ] REQ-XXXX`) MUST be homogeneous in its `* **Grading Method:**` (splitting distinct grading methods for the same SUT—such as one `Deterministic Tool-Call Check` and one `Hybrid (Tool-Call Check + Judge)`—into separate `REQ-XXXX` blocks). Every `Test Tier: eval` requirement MUST declare five metadata bullets above its `#### Scenario:` blocks:
            * `* **Target File:** [<sut_path>](file:///<sut_path>)`
            * `* **Test Tier:** eval`
@@ -102,16 +114,33 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
          - **Offline Test Run Isolation**: Eval suites MUST NOT run as part of the project's offline unit-test command; exclude them using the project's own test-runner configuration (for example, `norecursedirs` in a pytest project).
          - **Declared Execution**: Live runs use the eval command and model credentials recorded in `design.md` Section 4.3 (`Eval Runner & SDK Stack`), never a hardcoded CLI flag or provider-specific credential variable. Suites MUST also load without model calls (for example, by compiling or collecting them) so `/sdd-egm-spec-apply` can check them when live evaluation is skipped.
          - **SDK Leverage**: Evaluators should take advantage of official SDKs (`google-genai` / `@google/genai` or project-configured agent SDKs) rather than hand-crafting HTTP transport. (Antigravity SDK is project-specific to SDD-EGM rather than general guidance).
-     * **Strict Prohibition on Disguised `unit` Tests**:
-       * **NEVER `unit` for Agent Workflows (`MUST be eval`)**: Never assign `unit` to runtime LLM workflows, multi-turn dialogues, human approval gates, or dynamic agent routing (for example, the project's agent prompt or workflow files), and never disguise an LLM workflow as a `unit` test via `"GIVEN <skill_or_agent_file> on disk WHEN inspecting markdown instructions/rules THEN the orchestrator/agent SHALL infer/prompt/execute..."`. Unit tests on Markdown prompt files are restricted to YAML frontmatter/schema parsing (`yaml.safe_load`), never English prose scraping.
-       * **NEVER `unit` for Documentation Prose or Removal Checks**: Simple documentation edits require no test script (`linter`); one-off removal/deletion checks (`Target File: tests/test_*.py` or legacy cleanup) MUST use `probe` so `tests/` is never polluted with prose-scraping or sibling-test-importing unit tests.
-       * **Static Manifest Validation & Command Allowlist**: For `container_service` and `infra` archetypes, compile Gherkin scenarios specifying native static linting and syntax validation commands (`hadolint Dockerfile`, `dockerfile_lint`, `dockerfile_lint Dockerfile`, `terraform validate`, `tofu validate`) asserting exit code 0. Filter static commands against `ALLOWED_STATIC_COMMANDS` allowlist (`ALLOWED_STATIC_COMMANDS = {"hadolint Dockerfile", "dockerfile_lint", "dockerfile_lint Dockerfile", "terraform validate", "tofu validate"}`), halting immediately with `InvalidStaticValidationCommandError` if any un-allowlisted command or shell metacharacter is detected. Automated acceptance scenarios MUST strictly excise live `docker build` container daemon execution.
-       * **Module Operational Exemption**: For `module` archetypes with zero operational requirements in `design.md` Section 4, omit operational requirements entirely; do NOT generate narrative placeholder headings or sections (such as `## Operational & Deployment Requirements`). If `design.md` Section 4 declares explicit in-process operational constraints (such as thread safety or memory limits), compile these strictly into discrete `REQ-XXXX` items.
-       * ☁️ **Operational Deployment Scenarios**: Subsystems targeting cloud infrastructure MUST specify explicit deployment scenarios.
-       * ❌ **Prohibition on Synthetic Fault-Injection & Latency Scenarios**: Do NOT author abstract in-memory fault-injection or static file latency scenarios.
+        * **Strict Prohibition on Disguised `unit` Tests**:
+        * **NEVER `unit` for Agent Workflows (`MUST be eval`)**: Never assign `unit` to runtime LLM workflows, multi-turn dialogues, human approval gates, or dynamic agent routing (for example, the project's agent prompt or workflow files), and never disguise an LLM workflow as a `unit` test via `"GIVEN <skill_or_agent_file> on disk WHEN inspecting markdown instructions/rules THEN the orchestrator/agent SHALL infer/prompt/execute..."`. Unit tests on Markdown prompt files are restricted to YAML frontmatter/schema parsing (`yaml.safe_load`), never English prose scraping.
+        * **NEVER `unit` for Documentation Prose or Removal Checks**: Simple documentation edits require no test script (`linter`); one-off removal/deletion checks (`Target File: tests/test_*.py` or legacy cleanup) MUST use `probe` so `tests/` is never polluted with prose-scraping or sibling-test-importing unit tests.
+        * **Static Manifest Validation & Command Allowlist**: For `container_service` and `infra` archetypes, compile Gherkin scenarios specifying native static linting and syntax validation commands (`hadolint Dockerfile`, `dockerfile_lint`, `dockerfile_lint Dockerfile`, `terraform validate`, `tofu validate`) asserting exit code 0. Filter static commands against `ALLOWED_STATIC_COMMANDS` allowlist (`ALLOWED_STATIC_COMMANDS = {"hadolint Dockerfile", "dockerfile_lint", "dockerfile_lint Dockerfile", "terraform validate", "tofu validate"}`), halting immediately with `InvalidStaticValidationCommandError` if any un-allowlisted command or shell metacharacter is detected. Automated acceptance scenarios MUST strictly excise live `docker build` container daemon execution.
+        * **Module Operational Exemption**: For `module` archetypes with zero operational requirements in `design.md` Section 4, omit operational requirements entirely; do NOT generate narrative placeholder headings or sections (such as `## Operational & Deployment Requirements`). If `design.md` Section 4 declares explicit in-process operational constraints (such as thread safety or memory limits), compile these strictly into discrete `REQ-XXXX` items.
+        * ☁️ **Operational Deployment Scenarios**: Subsystems targeting cloud infrastructure MUST specify explicit deployment scenarios.
+        * ❌ **Prohibition on Synthetic Fault-Injection & Latency Scenarios**: Do NOT author abstract in-memory fault-injection or static file latency scenarios.
+        *   **Exhaustive Branch, Threshold & Fallback Determinism (No
+            Disjunctive `"or"` Compression)**:
+        *   Never collapse distinct failure conditions, mount/health states,
+            circuit-breaker rejection thresholds, or execution runs (such as
+            `abort` vs. `clean` runs in `finally` blocks) with disjunctive
+            `"or"` clauses in `* **GIVEN**` or `* **THEN**`—enumerate every
+            condition or run as a separate deterministic case (`(a)`, `(b)`,
+            `(c)` or `Run 1`, `Run 2` or separate `#### Scenario:` blocks) with
+            its exact exit code and output/log state, and include bounded
+            in-threshold allow cases alongside circuit-breaker rejection
+            thresholds.
+        *   Preserve every primary, fallback, and error/unreadable lookup
+            branch, cross-verification check, schema/enum/actor negative rule,
+            and initial-load vs. update path from `design.md` (including any
+            adapter named in a scenario title) explicitly in both `* **GIVEN**`
+            and `* **THEN**`.
 4. **Draft Persistence & Pre-Critic Concordance Linting**:
    * Write the compiled draft specification to `{openspec_root}/specs/<subsystem_slug>/spec.md` as a plain workspace file, retaining `sdd_status: DRAFT` in frontmatter.
    * Execute pre-critic structural concordance linting:
+
      ```bash
      python3 "<plugin_root>/scripts/sdd_egm_concordance_lint.py" --target "{openspec_root}/specs/<subsystem_slug>/spec.md"
      ```
@@ -143,6 +172,7 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
 1. **Present Completion Summary & Downstream Handoff**:
    * Present a concise completion summary in chat with a link to `{openspec_root}/specs/<subsystem_slug>/spec.md`.
    * Instruct the user to proceed to the test-driven implementation phase via:
+     
      ```markdown
      `/sdd-egm-spec-apply <subsystem_slug>`
      ```
