@@ -57,7 +57,7 @@ Pick the entry point that matches your starting state—`/sdd-egm-architect` for
 * **2. Subsystem Loop (Repeat for Each Subsystem)**: `/sdd-egm-draft-and-discuss` → `/sdd-egm-review` → `/sdd-egm-spec` → `/sdd-egm-spec-apply`
 * **Standalone (Run Any Time, Zero Setup)**: `/sdd-egm-audit`, `/sdd-egm-guide`
 
-![SDD-EGM architecture phase, per-subsystem loop, and when to skip the architecture phase](docs/assets/diagrams/pipeline-overview.png)
+![SDD-EGM full pipeline: architecture phase, per-cut design-to-code loop, and standalone repo & diff audit](docs/assets/diagrams/pipeline-overview.png)
 
 | Phase | Command | Purpose |
 | :--- | :--- | :--- |
