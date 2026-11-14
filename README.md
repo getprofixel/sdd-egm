@@ -31,7 +31,7 @@ Because many 0-to-1 builds today are themselves **AI agents and LLM-powered syst
 ### Choosing Between [`google/elephant-goldfish-model` (EGM)](https://github.com/google/elephant-goldfish-model) and SDD-EGM
 
 * **Use [`google/elephant-goldfish-model` (EGM)](https://github.com/google/elephant-goldfish-model)** when you want a **lighter-weight, multi-harness design and document workflow**—running across Claude Code, Codex, Cursor, Copilot, and Antigravity, designing feature slices in established codebases (or critiquing non-software proposals with configurable document standards), bootstrapping repo documentation (`/egm-bootstrap`), or checking doc-to-code drift (`/egm-drift-report`).
-* **Use `SDD-EGM`** when you are building **0-to-1 software or AI projects in Antigravity** and want an end-to-end build pipeline that decomposes a rough idea into ordered, independently testable **subsystems** (called **cuts** in `concepts_brief.md`) and carries each subsystem through numbered requirements, failing-first tests, locked-test coding, AI evaluations, and code/security audits—or when you want standalone software plan reviews (`/sdd-egm-review <plan.md>`) and code/test audits (`/sdd-egm-audit`).
+* **Use `SDD-EGM`** when you are building **0-to-1 software or AI projects in Antigravity** and want an end-to-end build pipeline that decomposes a rough idea into ordered, independently testable **subsystems** (called **cuts** in `concepts_brief.md`) and carries each subsystem through numbered requirements, failing-first tests, locked-test coding, AI evaluations, and code/security audits—or when you want standalone software plan reviews (`/sdd-egm-review <plan.md>`) and code/test audits (`/sdd-egm-audit`). *(If you are coming from EGM: EGM's single-feature `/egm-brainstorm` + `/egm-draft` maps to `/sdd-egm-draft-and-discuss` here, while `/sdd-egm-concept` is reserved for multi-subsystem architecture decomposition.)*
 
 ---
 
@@ -49,19 +49,19 @@ Because many 0-to-1 builds today are themselves **AI agents and LLM-powered syst
 
 ## Quick Overview: The 8 Skills
 
-> **Start at `/sdd-egm-draft-and-discuss` for smaller projects:** For self-contained builds—like creating an email bot or a dashboard to display key metrics—starting directly at `/sdd-egm-draft-and-discuss "<idea>"` (followed by `review` → `spec` → `spec-apply`) is likely enough. Reserve `/sdd-egm-brainstorm` for larger, ambiguous projects with multiple subsystems and lots of undetermined parameters.
+> **Start at `/sdd-egm-draft-and-discuss` for smaller projects:** For self-contained builds—like creating an email bot or a dashboard to display key metrics—starting directly at `/sdd-egm-draft-and-discuss "<idea>"` (followed by `review` → `spec` → `spec-apply`) is likely enough. Reserve `/sdd-egm-concept` for larger, ambiguous projects with multiple subsystems and lots of undetermined parameters.
 
-Pick the entry point that matches your starting state—`/sdd-egm-brainstorm` for a large multi-subsystem build (decomposing the system into ordered, independently testable **subsystems**, called **cuts** in `concepts_brief.md`), `/sdd-egm-draft-and-discuss` for a single project or feature, `/sdd-egm-review <plan.md>` for an existing design doc, or `/sdd-egm-audit` on existing code:
+Pick the entry point that matches your starting state—`/sdd-egm-concept` for a large multi-subsystem build (decomposing the system into ordered, independently testable **subsystems**, called **cuts** in `concepts_brief.md`), `/sdd-egm-draft-and-discuss` for a single project or feature, `/sdd-egm-review <plan.md>` for an existing design doc, or `/sdd-egm-audit` on existing code:
 
-* **1. Concept Phase (Once per Project)**: `/sdd-egm-brainstorm` → `/sdd-egm-concept-review`
+* **1. Concept Phase (Once per Project)**: `/sdd-egm-concept` → `/sdd-egm-concept-review`
 * **2. Subsystem Loop (Repeat for Each Subsystem)**: `/sdd-egm-draft-and-discuss` → `/sdd-egm-review` → `/sdd-egm-spec` → `/sdd-egm-spec-apply`
 * **Standalone (Run Any Time, Zero Setup)**: `/sdd-egm-audit`, `/sdd-egm-guide`
 
-![SDD-EGM concept phase, per-subsystem loop, and when to skip brainstorm](docs/assets/diagrams/pipeline-overview.png)
+![SDD-EGM concept phase, per-subsystem loop, and when to skip the concept phase](docs/assets/diagrams/pipeline-overview.png)
 
 | Phase | Command | Purpose |
 | :--- | :--- | :--- |
-| **1. Concept (Once per Project)** | `/sdd-egm-brainstorm "<idea>"` | One-at-a-time interview + 3 approved stages producing `docs/openspec/concepts_brief.md` (`DRAFT`) with scope boundaries and ordered subsystem cuts. |
+| **1. Concept (Once per Project)** | `/sdd-egm-concept "<idea>"` | One-at-a-time interview + 3 approved stages producing `docs/openspec/concepts_brief.md` (`DRAFT`) with scope boundaries and ordered subsystem cuts. |
 | **1. Concept (Once per Project)** | `/sdd-egm-concept-review` | 10 goldfish agents stress-test the brief in parallel; after you triage findings in chat, the brief is marked `HARDENED`. |
 | **2. Per Subsystem** | `/sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
 | **2. Per Subsystem** | `/sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan / `/plan` output) before specs or tests are written. |

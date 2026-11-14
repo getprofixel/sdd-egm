@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gb_economics
-description: 'Brainstorm Goldfish: Systems Economics & Resource Budgets Lens. Models compute/memory footprints, storage scaling, QPS capacities, and token economics.'
+description: 'Concept Goldfish: Systems Economics & Resource Budgets Lens. Models compute/memory footprints, storage scaling, QPS capacities, and token economics.'
 mainAgent: false
 subagent: true
 hidden: true

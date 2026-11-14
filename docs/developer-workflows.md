@@ -14,10 +14,10 @@ Pick the entry point that matches your starting state and project size:
 | :--- | :--- | :--- |
 | **Pre-PR check on uncommitted changes** (`git`, `hg`, or `jj`) | `/sdd-egm-audit --diff` *(see [**Audit Guide**](audit-guide.md))* | All spec/design steps; writes nothing into the repo |
 | **Audit an unfamiliar repo or ask a targeted risk question** | `/sdd-egm-audit src/agent --focus "can untrusted email content trigger tool calls?"` *(pass `--scope code` if no tests yet; see [**Audit Guide**](audit-guide.md))* | All spec/design steps |
-| **Stress-test an existing RFC or `/plan` Markdown file** | `/sdd-egm-review plans/auth_refactor.md` | `brainstorm`, `concept-review`, `draft-and-discuss` |
-| **Smaller self-contained project or single feature** (e.g., an email bot, a metrics dashboard, or one CLI/API tool) | `/sdd-egm-draft-and-discuss "<idea>"` → `/sdd-egm-review <subsystem>` → `/sdd-egm-spec <subsystem>` → `/sdd-egm-spec-apply <subsystem>` | `brainstorm`, `concept-review` (no multi-subsystem brief needed) |
-| **Add a new subsystem to an existing `concepts_brief.md`** | `/sdd-egm-draft-and-discuss "<new subsystem>"` *(do **not** re-run `brainstorm`, which replaces the brief)* → `/sdd-egm-review <subsystem>` → `spec` → `spec-apply` | `brainstorm`, `concept-review` |
-| **Large, ambiguous multi-subsystem build** (multiple services/modules with open architectural trade-offs) | `/sdd-egm-brainstorm "<idea>"` → `/sdd-egm-concept-review` → per-subsystem loop (run `/sdd-egm-guide` anytime to see the next unblocked subsystem) | None |
+| **Stress-test an existing RFC or `/plan` Markdown file** | `/sdd-egm-review plans/auth_refactor.md` | `concept`, `concept-review`, `draft-and-discuss` |
+| **Smaller self-contained project or single feature** (e.g., an email bot, a metrics dashboard, or one CLI/API tool) | `/sdd-egm-draft-and-discuss "<idea>"` → `/sdd-egm-review <subsystem>` → `/sdd-egm-spec <subsystem>` → `/sdd-egm-spec-apply <subsystem>` | `concept`, `concept-review` (no multi-subsystem brief needed) |
+| **Add a new subsystem to an existing `concepts_brief.md`** | `/sdd-egm-draft-and-discuss "<new subsystem>"` *(do **not** re-run `concept`, which replaces the brief)* → `/sdd-egm-review <subsystem>` → `spec` → `spec-apply` | `concept`, `concept-review` |
+| **Large, ambiguous multi-subsystem build** (multiple services/modules with open architectural trade-offs) | `/sdd-egm-concept "<idea>"` → `/sdd-egm-concept-review` → per-subsystem loop (run `/sdd-egm-guide` anytime to see the next unblocked subsystem) | None |
 
 ### Three Automatic Modes in `/sdd-egm-draft-and-discuss`
 

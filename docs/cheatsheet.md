@@ -11,8 +11,8 @@ Single-page command, flag, and side-effect lookup for all **8 skills**.
 
 | Slash Command | Input Prerequisite | Persisted Output (`{openspec_root}` defaults to `docs/openspec/`) | Disk & VCS Side Effects |
 | :--- | :--- | :--- | :--- |
-| `/sdd-egm-brainstorm "<idea>"` | Large, ambiguous multi-subsystem project idea | `{openspec_root}/concepts_brief.md` (`sdd_status: DRAFT`) | Writes `.concepts_brief_draft.md` per stage, promotes to `concepts_brief.md`; no VCS commits |
-| `/sdd-egm-concept-review` | `{openspec_root}/concepts_brief.md` (`DRAFT`) | `concepts_brief.md` (`HARDENED`) + `goldfish_brainstorm_report.md` | Updates brief & report after triage, deletes `.concepts_brief_draft.md`; no VCS commits |
+| `/sdd-egm-concept "<idea>"` | Large, ambiguous multi-subsystem project idea | `{openspec_root}/concepts_brief.md` (`sdd_status: DRAFT`) | Writes `.concepts_brief_draft.md` per stage, promotes to `concepts_brief.md`; no VCS commits |
+| `/sdd-egm-concept-review` | `{openspec_root}/concepts_brief.md` (`DRAFT`) | `concepts_brief.md` (`HARDENED`) + `goldfish_concept_report.md` | Updates brief & report after triage, deletes `.concepts_brief_draft.md`; no VCS commits |
 | `/sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Subsystem slug in `concepts_brief.md`, new subsystem intent, or standalone `<intent>` | `{openspec_root}/specs/<subsystem>/design.md` | Writes `.design_draft.md` across 3 stages, promotes to `design.md` (and appends to `concepts_brief.md` when adding to an existing brief); no VCS commits |
 | `/sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | `{openspec_root}/specs/<subsystem>/design.md` or any Markdown plan `<path>` | Updated `design.md` (or `<path>`) + `goldfish_review_report.md` | Applies accepted triage edits to target doc + logs dispositions in report; no VCS commits |
 | `/sdd-egm-spec <subsystem> [--spec-root <path>]` | Reviewed `{openspec_root}/specs/<subsystem>/design.md` | `{openspec_root}/specs/<subsystem>/spec.md` (`sdd_status: DRAFT`) | Creates `spec.md` (read-only on `design.md`); no VCS commits |

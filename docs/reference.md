@@ -19,7 +19,7 @@ Under-the-hood reference for **SDD-EGM**—covering the three artifact schemas (
 
 ### 1.1 `docs/openspec/concepts_brief.md` (System Scope & Subsystem Cuts)
 
-Written by `/sdd-egm-brainstorm` (`sdd_status: DRAFT`) and hardened by `/sdd-egm-concept-review` (`sdd_status: HARDENED`):
+Written by `/sdd-egm-concept` (`sdd_status: DRAFT`) and hardened by `/sdd-egm-concept-review` (`sdd_status: HARDENED`):
 
 1. **Header**: Concept name (`sdd_concept`) and status (`DRAFT` → `HARDENED`).
 2. **Section 1 — Problem & Invariants**: Problem statement, core tenets, and confirmed cross-subsystem rules (`CINV-n`).
@@ -118,7 +118,7 @@ Goldfish subagents run in isolated conversations with read-only access to the wr
 
 ### 2.1 Concept Review Swarm (`10` Goldfish — `/sdd-egm-concept-review`)
 
-Orchestrated by `sdd_egm_synthesizer_brainstorm` and remediated by `sdd_egm_remediator_concept`:
+Orchestrated by `sdd_egm_synthesizer_concept` and remediated by `sdd_egm_remediator_concept`:
 
 | Goldfish | Model | Checks | Rates as a `🔴 Blocker` |
 | :--- | :--- | :--- | :--- |
@@ -190,7 +190,7 @@ The plugin packages **8 user-facing skills**, **37 background subagents** (**22 
 | **Design Goldfish** | 8 | `BaseGoldfishProfile.md` | `sdd_egm_gr_zoom_out`, `sdd_egm_gr_comprehension`, `sdd_egm_gr_boundary`, `sdd_egm_gr_hostile_critic`, `sdd_egm_gr_codebase_details`, `sdd_egm_gr_implementation_readiness`, `sdd_egm_gr_operability`, `sdd_egm_gr_conciseness` |
 | **Test & Code Goldfish** | 10 | `BaseGoldfishProfile.md` | `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_contract_readability`, `sdd_egm_code_auditor_test_provenance`, `sdd_egm_code_auditor_eval_rigor`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_prompt_governance` |
 | **Spec Critic** | 1 | `BaseVerifierProfile.md` | `sdd_egm_spec_critic` |
-| **Synthesizers** | 4 | `BaseSynthesizerProfile.md` | `sdd_egm_synthesizer_brainstorm`, `sdd_egm_synthesizer_review`, `sdd_egm_synthesizer_code_critic`, `sdd_egm_synthesizer_test_audit` |
+| **Synthesizers** | 4 | `BaseSynthesizerProfile.md` | `sdd_egm_synthesizer_concept`, `sdd_egm_synthesizer_review`, `sdd_egm_synthesizer_code_critic`, `sdd_egm_synthesizer_test_audit` |
 | **Implementers** | 2 | `BaseImplementerProfile.md` | `sdd_egm_red_implementer`, `sdd_egm_green_implementer` |
 | **Remediators** | 2 | `BaseRemediatorProfile.md` | `sdd_egm_remediator_concept`, `sdd_egm_remediator_design` |
 

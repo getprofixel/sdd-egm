@@ -54,7 +54,7 @@ The orchestrator dynamically resolves its operational branch based on input para
    * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
    * Confirms the cut archetype across `{module, container_service, infra}` during Phase 1 Socratic discovery before staging `.design_draft.md` (recommending `module` for code, CLI, or AI/agent modules and reserving `container_service` strictly for containerized server/daemon entrypoints, without hijacking Turn 1).
    * Conducts discovery in cut isolation.
-   * Upon final `design.md` promotion, atomically appends the new cut block and corresponding Mermaid DAG node to Section 5 of `concepts_brief.md`. Write the block in the `/sdd-egm-brainstorm` Section 5 format: a `### Cut:` heading followed by the slug in backticks (``### Cut: `<subsystem_id>` ``), then the `* **Label:**` bullets `Target Spec`, `Core Role`, `Archetype`, `Status` (`Proposed`), `Depends on`, `Data Boundaries`, `Key Capabilities`, `Verification Invariant`, and `Upholds` (`None` unless the developer names `CINV-` IDs). Use the slug as its Section 3 Mermaid node ID and draw each edge from prerequisite to dependent.
+   * Upon final `design.md` promotion, atomically appends the new cut block and corresponding Mermaid DAG node to Section 5 of `concepts_brief.md`. Write the block in the `/sdd-egm-concept` Section 5 format: a `### Cut:` heading followed by the slug in backticks (``### Cut: `<subsystem_id>` ``), then the `* **Label:**` bullets `Target Spec`, `Core Role`, `Archetype`, `Status` (`Proposed`), `Depends on`, `Data Boundaries`, `Key Capabilities`, `Verification Invariant`, and `Upholds` (`None` unless the developer names `CINV-` IDs). Use the slug as its Section 3 Mermaid node ID and draw each edge from prerequisite to dependent.
 3. **Standalone Zero-Brief Mode**:
    * Activated when `concepts_brief.md` is absent entirely.
    * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
@@ -142,7 +142,7 @@ Upon receiving explicit human approval for final promotion:
    * Promote `{openspec_root}/specs/<subsystem_id>/.design_draft.md` to canonical `{openspec_root}/specs/<subsystem_id>/design.md` on disk.
    * Atomically unlink or rename `.design_draft.md` so that only canonical `design.md` remains on disk.
 2. **Roadmap Append Handling**:
-   * In **Ad-Hoc Roadmap Cut Mode**: Atomically append the new cut block and corresponding Mermaid DAG node to Section 5 of `concepts_brief.md`, in the `/sdd-egm-brainstorm` cut format described under Ad-Hoc Roadmap Cut Mode.
+   * In **Ad-Hoc Roadmap Cut Mode**: Atomically append the new cut block and corresponding Mermaid DAG node to Section 5 of `concepts_brief.md`, in the `/sdd-egm-concept` cut format described under Ad-Hoc Roadmap Cut Mode.
    * In **Roadmap Cut Mode** (already declared) or **Standalone Zero-Brief Mode**: Skip modifying `concepts_brief.md` without error.
 3. **Downstream Handoff**:
    * Output a completion summary displaying canonical `design.md` coordinates.

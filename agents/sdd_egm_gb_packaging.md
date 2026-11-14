@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gb_packaging
-description: 'Brainstorm Goldfish: Packaging & Distribution Toolchains Lens. Audits distribution models, install prerequisites, native dependencies, and consumer portability.'
+description: 'Concept Goldfish: Packaging & Distribution Toolchains Lens. Audits distribution models, install prerequisites, native dependencies, and consumer portability.'
 mainAgent: false
 subagent: true
 hidden: true

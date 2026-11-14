@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gb_sre
-description: 'Brainstorm Goldfish: Observability & Resilience Lens. Audits cross-cut blast radius, graceful shutdown, exit codes, and fault isolation.'
+description: 'Concept Goldfish: Observability & Resilience Lens. Audits cross-cut blast radius, graceful shutdown, exit codes, and fault isolation.'
 mainAgent: false
 subagent: true
 hidden: true

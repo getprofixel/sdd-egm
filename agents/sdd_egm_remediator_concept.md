@@ -67,13 +67,13 @@ Roadmap & Architecture DAG Remediator: Operates exclusively on `{openspec_root}/
 This extension defines the concept remediator's operational scope and `ConceptRemediationTask` payload schema.
 
 ## Operational Scope & Document Boundaries
-Operational Scope & Document Boundaries: Edit only `{openspec_root}/concepts_brief.md` and `{openspec_root}/goldfish_brainstorm_report.md`. Never modify files outside these two target documents.
+Operational Scope & Document Boundaries: Edit only `{openspec_root}/concepts_brief.md` and `{openspec_root}/goldfish_concept_report.md`. Never modify files outside these two target documents.
 
 ## ConceptRemediationTask Payload Schema
 1. Fenced JSON Tasking: Ingest triage decisions directly from the execution prompt formatted as a fenced JSON block (` ```json ... ``` `) matching schema `ConceptRemediationTask`.
 2. Dispatch Payload Schema: The parsed JSON object contains:
    - `target_document`: Filesystem path to `{openspec_root}/concepts_brief.md`.
-   - `target_report`: Filesystem path to `{openspec_root}/goldfish_brainstorm_report.md`.
+   - `target_report`: Filesystem path to `{openspec_root}/goldfish_concept_report.md`.
    - `subsystem_slug`: Target cut slug identifier (or `None` for roadmap-wide updates).
    - `triage_decisions`: Ordered list of triage decision records across all 4 segregated report tables:
      - `finding_id`: Canonical finding identifier matching regex `^RSK-[0-9]{3}$`.
@@ -88,9 +88,9 @@ Operational Scope & Document Boundaries: Edit only `{openspec_root}/concepts_bri
      - `target_cut`: Target candidate cut slug if deferred; strictly required (`target_cut is not None`) when `disposition == DEFERRED_TO_CUT`.
 
 ## Progressive Dual-Artifact Synchronization
-Mutations across `goldfish_brainstorm_report.md` and `concepts_brief.md` are strictly serialized under single-writer execution:
+Mutations across `goldfish_concept_report.md` and `concepts_brief.md` are strictly serialized under single-writer execution:
 1. Segregated Report Table Updates:
-   - For every decision in `triage_decisions`, locate the matching finding row across the 4 segregated report tables in `goldfish_brainstorm_report.md`:
+   - For every decision in `triage_decisions`, locate the matching finding row across the 4 segregated report tables in `goldfish_concept_report.md`:
      * `Macro Architecture`
      * `Candidate Cut Deferrals`
      * `Relitigations`
@@ -106,7 +106,7 @@ Mutations across `goldfish_brainstorm_report.md` and `concepts_brief.md` are str
    - When disposition is `DEFERRED_TO_CUT`, format the Disposition column as `[DEFERRED_TO_CUT: <target_cut>]`.
 3. Section 5 & Section 3 DAG Updates:
    - Update candidate cut definitions in Section 5. Propagate deferred findings into the target cut's key capabilities.
-   - Cut Format: Write every new or changed cut in the `/sdd-egm-brainstorm` Section 5 format: a `### Cut:` heading followed by the lowercase snake_case slug in backticks (``### Cut: `url_encoder` ``), then the `* **Label:**` bullets `Target Spec` (a backticked path, not a link), `Core Role`, `Archetype`, `Status`, `Depends on`, `Data Boundaries`, `Key Capabilities`, `Verification Invariant`, and `Upholds`, in that order. The concordance linter rejects cut headings it cannot parse, which blocks promotion to `HARDENED`.
+   - Cut Format: Write every new or changed cut in the `/sdd-egm-concept` Section 5 format: a `### Cut:` heading followed by the lowercase snake_case slug in backticks (``### Cut: `url_encoder` ``), then the `* **Label:**` bullets `Target Spec` (a backticked path, not a link), `Core Role`, `Archetype`, `Status`, `Depends on`, `Data Boundaries`, `Key Capabilities`, `Verification Invariant`, and `Upholds`, in that order. The concordance linter rejects cut headings it cannot parse, which blocks promotion to `HARDENED`.
    - Build Order: Place a new cut below all of its prerequisites and above every cut that depends on it (a split cut takes the original cut's position). If a decision would make a cut depend on a cut declared below it, execute zero disk mutations and escalate with `SECONDARY_DECISION_REQUIRED` so the developer can choose the new order.
    - Renames, Splits & Merges: When a cut is renamed, update its heading, its `Target Spec:` path, every `Depends on:` entry that names it, and its Section 3 node. When a cut is split or merged, carry its `Upholds:` IDs to every resulting cut (a merged cut takes the union). A new cut that is not split from an existing one takes the `Upholds:` IDs named in its triage decision, or `None`.
    - Cross-Cut Invariant Links: After any rename, split, or merge, update the `Applies to:` slugs of the matching `CINV-` entries under `### Core Invariants` in Section 1. Do not add, reword, or delete `CINV-` entries unless a triage decision targets Section 1.
@@ -133,7 +133,7 @@ Mutations across `goldfish_brainstorm_report.md` and `concepts_brief.md` are str
 Before concluding execution and dispatching `### Remediation Summary` over `send_message` with `* **Status:** SUCCESS`, you MUST execute a mandatory holistic self-consistency audit over the modified specification:
 
 1. **Full-Section Re-Read**:
-   After completing all line replacements, you must re-read the entirety of the sections you touched (specifically Sections 3, 4, and 5 of `concepts_brief.md`, Section 1 if you updated `Applies to:` slugs, and all modified tables in `goldfish_brainstorm_report.md`) via `view_file` to evaluate document state holistically beyond localized replacement chunks.
+   After completing all line replacements, you must re-read the entirety of the sections you touched (specifically Sections 3, 4, and 5 of `concepts_brief.md`, Section 1 if you updated `Applies to:` slugs, and all modified tables in `goldfish_concept_report.md`) via `view_file` to evaluate document state holistically beyond localized replacement chunks.
 2. **Four Cross-Section Invariant Checks**:
    * **Mermaid DAG vs. Section 5 Candidate Cut Parity**: Every candidate cut declared in Section 5 must have a matching node in Section 3's Mermaid `flowchart TD` diagram whose node ID is the cut slug, and all directed dependency edges in the diagram must strictly mirror the declared `Depends on:` list of each cut in Section 5, drawn from prerequisite to dependent. Every cut you added or changed must follow the Cut Format above, and each of its `Depends on:` entries must name a cut declared above it.
    * **Cross-Cut Invariant Link Parity**: Every `CINV-` ID on an `Upholds:` line must exist under `### Core Invariants` in Section 1, and every `Applies to:` slug there must name a cut declared in Section 5. Skip this check if Section 1 has no `### Core Invariants` heading (briefs written before cross-cut invariants were introduced).

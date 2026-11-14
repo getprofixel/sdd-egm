@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gb_yagni
-description: 'Brainstorm Goldfish: YAGNI & 90% Codebase Reuse Lens. Challenges architectural necessity, identifies reusable libraries, and enforces minimal footprint.'
+description: 'Concept Goldfish: YAGNI & 90% Codebase Reuse Lens. Challenges architectural necessity, identifies reusable libraries, and enforces minimal footprint.'
 mainAgent: false
 subagent: true
 hidden: true

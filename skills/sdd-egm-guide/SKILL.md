@@ -3,7 +3,7 @@ name: sdd-egm-guide
 description: >-
   Interactive onboarding mentor, cheatsheet lookup, and milestone status router for SDD-EGM.
   Use ONLY when the user explicitly asks about SDD-EGM, asks for command help, or runs /sdd-egm-guide.
-  Do NOT use during active workflows like /sdd-egm-brainstorm, /sdd-egm-draft-and-discuss, or /sdd-egm-spec.
+  Do NOT use during active workflows like /sdd-egm-concept, /sdd-egm-draft-and-discuss, or /sdd-egm-spec.
 ---
 
 # /sdd-egm-guide: Interactive SDD Onboarding Mentor, Workspace Milestone Router & Diagnostic Q&A
@@ -21,7 +21,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 ### Foundational Tenets
 
 1. **Elephant vs. Goldfish Dichotomy (8 Skills & 37 Subagents)**:
-   * **Elephant (Root Orchestrator)**: Maintains long-horizon context, project memory, user communication, and sequential stage transitions across the entire SDD lifecycle using **8 user-facing skills** (`/sdd-egm-brainstorm`, `/sdd-egm-concept-review`, `/sdd-egm-draft-and-discuss`, `/sdd-egm-review`, `/sdd-egm-spec`, `/sdd-egm-spec-apply`, `/sdd-egm-audit`, `/sdd-egm-guide`).
+   * **Elephant (Root Orchestrator)**: Maintains long-horizon context, project memory, user communication, and sequential stage transitions across the entire SDD lifecycle using **8 user-facing skills** (`/sdd-egm-concept`, `/sdd-egm-concept-review`, `/sdd-egm-draft-and-discuss`, `/sdd-egm-review`, `/sdd-egm-spec`, `/sdd-egm-spec-apply`, `/sdd-egm-audit`, `/sdd-egm-guide`).
    * **Goldfish (Ephemeral Subagents)**: Hyper-focused, read-only analytical lenses operating in isolated context windows with zero conversational history to eliminate context pollution, confirmation bias, and hallucinated compromises. Grounded in the **8-skill, 37-subagent** (`8 skills` and `37 subagents`) SDD-EGM architecture with two-tier model attribution (`model: inherit` for 22 reasoning-critical agents and `model: flash` for 15 focused extraction/formatting agents).
 2. **Design vs. Spec Separation**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
@@ -71,7 +71,7 @@ The skill dynamically activates one of 4 operational modes based on developer in
    When `sdd_status` frontmatter is absent in `concepts_brief.md`:
    - **Tier 1 (Deliverables Detected -> HARDENED)**: If `{openspec_root}/specs/` contains at least one cut directory with milestone deliverables (`design.md` or `spec.md`), infer status as `HARDENED` and route to the earliest unblocked cut.
    - **Tier 2 (Candidate Cuts Declared -> DRAFT)**: If `{openspec_root}/specs/` is empty or absent, but Section 5 declares candidate cuts, infer status as `DRAFT` and route to `/sdd-egm-concept-review`.
-   - **Tier 3 (No Deliverables, No Cuts -> WORKSPACE_INCONSISTENT)**: If `{openspec_root}/specs/` is empty or absent and Section 5 declares zero candidate cuts, classify workspace state as `WORKSPACE_INCONSISTENT`, suppress recommendations, and direct the user to run `/sdd-egm-brainstorm` to resume drafting.
+   - **Tier 3 (No Deliverables, No Cuts -> WORKSPACE_INCONSISTENT)**: If `{openspec_root}/specs/` is empty or absent and Section 5 declares zero candidate cuts, classify workspace state as `WORKSPACE_INCONSISTENT`, suppress recommendations, and direct the user to run `/sdd-egm-concept` to resume drafting.
 5. **Missing Concepts Brief Handling & State Classification**:
    - **Standalone Spec Suite (`STANDALONE_SPEC_SUITE`)**:
      - When `concepts_brief.md` is absent entirely while `{openspec_root}/specs/` contains cut directories, classify workspace state as `STANDALONE_SPEC_SUITE`.
@@ -87,7 +87,7 @@ The skill dynamically activates one of 4 operational modes based on developer in
      - When both `concepts_brief.md` and `{openspec_root}/specs/` are absent (or contain zero cuts):
      - Classify workspace state as `GREENFIELD_ZERO_STATE`.
      - Present dual greenfield pathways:
-       1. **Multi-Cut Architecture Systems**: Recommend `/sdd-egm-brainstorm "<idea>"`.
+       1. **Multi-Cut Architecture Systems**: Recommend `/sdd-egm-concept "<idea>"`.
        2. **Single Features / Standalone Capabilities**: Recommend `/sdd-egm-draft-and-discuss "<intent>"`.
 
 ### 2. Section 5 Cut Discovery, Sentinel Normalization & Archetype Resolution

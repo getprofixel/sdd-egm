@@ -12,7 +12,7 @@ Quick fixes for common workspace states and stops.
 ## 1. Resuming an Interrupted Session (or Missing `design.md`)
 
 SDD-EGM writes drafts to disk at every stage so closing a chat window never loses progress:
-* **Closed mid-`brainstorm`**: Re-run `/sdd-egm-brainstorm`—it detects `.concepts_brief_draft.md` and offers to resume from your last completed stage.
+* **Closed mid-`concept`**: Re-run `/sdd-egm-concept`—it detects `.concepts_brief_draft.md` and offers to resume from your last completed stage.
 * **Closed mid-`draft-and-discuss` (or `/sdd-egm-review` / `/sdd-egm-spec` reports `design.md` not found)**: `.design_draft.md` only becomes `design.md` once Stage 3 is approved. Re-run `/sdd-egm-draft-and-discuss <subsystem>`, resume from `.design_draft.md`, and reply **`Approved`** at Stage 3.
 * **Unsure where each subsystem stands**: Run `/sdd-egm-guide` (no arguments) for a live progress table and the next command to run.
 
@@ -20,7 +20,7 @@ SDD-EGM writes drafts to disk at every stage so closing a chat window never lose
 
 ## 2. Stage Draft Didn't Advance When I Replied
 
-During Stage 1–3 approvals in `/sdd-egm-brainstorm` and `/sdd-egm-draft-and-discuss`, **any question, comment, or caveat is treated as a revision request** on the current stage rather than approval. Once the displayed stage looks right, reply explicitly with **`Approved`** in plain chat.
+During Stage 1–3 approvals in `/sdd-egm-concept` and `/sdd-egm-draft-and-discuss`, **any question, comment, or caveat is treated as a revision request** on the current stage rather than approval. Once the displayed stage looks right, reply explicitly with **`Approved`** in plain chat.
 
 ---
 

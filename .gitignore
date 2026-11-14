@@ -22,6 +22,11 @@ ENV/
 *~
 
 # SDD Machine Indexes & Triage Ledgers
+docs/openspec/concept_triage_ledger.json
+docs/openspec/concept_triage_ledger.bak.json
+.openspec/concept_triage_ledger.json
+.openspec/concept_triage_ledger.bak.json
+concept_triage_ledger*.json
 docs/openspec/brainstorm_triage_ledger.json
 docs/openspec/brainstorm_triage_ledger.bak.json
 .openspec/brainstorm_triage_ledger.json

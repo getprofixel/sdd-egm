@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gb_algorithm
-description: 'Brainstorm Goldfish: SOTA & Algorithmic Foundations Lens. Explores state-of-the-art literature, mathematical complexity bounds, and concurrency hazards.'
+description: 'Concept Goldfish: SOTA & Algorithmic Foundations Lens. Explores state-of-the-art literature, mathematical complexity bounds, and concurrency hazards.'
 mainAgent: false
 subagent: true
 hidden: true

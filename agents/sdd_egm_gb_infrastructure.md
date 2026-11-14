@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gb_infrastructure
-description: 'Brainstorm Goldfish: Declarative Infrastructure & Topology Lens. Audits cloud resource topologies, Single-SUT decoupling, and IaC specifications.'
+description: 'Concept Goldfish: Declarative Infrastructure & Topology Lens. Audits cloud resource topologies, Single-SUT decoupling, and IaC specifications.'
 mainAgent: false
 subagent: true
 hidden: true

@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gb_subsystem_dag
-description: 'Brainstorm Goldfish: Subsystem Boundary & DAG Cut Lens. Partitions architecture into cohesive, acyclic milestone cuts with Single-SUT decoupling.'
+description: 'Concept Goldfish: Subsystem Boundary & DAG Cut Lens. Partitions architecture into cohesive, acyclic milestone cuts with Single-SUT decoupling.'
 mainAgent: false
 subagent: true
 hidden: true

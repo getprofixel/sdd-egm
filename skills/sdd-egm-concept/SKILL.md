@@ -1,17 +1,17 @@
 ---
-name: sdd-egm-brainstorm
-description: "Forward-engineering ideation and 3-stage interactive concept drafting. Explores product concepts, establishes candidate subsystem cuts with an acyclic dependency DAG, and publishes concepts_brief.md (sdd_status: DRAFT) for /sdd-egm-concept-review. Use when a rough idea must be split into several independently testable cuts; for a single well-scoped change, use /sdd-egm-draft-and-discuss instead."
+name: sdd-egm-concept
+description: "Forward-engineering system scoping and 3-stage interactive concept drafting. Explores product concepts, establishes candidate subsystem cuts with an acyclic dependency DAG, and publishes concepts_brief.md (sdd_status: DRAFT) for /sdd-egm-concept-review. Use when a rough idea must be split into several independently testable cuts; for a single well-scoped change, use /sdd-egm-draft-and-discuss instead."
 ---
 
-# /sdd-egm-brainstorm: Forward-Engineering Ideation & Concept Drafting
+# /sdd-egm-concept: Forward-Engineering System Scoping & Concept Drafting
 
-**Usage:** `/sdd-egm-brainstorm [concept description]`
+**Usage:** `/sdd-egm-concept [concept description]`
 
 ---
 
 ## Overview
 
-The `/sdd-egm-brainstorm` skill governs the forward-engineering ideation and concept drafting phase for the Elephant-Goldfish Spec-Driven Development (SDD-EGM) framework.
+The `/sdd-egm-concept` skill governs the forward-engineering system scoping and concept drafting phase for the Elephant-Goldfish Spec-Driven Development (SDD-EGM) framework.
 
 It executes a two-phase interactive workflow that separates multi-turn Socratic discovery from 3-stage concept drafting:
 * **Phase 1 (Socratic Concept & Scope Discovery)**: Conducts multi-turn, 1-by-1 Socratic questioning to explore the problem hypothesis, target workflows, functional goals, explicit non-goals (YAGNI), hard constraints, and high-level decomposition boundaries until explicit developer consensus is reached—before staging `.concepts_brief_draft.md` or requesting stage approval.
@@ -41,19 +41,19 @@ Inspect the workspace directory to resolve the OpenSpec root directory (`{opensp
 2. If not, check if `.openspec/` (or `<subproject>/.openspec/`) exists.
 3. If neither exists, establish `docs/openspec/` (or `<subproject>/docs/openspec/`) as the default target OpenSpec docroot (`{openspec_root}`).
 
-Resolve `<plugin_root>` by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-brainstorm/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm` or `~/.gemini/config/plugins/sdd-egm`. Invoke plugin scripts only via absolute paths: `python3 "<plugin_root>/scripts/<script>.py"`.
+Resolve `<plugin_root>` by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-concept/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm` or `~/.gemini/config/plugins/sdd-egm`. Invoke plugin scripts only via absolute paths: `python3 "<plugin_root>/scripts/<script>.py"`.
 
 ---
 
 ## Existing State Preflight
 
-Before Phase 1, check `{openspec_root}/` for earlier brainstorm output and resolve it with the developer. Never overwrite, move, or delete `concepts_brief.md` or `.concepts_brief_draft.md` without explicit developer confirmation. If neither file exists, proceed to Phase 1.
+Before Phase 1, check `{openspec_root}/` for an earlier concept brief or working draft and resolve it with the developer. Never overwrite, move, or delete `concepts_brief.md` or `.concepts_brief_draft.md` without explicit developer confirmation. If neither file exists, proceed to Phase 1.
 
 1. **Canonical brief exists** (`{openspec_root}/concepts_brief.md`): Report its `sdd_status` and Section 5 cut slugs, then offer the options for its status. If a working draft also exists, the canonical brief is the source of truth.
    * `DRAFT` (or no status and no cut directories under `{openspec_root}/specs/`): offer to (a) revise it, by copying it into `.concepts_brief_draft.md` and resuming at the stage the developer wants to change (earlier stages count as approved), or (b) archive it and start fresh.
    * `HARDENED` (or no status with existing cut directories under `{openspec_root}/specs/`): warn that a new brief replaces the Section 4 decision log and leaves existing `specs/<cut_slug>/` directories unlinked. To add a single cut, recommend `/sdd-egm-draft-and-discuss <new_cut>` instead. Start a new brief only on explicit confirmation, after archiving the current one.
 2. **Only a working draft exists** (`{openspec_root}/.concepts_brief_draft.md`): Summarize the sections it contains and ask whether to resume (and from which stage) or discard it and start fresh.
-3. **Archiving**: Move `concepts_brief.md`, plus `goldfish_brainstorm_report.md` if present, into `{openspec_root}/archive/<YYYYMMDD-HHMMSS>/` (or a location the developer names) via `run_command`. Revising or starting fresh overwrites any leftover `.concepts_brief_draft.md`.
+3. **Archiving**: Move `concepts_brief.md`, plus `goldfish_concept_report.md` (or legacy `goldfish_brainstorm_report.md`) if present, into `{openspec_root}/archive/<YYYYMMDD-HHMMSS>/` (or a location the developer names) via `run_command`. Revising or starting fresh overwrites any leftover `.concepts_brief_draft.md`.
 
 ---
 
@@ -185,7 +185,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
      ## 5. Candidate Subsystem Cuts
      <One `### Cut:` block per cut, in the exact Stage 2 format>
      ````
-   * In a new brief, leave the Section 4 table empty: `/sdd-egm-concept-review` records triage decisions there. When revising an existing brief, carry its Section 4 forward unchanged. Brainstorm invariants belong in Section 1, not Section 4.
+   * In a new brief, leave the Section 4 table empty: `/sdd-egm-concept-review` records triage decisions there. When revising an existing brief, carry its Section 4 forward unchanged. Cross-cut invariants belong in Section 1, not Section 4.
    * Verify the published file before handing off:
      - Run `python3 "<plugin_root>/scripts/sdd_egm_concordance_lint.py" --target "{openspec_root}/concepts_brief.md"` and fix any reported error; it rejects cut headings it cannot parse.
      - Re-read the file and confirm that `sdd_concept` and `sdd_status: DRAFT` are present in the frontmatter, every cut in Section 5 declares a valid `* **Archetype:**` (`module`, `container_service`, or `infra`), every cut appears as a Mermaid node, every `Depends on:` entry names a cut declared above it, and every `Upholds:` ID exists in Section 1.

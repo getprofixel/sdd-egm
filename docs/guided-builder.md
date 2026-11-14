@@ -43,22 +43,22 @@ Open an empty folder (or an existing repository) in Antigravity. SDD-EGM works i
 
 ### Step 1: Pick Your Starting Command
 
-* **Smaller, self-contained project (most builds start here)**—such as an email triage bot, a dashboard to display key metrics, or a single tool: skip `/sdd-egm-brainstorm` and start directly with:
+* **Smaller, self-contained project (most builds start here)**—such as an email triage bot, a dashboard to display key metrics, or a single tool: skip `/sdd-egm-concept` and start directly with:
   ```text
   /sdd-egm-draft-and-discuss "Build a web dashboard that displays weekly support volume, response time, and open escalations"
   ```
 * **Larger, open-ended project with multiple subsystems and lots of open questions?** Start with:
   ```text
-  /sdd-egm-brainstorm "Build an expense review app that reads uploaded receipts, flags items that break company spending rules, and gives managers an approval dashboard"
+  /sdd-egm-concept "Build an expense review app that reads uploaded receipts, flags items that break company spending rules, and gives managers an approval dashboard"
   ```
 
 ### Step 2: Answer the One-at-a-Time Interview & Approve 3 Stages
 
-1. **Expect constructive pushback**: During `/sdd-egm-brainstorm` and `/sdd-egm-draft-and-discuss`, the assistant is instructed not to flatter ideas or agree reflexively. It will point out risks and ask **one question per turn**, paired with a `(Recommended)` option and its main trade-off.
+1. **Expect constructive pushback**: During `/sdd-egm-concept` and `/sdd-egm-draft-and-discuss`, the assistant is instructed not to flatter ideas or agree reflexively. It will point out risks and ask **one question per turn**, paired with a `(Recommended)` option and its main trade-off.
 2. **Don't guess numbers**: If it asks about traffic volume, latency targets, or budgets you haven't decided yet, say *"Leave as TBD for now"*—SDD-EGM records `TBD` instead of inventing numbers.
 3. **Approve each of the 3 drafting stages**: Once your questions are settled, the assistant writes the draft in 3 stages and pauses after each one:
 
-![Three drafting stages of /sdd-egm-brainstorm with explicit approval stops](assets/diagrams/brainstorm-stages.png)
+![Three drafting stages of /sdd-egm-concept with explicit approval stops](assets/diagrams/concept-stages.png)
 
    * To advance to the next stage, reply **`Approved`** in plain chat.
    * Anything else (a question or a tweak) revises the current stage and waits for your **`Approved`** again.
@@ -67,7 +67,7 @@ Open an empty folder (or an existing repository) in Antigravity. SDD-EGM works i
 
 Before any tests or code are written, run the goldfish review pass to catch missing edge cases, security risks, and unclear assumptions while changes are still cheap:
 
-* If you ran `/sdd-egm-brainstorm`, run **`/sdd-egm-concept-review`** next (10 goldfish stress-test `concepts_brief.md` and mark it `HARDENED`, then run `/sdd-egm-draft-and-discuss` on your first subsystem).
+* If you ran `/sdd-egm-concept`, run **`/sdd-egm-concept-review`** next (10 goldfish stress-test `concepts_brief.md` and mark it `HARDENED`, then run `/sdd-egm-draft-and-discuss` on your first subsystem).
 * After `/sdd-egm-draft-and-discuss`, run **`/sdd-egm-review <subsystem>`** (8 goldfish stress-test that subsystem's `design.md`).
 
 ![Review, Report, Triage, and off-thread Remediator loop](assets/diagrams/review-triage-loop.png)
