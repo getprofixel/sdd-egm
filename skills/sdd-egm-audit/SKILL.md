@@ -1,19 +1,35 @@
 ---
 name: sdd-egm-audit
-description: Standalone whole-codebase and pending changes pre-commit audit engine. Dispatches the Test Rigor and Code Critic Swarms against arbitrary repositories and diffs with unified executive triage reporting.
+description: >-
+  Audits source files, packages, directories, repositories, uncommitted diffs,
+  unit tests, AI evaluations, and prompt, skill, agent, or multi-agent plugin
+  definitions by dispatching the Test Rigor and Code Critic Goldfish swarms. Use
+  whenever the user asks to audit (or run a code, test, guardrail, spec
+  conformance, or prompt/plugin audit on) a file, folder, package, codebase, or
+  diff instead of auditing files ad-hoc in the main thread. Don't use for
+  reviewing architecture_brief.md (/sdd-egm-architect-review), reviewing
+  design.md (/sdd-egm-review), or inside an active /sdd-egm-spec-apply run.
 ---
 
-# /sdd-egm-audit: Standalone Pre-Commit Codebase & Diff Audit Engine
+# /sdd-egm-audit: Standalone Code, Test, Prompt & Diff Audit Engine
 
 **Usage:**
+
 * Structured CLI: `/sdd-egm-audit [target_path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]`
-* Conversational Intent: `/sdd-egm-audit "<natural_language_query>"` (e.g. `"audit code in src/auth"`, `"check diff tests"`, `"audit src/api and verify whether retry backoff matches the spec"`)
+*   Conversational Intent: `/sdd-egm-audit "<natural_language_query>"` (e.g.
+    `"audit code in src/auth"`, `"audit src/guard/hook.py"`,
+    `"audit the plugin definitions in agents/"`, `"check diff tests"`,
+    `"audit src/api and verify whether retry backoff matches the spec"`)
 
 ---
 
 ## Overview
 
-The `/sdd-egm-audit` skill runs the Test Rigor and Code Critic Swarms as a first-class, standalone inspection tool. It enables developers to audit codebases or uncommitted changes (git, Mercurial, or Jujutsu) outside of full Spec-Driven Development runs.
+The `/sdd-egm-audit` skill runs the Test Rigor and Code Critic Swarms as a
+first-class, standalone inspection tool. It enables developers to audit
+individual files, directories, packages, prompt/skill/plugin definitions, whole
+codebases, or uncommitted changes (git, Mercurial, or Jujutsu) outside of full
+Spec-Driven Development runs.
 
 It performs dynamic natural language scope extraction, verifies filesystem jail boundaries, discovers and partitions candidate files while pruning caches and reports, runs the Test Rigor and Code Critic audits in sequence, saves audit reports to the conversation's artifact folder, and renders a unified technical audit report in chat. Maintain a clinical, matter-of-fact engineering tone with no flattery or polite apologies.
 
@@ -45,19 +61,24 @@ The orchestrator dynamically parses CLI flags and natural language queries to re
 Discovery is project-agnostic: it follows the target repository's own ignore rules and conventions, never SDD-EGM's layout.
 
 ### Mode A: Whole Codebase Mode
+
 * **Listing**: Detect VCS by checking `.jj` before `.git` (so colocated Jujutsu repos use `jj`), then `.hg`: in Jujutsu, list `jj file list <target_path>`; in git, list `git ls-files --cached --others --exclude-standard -- <target_path>`; in Mercurial, list `hg files <target_path>` plus `hg status --unknown --no-status <target_path>`. Either way the project's ignore rules remove generated and build output; then drop paths missing on disk. Outside version control, walk `target_path`, skipping hidden directories and dependency, build, and cache directories (e.g. `node_modules/`, `.venv/`, `venv/`, `build/`, `dist/`, `target/`, `out/`, `coverage/`, `__pycache__/`).
 * **Exclusions**:
-  * Vendored third-party code, even when committed: `vendor/`, `third_party/`, `node_modules/`.
-  * Lockfiles, minified or generated bundles, binaries, images, and other non-text assets.
-  * SDD-EGM metadata: `.test_lock.json`, `.test_lock.json.backup/`, `.test_lock_quarantine/`, `*ledger.json`.
-  * Normative specification documentation: `docs/openspec/specs/**` and `**/docs/openspec/specs/**`.
-  * Review and audit report artifacts: `{*sdd_egm_*_report.md, *goldfish_review_report.md, *code_critic_report.md}`.
+    * Vendored third-party code, even when committed: `vendor/`, `third_party/`, `node_modules/`.
+    * Lockfiles, minified or generated bundles, binaries, images, and other non-text assets.
+    * SDD-EGM metadata: `.test_lock.json`, `.test_lock.json.backup/`, `.test_lock_quarantine/`, `*ledger.json`.
+    *   Normative specification documentation: `docs/openspec/specs/**` and
+        `**/docs/openspec/specs/**` (exclude from `TargetProductionFiles`, and
+        pass any discovered or user-referenced `spec.md` / `design.md` files
+        under `target_path` in `ContextDocuments`).
+    * Review and audit report artifacts: `{*sdd_egm_*_report.md, *goldfish_review_report.md, *code_critic_report.md}`.
 * **Inclusions**:
   * Source files in any programming or scripting language, plus build, infrastructure, and config files (e.g. `Dockerfile`, `Makefile`, `*.tf`, YAML, TOML, and JSON config).
   * Every markdown and plain-text file (`.md`, `.mdx`, `.txt`, `.prompt`) as a prompt candidate. The Code Critic audit decides by content which ones are prompts.
 * **Size Guard**: If more than about 150 candidate files remain, show counts per top-level directory and ask the user to narrow `target_path` or confirm before dispatch.
 
 ### Mode B: Pending Changes Mode (`--diff`)
+
 * Restricts discovery to uncommitted changes, checking `.jj` before `.git`:
   * Jujutsu: `jj diff --name-only`.
   * git: `git diff -z --diff-filter=d --name-only HEAD` (staged and unstaged) plus `git ls-files --others --exclude-standard` (untracked). In a repository with no commits yet, use `git ls-files --cached --others --exclude-standard`.
@@ -73,6 +94,7 @@ Discovery is project-agnostic: it follows the target repository's own ignore rul
 ## 3. Roster Partitioning & Sequential Audit Execution
 
 Partition discovered files using the target project's own conventions:
+
 * **Test Files (`TargetTestFiles`)**: Files under a test or eval directory (any path segment named `test`, `tests`, `__tests__`, `spec`, `e2e`, `eval`, or `evals`), files named like tests (`test_*`, `*_test.*`, `*.test.*`, `*.spec.*`, `*_spec.*`, `*Test.*`, `*Tests.*`, `conftest.py`), and any other locations the project's test configuration declares (e.g. pytest `testpaths`, Jest `testMatch`). If `TargetTestFiles` is empty and a file in `TargetProductionFiles` embeds inline self-tests (`def test_*`, `def run_*self_test*`, `unittest.TestCase`), include that file in `TargetTestFiles` as well so the Test Rigor audit checks it.
 * **Eval Files (`TargetEvalFiles`)**: The test files that run a real model or agent (an LLM SDK or API client, an LLM judge, an eval framework, or an agent harness) instead of a mock. Find candidates by searching the test files for model SDK imports and calls (e.g. `google.genai`, `openai`, `anthropic`, `langchain`, `@google/genai`), then read each match to rule out mocked clients.
 * **Production Files (`TargetProductionFiles`)**: All remaining candidate files, including markdown and text prompt candidates.
@@ -81,8 +103,10 @@ Partition discovered files using the target project's own conventions:
 Run the Test Rigor audit and Code Critic audit in sequence:
 
 ### Phase 1: Test Audit Swarm Synthesizer
+
 * Executed when `critic_scope` in `{all, tests}` and either `TargetTestFiles` is non-empty or `TargetProductionFiles` contains executable code (activating the Zero-Test Guardrail in `sdd_egm_synthesizer_test_audit` when executable production code has zero tests).
 * Dispatches `sdd_egm_synthesizer_test_audit` via `invoke_subagent` with payload:
+  
   ```json
   {
     "TargetProductionFiles": ["<discovered_source_file_path>", "..."],
@@ -98,22 +122,24 @@ Run the Test Rigor audit and Code Critic audit in sequence:
 * Awaits the Test Audit completion envelope before starting Phase 2.
 
 ### Phase 2: Code Critic Swarm Synthesizer
+
 * **Diff Capture** (pending-changes mode only): collect the diff of pending test files that already exist at the base revision (`git diff HEAD -- <test_files>`, `hg diff <test_files>`, or `jj diff <test_files>`) as `TestDiff` (`ModifiedTestFiles`), and collect the diff of modified production files (`git diff HEAD -- <prod_files>`, `hg diff <prod_files>`, or `jj diff <prod_files>`) as `ProductionDiff` (if very long, keep the modified function/hunk context). Omit these in whole-codebase mode.
 * Executed when `critic_scope` in `{all, code}` and either `TargetProductionFiles` or `ModifiedTestFiles` is non-empty.
 * Dispatches `sdd_egm_synthesizer_code_critic` via `invoke_subagent` with payload:
-  ```json
-  {
-    "TargetProductionFiles": ["<discovered_source_file_path>", "..."],
-    "TargetTestFiles": ["<discovered_test_file_path>", "..."],
-    "ModifiedTestFiles": ["<pending_test_file_path>", "..."],
-    "ProductionDiff": "<diff text>",
-    "TestDiff": "<diff text>",
-    "FileStatus": {"<target_file_path>": "new | modified | unchanged"},
-    "TargetArtifact": "sdd_egm_code_critic_report.md",
-    "ContextDocuments": [],
-    "AuditFocus": "<optional_audit_focus_question_or_hypothesis>"
-  }
-  ```
+
+    ```json
+    {
+      "TargetProductionFiles": ["<discovered_source_file_path>", "..."],
+      "TargetTestFiles": ["<discovered_test_file_path>", "..."],
+      "ModifiedTestFiles": ["<pending_test_file_path>", "..."],
+      "ProductionDiff": "<diff text>",
+      "TestDiff": "<diff text>",
+      "FileStatus": {"<target_file_path>": "new | modified | unchanged"},
+      "TargetArtifact": "sdd_egm_code_critic_report.md",
+      "ContextDocuments": ["<optional_spec_or_design_context_path>"],
+      "AuditFocus": "<optional_audit_focus_question_or_hypothesis>"
+    }
+    ```
 * Coordinates the 7 code critics (Authenticity, Security, Agentic Security, Runtime Resilience, General Defects, Contract & Readability, Prompt Governance) bounded by sliding window capacity $$W = 4$$ ($$0 \le C_{active} \le 4$$).
 * Saves the report in its own artifact folder and returns the path as `ReportPath`.
 
