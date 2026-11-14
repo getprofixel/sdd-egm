@@ -31,7 +31,12 @@ individual files, directories, packages, prompt/skill/plugin definitions, whole
 codebases, or uncommitted changes (git, Mercurial, or Jujutsu) outside of full
 Spec-Driven Development runs.
 
-It performs dynamic natural language scope extraction, verifies filesystem jail boundaries, discovers and partitions candidate files while pruning caches and reports, runs the Test Rigor and Code Critic audits in sequence, saves audit reports to the conversation's artifact folder, and renders a unified technical audit report in chat. Maintain a clinical, matter-of-fact engineering tone with no flattery or polite apologies.
+It performs dynamic natural language scope extraction, verifies filesystem jail
+boundaries, discovers and partitions candidate files while pruning caches and
+reports, runs the Test Rigor and Code Critic audits in sequence, saves the full
+audit report to the conversation's artifact folder, and presents a concise
+executive briefing in chat. Maintain a clinical, matter-of-fact engineering tone
+with no flattery or polite apologies.
 
 ---
 
@@ -147,7 +152,17 @@ Run the Test Rigor audit and Code Critic audit in sequence:
 
 ## 4. Unified Technical Audit Report & Executive Triage
 
-Upon completion of the audits, spot-check Blocker and Major findings directly in the target source files, merge duplicate findings across the Test Rigor Audit and Code Critic Swarm (listing both source IDs in `* **Source & Status**:`), save `sdd_egm_audit_report.md` in the conversation's artifact folder, and render the report in chat:
+Upon completion of the audits, spot-check Blocker and Major findings directly in
+the target source files, merge duplicate findings across the Test Rigor Audit
+and Code Critic Swarm (listing both source IDs in `* **Source & Status**:`), and
+save the complete report below to `sdd_egm_audit_report.md` in the
+conversation's artifact folder. Once `sdd_egm_audit_report.md` is saved as an
+artifact, do **NOT** paste or re-generate the full `## 3`–`## 5` finding
+sections again in chat: reply with a concise executive briefing containing the
+Overall Verdict, clickable links to `sdd_egm_audit_report.md` and the
+sub-reports table, the `## 2. Summary Index` table, and any Open Questions.
+Render the full report inline in chat **only** in headless/CLI environments
+where no conversation artifact folder exists:
 
 ````markdown
 # Technical Audit Report: `<target>`
