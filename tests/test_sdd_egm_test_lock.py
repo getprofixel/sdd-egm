@@ -402,6 +402,35 @@ class TestLockTest(unittest.TestCase):
         self.assertTrue(concordance_lint._is_pruned(f"{marker}/store"))
         self.assertEqual(concordance_lint.lint_document(doc), 0)
 
+  def test_concordance_lint_architecture_brief_rules(self) -> None:
+    """Concordance linter enforces Section 4/5 cut parity and exemptions on architecture_brief.md."""
+    from scripts import sdd_egm_concordance_lint as concordance_lint
+
+    with tempfile.TemporaryDirectory() as raw:
+      ws = Path(raw).resolve()
+      (ws / ".git").mkdir()
+      sub = ws / "docs" / "openspec"
+      sub.mkdir(parents=True)
+      brief = sub / "architecture_brief.md"
+      brief.write_text(
+          "# Architecture Brief: Demo\n\n"
+          "## 4. Triage Decision Log & Invariant Registry\n"
+          "| RSK-001 | Major | Hazard | SRE | [DEFERRED_TO_CUT: url_encoder] | Handle timeout |\n\n"
+          "## 5. Candidate Subsystem Cuts\n"
+          "### Cut: `url_encoder`\n"
+          "* **Target Spec:** [spec](docs/openspec/specs/url_encoder/spec.md)\n"
+          "* **Status:** Proposed\n",
+          encoding="utf-8",
+      )
+      self.assertEqual(concordance_lint.lint_document(brief, cut_slug="url_encoder"), 0)
+      self.assertEqual(concordance_lint.lint_document(brief, cut_slug="missing_cut"), 1)
+
+      brief.write_text(
+          brief.read_text(encoding="utf-8").replace("url_encoder]", "ghost_cut]"),
+          encoding="utf-8",
+      )
+      self.assertEqual(concordance_lint.lint_document(brief), 1)
+
 
 if __name__ == "__main__":
   unittest.main()

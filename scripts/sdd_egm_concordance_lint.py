@@ -471,15 +471,15 @@ def lint_document(
   1. Physical filesystem existence for all relative markdown file links resolved
      against the repository docroot and the target document's parent directory.
   2. Planned specification exemptions for 'Target Spec:' entries declared under
-     uncompleted cuts in Section 5 of concepts_brief.md (cuts not marked 'Status: Completed').
+     uncompleted cuts in Section 5 of architecture_brief.md (cuts not marked 'Status: Completed').
      Cuts marked 'Status: Completed' are strictly not exempted and must exist on disk.
-  3. Strict Section 4-to-Section 5 cut slug referential concordance on concepts_brief.md,
+  3. Strict Section 4-to-Section 5 cut slug referential concordance on architecture_brief.md,
      verifying that every '[DEFERRED_TO_CUT: <slug>]' tag corresponds to a cut declared in Section 5.
   4. Bypasses cut slug concordance on component design.md documents.
   5. Enforces deterministic spec.md structural invariants (sequential REQ-XXXX numbering,
      Target File & Test Tier metadata, Gherkin GIVEN/WHEN/THEN steps, Test Tier: eval
      contract metadata, and EVAL_PENDING anti-fabrication rules) on specification documents.
-  6. Rejects Section 5 '### Cut' headings on concepts_brief.md whose slug cannot be
+  6. Rejects Section 5 '### Cut' headings on architecture_brief.md whose slug cannot be
      extracted (the slug must appear in backticks or parentheses), so a malformed cut
      declaration fails at lint time instead of silently dropping out of slug concordance.
 
@@ -525,7 +525,7 @@ def lint_document(
     return 1
 
   lines = content.splitlines()
-  is_concepts_brief = (target.name == "concepts_brief.md")
+  is_architecture_brief = (target.name == "architecture_brief.md")
   is_spec_document = (
       target.name == "spec.md"
       or bool(
@@ -544,7 +544,7 @@ def lint_document(
         sys.stderr.write(f"[CONCORDANCE_ERROR: {target}:1: {agent_err}]\n")
       return 1
 
-  if is_spec_document and not is_concepts_brief:
+  if is_spec_document and not is_architecture_brief:
     spec_errors = validate_spec_structure(content)
     if spec_errors:
       for contract_error in spec_errors:
@@ -556,7 +556,7 @@ def lint_document(
   declared_cut_slugs: Set[str] = set()
   exempt_spec_paths: Set[str] = set()
 
-  if is_concepts_brief:
+  if is_architecture_brief:
     in_section_5 = False
     current_cut_slug: Optional[str] = None
     current_cut_status: Optional[str] = None
@@ -607,7 +607,7 @@ def lint_document(
 
     commit_cut()
 
-  if is_concepts_brief and cut_slug and cut_slug not in declared_cut_slugs:
+  if is_architecture_brief and cut_slug and cut_slug not in declared_cut_slugs:
     sys.stderr.write(
         f"[CONCORDANCE_ERROR: {target}: Specified cut slug '{cut_slug}' not declared in Section 5]\n"
     )
@@ -615,7 +615,7 @@ def lint_document(
 
   in_section_4 = False
   for line_number, line in enumerate(lines, start=1):
-    if is_concepts_brief:
+    if is_architecture_brief:
       if re.match(r"^##\s+4(?:\.|\s)", line):
         in_section_4 = True
       elif in_section_4 and re.match(r"^##\s+[0-9]+(?:\.|\s)", line):

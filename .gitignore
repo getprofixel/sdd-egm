@@ -22,19 +22,14 @@ ENV/
 *~
 
 # SDD Machine Indexes & Triage Ledgers
-docs/openspec/concept_triage_ledger.json
-docs/openspec/concept_triage_ledger.bak.json
-.openspec/concept_triage_ledger.json
-.openspec/concept_triage_ledger.bak.json
-concept_triage_ledger*.json
-docs/openspec/brainstorm_triage_ledger.json
-docs/openspec/brainstorm_triage_ledger.bak.json
-.openspec/brainstorm_triage_ledger.json
-.openspec/brainstorm_triage_ledger.bak.json
-brainstorm_triage_ledger*.json
+docs/openspec/architect_triage_ledger.json
+docs/openspec/architect_triage_ledger.bak.json
+.openspec/architect_triage_ledger.json
+.openspec/architect_triage_ledger.bak.json
+architect_triage_ledger*.json
 
 # SDD Drafting Scratch & IaC Provider Locks
-.concepts_brief_draft.md
+.architecture_brief_draft.md
 .design_draft.md
 .terraform/
 .terraform.lock.hcl

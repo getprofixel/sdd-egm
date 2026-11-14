@@ -12,7 +12,7 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 
 | Your Job | What SDD-EGM Handles |
 | :--- | :--- |
-| Describe the problem, who uses it, and what is **in** and **out** of scope. | Turns your answers into structured project briefs (`concepts_brief.md`) and subsystem designs (`design.md`). |
+| Describe the problem, who uses it, and what is **in** and **out** of scope. | Turns your answers into structured architectural briefs (`architecture_brief.md`) and subsystem designs (`design.md`). |
 | Pick between concrete trade-off options (each comes with a `(Recommended)` default). | Stress-tests the plan with independent **goldfish** critic agents that never saw the chat, catching missing edge cases early. |
 | Approve each drafting stage before moving on, and decide which goldfish findings to accept. | Writes numbered requirements (`spec.md`), writes failing tests first, locks the tests, writes the code to pass them, and runs a 7-goldfish code & security check. |
 
@@ -23,7 +23,7 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 
 ## 2. Plain-English Glossary (10 Terms You Will See)
 
-* **Subsystem (called a "Cut" in `concepts_brief.md`)**: One self-contained building block of a larger project, designed, tested, and built on its own before moving to the next. For example, an expense-review app might break down into three subsystems built in order: `receipt_reader` (pulls vendor, date, and amount from uploaded receipts) → `policy_checker` (flags items that break company spending rules) → `approval_dashboard` (lets managers review and approve flagged expenses).
+* **Subsystem (called a "Cut" in `architecture_brief.md`)**: One self-contained building block of a larger project, designed, tested, and built on its own before moving to the next. For example, an expense-review app might break down into three subsystems built in order: `receipt_reader` (pulls vendor, date, and amount from uploaded receipts) → `policy_checker` (flags items that break company spending rules) → `approval_dashboard` (lets managers review and approve flagged expenses).
 * **Archetype**: How a subsystem is delivered. Pick **`module`** whenever unsure (normal code, scripts, web logic without Docker, or AI agents). Only pick **`container_service`** when packaging a server with a `Dockerfile`, or **`infra`** when writing Terraform/OpenTofu cloud configs.
 * **Elephant**: Your main chat session. It interviews you and writes agreed decisions into files on disk so context is never lost.
 * **Goldfish**: Separate background critic agents. They read only the written files—never your chat—and their sole job is to find flaws, hidden assumptions, or shortcuts.
@@ -43,22 +43,22 @@ Open an empty folder (or an existing repository) in Antigravity. SDD-EGM works i
 
 ### Step 1: Pick Your Starting Command
 
-* **Smaller, self-contained project (most builds start here)**—such as an email triage bot, a dashboard to display key metrics, or a single tool: skip `/sdd-egm-concept` and start directly with:
+* **Smaller, self-contained project (most builds start here)**—such as an email triage bot, a dashboard to display key metrics, or a single tool: skip `/sdd-egm-architect` and start directly with:
   ```text
   /sdd-egm-draft-and-discuss "Build a web dashboard that displays weekly support volume, response time, and open escalations"
   ```
 * **Larger, open-ended project with multiple subsystems and lots of open questions?** Start with:
   ```text
-  /sdd-egm-concept "Build an expense review app that reads uploaded receipts, flags items that break company spending rules, and gives managers an approval dashboard"
+  /sdd-egm-architect "Build an expense review app that reads uploaded receipts, flags items that break company spending rules, and gives managers an approval dashboard"
   ```
 
 ### Step 2: Answer the One-at-a-Time Interview & Approve 3 Stages
 
-1. **Expect constructive pushback**: During `/sdd-egm-concept` and `/sdd-egm-draft-and-discuss`, the assistant is instructed not to flatter ideas or agree reflexively. It will point out risks and ask **one question per turn**, paired with a `(Recommended)` option and its main trade-off.
+1. **Expect constructive pushback**: During `/sdd-egm-architect` and `/sdd-egm-draft-and-discuss`, the assistant is instructed not to flatter ideas or agree reflexively. It will point out risks and ask **one question per turn**, paired with a `(Recommended)` option and its main trade-off.
 2. **Don't guess numbers**: If it asks about traffic volume, latency targets, or budgets you haven't decided yet, say *"Leave as TBD for now"*—SDD-EGM records `TBD` instead of inventing numbers.
 3. **Approve each of the 3 drafting stages**: Once your questions are settled, the assistant writes the draft in 3 stages and pauses after each one:
 
-![Three drafting stages of /sdd-egm-concept with explicit approval stops](assets/diagrams/concept-stages.png)
+![Three drafting stages of /sdd-egm-architect with explicit approval stops](assets/diagrams/architect-stages.png)
 
    * To advance to the next stage, reply **`Approved`** in plain chat.
    * Anything else (a question or a tweak) revises the current stage and waits for your **`Approved`** again.
@@ -67,7 +67,7 @@ Open an empty folder (or an existing repository) in Antigravity. SDD-EGM works i
 
 Before any tests or code are written, run the goldfish review pass to catch missing edge cases, security risks, and unclear assumptions while changes are still cheap:
 
-* If you ran `/sdd-egm-concept`, run **`/sdd-egm-concept-review`** next (10 goldfish stress-test `concepts_brief.md` and mark it `HARDENED`, then run `/sdd-egm-draft-and-discuss` on your first subsystem).
+* If you ran `/sdd-egm-architect`, run **`/sdd-egm-architect-review`** next (10 goldfish stress-test `architecture_brief.md` and mark it `HARDENED`, then run `/sdd-egm-draft-and-discuss` on your first subsystem).
 * After `/sdd-egm-draft-and-discuss`, run **`/sdd-egm-review <subsystem>`** (8 goldfish stress-test that subsystem's `design.md`).
 
 ![Review, Report, Triage, and off-thread Remediator loop](assets/diagrams/review-triage-loop.png)

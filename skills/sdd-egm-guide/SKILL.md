@@ -3,7 +3,7 @@ name: sdd-egm-guide
 description: >-
   Interactive onboarding mentor, cheatsheet lookup, and milestone status router for SDD-EGM.
   Use ONLY when the user explicitly asks about SDD-EGM, asks for command help, or runs /sdd-egm-guide.
-  Do NOT use during active workflows like /sdd-egm-concept, /sdd-egm-draft-and-discuss, or /sdd-egm-spec.
+  Do NOT use during active workflows like /sdd-egm-architect, /sdd-egm-draft-and-discuss, or /sdd-egm-spec.
 ---
 
 # /sdd-egm-guide: Interactive SDD Onboarding Mentor, Workspace Milestone Router & Diagnostic Q&A
@@ -21,14 +21,14 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 ### Foundational Tenets
 
 1. **Elephant vs. Goldfish Dichotomy (8 Skills & 37 Subagents)**:
-   * **Elephant (Root Orchestrator)**: Maintains long-horizon context, project memory, user communication, and sequential stage transitions across the entire SDD lifecycle using **8 user-facing skills** (`/sdd-egm-concept`, `/sdd-egm-concept-review`, `/sdd-egm-draft-and-discuss`, `/sdd-egm-review`, `/sdd-egm-spec`, `/sdd-egm-spec-apply`, `/sdd-egm-audit`, `/sdd-egm-guide`).
+   * **Elephant (Root Orchestrator)**: Maintains long-horizon context, project memory, user communication, and sequential stage transitions across the entire SDD lifecycle using **8 user-facing skills** (`/sdd-egm-architect`, `/sdd-egm-architect-review`, `/sdd-egm-draft-and-discuss`, `/sdd-egm-review`, `/sdd-egm-spec`, `/sdd-egm-spec-apply`, `/sdd-egm-audit`, `/sdd-egm-guide`).
    * **Goldfish (Ephemeral Subagents)**: Hyper-focused, read-only analytical lenses operating in isolated context windows with zero conversational history to eliminate context pollution, confirmation bias, and hallucinated compromises. Grounded in the **8-skill, 37-subagent** (`8 skills` and `37 subagents`) SDD-EGM architecture with two-tier model attribution (`model: inherit` for 22 reasoning-critical agents and `model: flash` for 15 focused extraction/formatting agents).
 2. **Design vs. Spec Separation**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
    * `spec.md` establishes a lean, formal, authoritative normative requirements contract formulated with RFC 2119 keywords (`MUST`, `SHALL`, `SHOULD`) and concrete Gherkin acceptance criteria (`GIVEN`/`WHEN`/`THEN`) for TDD implementation and verification. It strictly eliminates narrative duplication (`## Overview`, `## Baseline Pre-Conditions`, and discursive descriptions) to conserve token context.
-3. **10-Lens Ideation & Concept Review Swarm**:
-   * Multi-perspective forward-engineering shootdowns across YAGNI, algorithms, agentic safety, DAG cuts, economics, migration, SRE, packaging, security, and infrastructure to bulletproof concepts before writing code.
-4. **8-Goldfish Architecture Review**:
+3. **10-Lens Architecture Review Swarm**:
+   * Multi-perspective forward-engineering shootdowns across YAGNI, algorithms, agentic safety, DAG cuts, economics, migration, SRE, packaging, security, and infrastructure to harden multi-subsystem system architectures before writing code.
+4. **8-Goldfish Subsystem Design Review**:
    * Concurrent macro architecture, execution grounding, and operability reviews with domain veto power to eliminate architectural oversights, dispatched in parallel waves via `invoke_subagent` and supervised via `manage_subagents`.
 5. **Two-Phase TDD Audits & Single-Spawn Worker Reuse**:
    * Pre-Green Test Audit: `sdd_egm_red_implementer` generates failing tests from `spec.md`, audited by the 3-lens Test Audit Swarm (`sdd_egm_synthesizer_test_audit`, `sdd_egm_code_auditor_test_provenance`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_eval_rigor`), followed by SHA-256 test locking (`scripts/sdd_egm_test_lock.py`) before production code is authored.
@@ -60,21 +60,21 @@ The skill dynamically activates one of 4 operational modes based on developer in
 
 `/sdd-egm-guide` Mode 1 recognizes the SDD lifecycle across roadmap, standalone, and greenfield modes:
 
-#### Concepts Brief Inspection & Status Routing:
+#### Architecture Brief Inspection & Status Routing:
 1. **Explicit `sdd_status: DRAFT`**:
-   - If `{openspec_root}/concepts_brief.md` declares `sdd_status: DRAFT`, recommend `/sdd-egm-concept-review`.
+   - If `{openspec_root}/architecture_brief.md` declares `sdd_status: DRAFT`, recommend `/sdd-egm-architect-review`.
 2. **Explicit `sdd_status: HARDENED`**:
-   - If `{openspec_root}/concepts_brief.md` declares `sdd_status: HARDENED`, evaluate cut milestones in Section 5 and route to the earliest unblocked subsystem cut under `/sdd-egm-draft-and-discuss <cut>` (or downstream review/spec/apply commands).
+   - If `{openspec_root}/architecture_brief.md` declares `sdd_status: HARDENED`, evaluate cut milestones in Section 5 and route to the earliest unblocked subsystem cut under `/sdd-egm-draft-and-discuss <cut>` (or downstream review/spec/apply commands).
 3. **Misspelled Status Frontmatter Guard**:
-   - If `sdd_status` frontmatter is present in `concepts_brief.md` but is neither `DRAFT` nor `HARDENED` (e.g. `DARFT`, `UNKNOWN`), classify the workspace state as `WORKSPACE_INCONSISTENT`, suppress slash command recommendations, and output an actionable diagnostic directing the user to fix the misspelled status.
+   - If `sdd_status` frontmatter is present in `architecture_brief.md` but is neither `DRAFT` nor `HARDENED` (e.g. `DARFT`, `UNKNOWN`), classify the workspace state as `WORKSPACE_INCONSISTENT`, suppress slash command recommendations, and output an actionable diagnostic directing the user to fix the misspelled status.
 4. **4-Tier Brownfield Status Fallback Hierarchy**:
-   When `sdd_status` frontmatter is absent in `concepts_brief.md`:
+   When `sdd_status` frontmatter is absent in `architecture_brief.md`:
    - **Tier 1 (Deliverables Detected -> HARDENED)**: If `{openspec_root}/specs/` contains at least one cut directory with milestone deliverables (`design.md` or `spec.md`), infer status as `HARDENED` and route to the earliest unblocked cut.
-   - **Tier 2 (Candidate Cuts Declared -> DRAFT)**: If `{openspec_root}/specs/` is empty or absent, but Section 5 declares candidate cuts, infer status as `DRAFT` and route to `/sdd-egm-concept-review`.
-   - **Tier 3 (No Deliverables, No Cuts -> WORKSPACE_INCONSISTENT)**: If `{openspec_root}/specs/` is empty or absent and Section 5 declares zero candidate cuts, classify workspace state as `WORKSPACE_INCONSISTENT`, suppress recommendations, and direct the user to run `/sdd-egm-concept` to resume drafting.
-5. **Missing Concepts Brief Handling & State Classification**:
+   - **Tier 2 (Candidate Cuts Declared -> DRAFT)**: If `{openspec_root}/specs/` is empty or absent, but Section 5 declares candidate cuts, infer status as `DRAFT` and route to `/sdd-egm-architect-review`.
+   - **Tier 3 (No Deliverables, No Cuts -> WORKSPACE_INCONSISTENT)**: If `{openspec_root}/specs/` is empty or absent and Section 5 declares zero candidate cuts, classify workspace state as `WORKSPACE_INCONSISTENT`, suppress recommendations, and direct the user to run `/sdd-egm-architect` to resume drafting.
+5. **Missing Architecture Brief Handling & State Classification**:
    - **Standalone Spec Suite (`STANDALONE_SPEC_SUITE`)**:
-     - When `concepts_brief.md` is absent entirely while `{openspec_root}/specs/` contains cut directories, classify workspace state as `STANDALONE_SPEC_SUITE`.
+     - When `architecture_brief.md` is absent entirely while `{openspec_root}/specs/` contains cut directories, classify workspace state as `STANDALONE_SPEC_SUITE`.
      - Never flag `WORKSPACE_INCONSISTENT` on standalone spec suites.
      - Inspect each cut directory:
        * If `spec.md` exists: evaluate verification status or recommend `/sdd-egm-spec-apply <cut>`.
@@ -84,15 +84,15 @@ The skill dynamically activates one of 4 operational modes based on developer in
        * If a declared prerequisite slug does not correspond to an existing directory in `{openspec_root}/specs/`, emit a `MISSING_DEPENDENCY: <slug>` warning and treat the missing prerequisite as unblocking (to prevent permanent routing livelock).
        * Prioritize candidate cuts that are in-progress (`design.md` or `spec.md` exists) ahead of unstarted cuts. Deterministic tie-breaker: lexicographical sorting by directory name.
    - **Greenfield Zero-State (`GREENFIELD_ZERO_STATE`)**:
-     - When both `concepts_brief.md` and `{openspec_root}/specs/` are absent (or contain zero cuts):
+     - When both `architecture_brief.md` and `{openspec_root}/specs/` are absent (or contain zero cuts):
      - Classify workspace state as `GREENFIELD_ZERO_STATE`.
      - Present dual greenfield pathways:
-       1. **Multi-Cut Architecture Systems**: Recommend `/sdd-egm-concept "<idea>"`.
+       1. **Multi-Cut Architecture Systems**: Recommend `/sdd-egm-architect "<idea>"`.
        2. **Single Features / Standalone Capabilities**: Recommend `/sdd-egm-draft-and-discuss "<intent>"`.
 
 ### 2. Section 5 Cut Discovery, Sentinel Normalization & Archetype Resolution
 
-* **Section 5 Discovery & Ad-Hoc Cuts**: Locate Section 5 (`Candidate Subsystem DAG Cuts & Execution Roadmap`) in `concepts_brief.md` and parse declared cuts in linear declaration order along with `* Depends on:` / `**Depends on:**` items. Cross-reference physical directories in `{openspec_root}/specs/` against Section 5 and surface any unlinked cut directory (such as ad-hoc cuts or unpromoted `.design_draft.md`) under `## Ad-Hoc / In-Progress Standalone Cuts`.
+* **Section 5 Discovery & Ad-Hoc Cuts**: Locate Section 5 (`Candidate Subsystem Cuts` / `Candidate Subsystem DAG Cuts & Execution Roadmap`) in `architecture_brief.md` and parse declared cuts in linear declaration order along with `* Depends on:` / `**Depends on:**` items. Cross-reference physical directories in `{openspec_root}/specs/` against Section 5 and surface any unlinked cut directory (such as ad-hoc cuts or unpromoted `.design_draft.md`) under `## Ad-Hoc / In-Progress Standalone Cuts`.
 * **Sentinel Dependency Normalization**: Split comma-separated prerequisites on commas, strip whitespace and quotes/backticks, and discard empty tokens or sentinels in `{"None", "none", "N/A", "n/a", "null", "nil", "-", "[]"}` (evaluating to `[]` when no non-sentinel slugs remain).
 * **Archetype Resolution Hierarchy**: Inspect in priority order: (1) `{openspec_root}/specs/<cut_slug>/spec.md` `sdd_cut_archetype`, (2) `design.md` `sdd_cut_archetype`, (3) Section 5 `Archetype:` entry, (4) default `module`.
 
@@ -117,7 +117,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 
 ### 4. Prerequisite Routing, Deadlock Circuit Breaker & Terminal Completion
 
-* **Undeclared Prerequisite Rejection**: If any cut references a prerequisite slug `s` not declared in Section 5 of `concepts_brief.md`, format Column 7 as `Blocked (invalid prerequisite: <s>)` and output an immediate diagnostic alert.
+* **Undeclared Prerequisite Rejection**: If any cut references a prerequisite slug `s` not declared in Section 5 of `architecture_brief.md`, format Column 7 as `Blocked (invalid prerequisite: <s>)` and output an immediate diagnostic alert.
 * **Blocked Cuts & EVAL_PENDING DAG Unblocking**: Both `sdd_status: VERIFIED` and `sdd_status: EVAL_PENDING` (`sdd_status in {"VERIFIED", "EVAL_PENDING"}`) in `spec.md` satisfy roadmap DAG prerequisite completion to unblock downstream dependent cuts. If any normalized prerequisite cut has not yet reached `sdd_status in {"VERIFIED", "EVAL_PENDING"}`, format Column 7 as `Blocked (waiting on: <unmet_prereqs>)` and suppress actionable commands.
 * **Unblocked Cuts**: When all prerequisites are complete (`sdd_status in {"VERIFIED", "EVAL_PENDING"}`), Column 7 displays:
   * Design `[TODO]` or `.design_draft.md` in progress: `/sdd-egm-draft-and-discuss <cut_slug>`
@@ -127,7 +127,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
   * Spec `[DONE]` and Applied is `[EVAL_PEND]` (`sdd_status: EVAL_PENDING`): `Complete (eval pending: /sdd-egm-spec-apply <subsystem_id>)` (substituting the cut's `<cut_slug>` / `<subsystem_id>`)
   * Spec `[DONE]` and Applied is `[DONE]` (`sdd_status: VERIFIED`): `Complete`
   Below the table, recommend the next slash command for the single earliest unblocked cut in Section 5 declaration order (or topologically resolved standalone order) that has not yet reached `[DONE]` or `[EVAL_PEND]` (or surface the `/sdd-egm-spec-apply <subsystem_id>` promotion command when only `[EVAL_PEND]` cuts remain).
-* **Deadlock Circuit Breaker**: If uncompleted cuts remain in Section 5 but zero candidate cuts are unblocked (e.g., circular prerequisites), suppress slash command recommendations, format Column 7 as Blocked, output a clinical diagnostic identifying the exact cycle or unresolved slugs, and direct the engineer to repair `Depends on:` in Section 5 of `concepts_brief.md`.
+* **Deadlock Circuit Breaker**: If uncompleted cuts remain in Section 5 but zero candidate cuts are unblocked (e.g., circular prerequisites), suppress slash command recommendations, format Column 7 as Blocked, output a clinical diagnostic identifying the exact cycle or unresolved slugs, and direct the engineer to repair `Depends on:` in Section 5 of `architecture_brief.md`.
 * **Terminal Project Completion**: When all declared cuts reach Applied `[DONE]`, display `Complete` in Column 7 across all rows, suppress slash command recommendations, emit a completion banner, and direct the engineer to run the project's full test suite or `/sdd-egm-guide audit`. If all declared cuts are in `{"VERIFIED", "EVAL_PENDING"}` with one or more `[EVAL_PEND]` rows, render `Complete (eval pending: /sdd-egm-spec-apply <subsystem_id>)` in Column 7 for each `[EVAL_PEND]` row and prompt the engineer to run `/sdd-egm-spec-apply <subsystem_id>` with live credentials to promote those cuts to `VERIFIED`.
 
 ---
@@ -137,7 +137,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 **Trigger**: Activated for conceptual inquiries regarding SDD-EGM architecture, design philosophy, or verification mechanisms.
 
 **Execution Steps**:
-1. Answer the developer's conceptual inquiry using the **Foundational Tenets** (Items 1–5 above: Elephant vs. Goldfish 8-skill / 37-subagent partitioning, `design.md` vs. `spec.md` separation, 10-lens concept review, 8-Goldfish design review, and hermetic Red-Green TDD with SHA-256 test locking).
+1. Answer the developer's conceptual inquiry using the **Foundational Tenets** (Items 1–5 above: Elephant vs. Goldfish 8-skill / 37-subagent partitioning, `design.md` vs. `spec.md` separation, 10-lens architecture review, 8-Goldfish design review, and hermetic Red-Green TDD with SHA-256 test locking).
 2. Link to `{openspec_root}/specs/`, `"<plugin_root>/docs/cheatsheet.md"`, and `"<plugin_root>/README.md"` (which indexes the role-specific workflow and troubleshooting guides under `"<plugin_root>/docs/"`).
 
 ---
@@ -164,7 +164,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 1. **Audit Documentation & Lock Integrity**:
    Inspect `{openspec_root}` (and any `.test_lock.json` in workspace root) and emit a structured report detailing:
    * **Docroot Inspected**: Path to `{openspec_root}`.
-   * **Orphaned Directories & Unpromoted Drafts**: Subdirectories under `specs/` not declared in `concepts_brief.md` Section 5, plus any unpromoted `.concepts_brief_draft.md` or `specs/*/.design_draft.md` working drafts.
+   * **Orphaned Directories & Unpromoted Drafts**: Subdirectories under `specs/` not declared in `architecture_brief.md` Section 5, plus any unpromoted `.architecture_brief_draft.md` or `specs/*/.design_draft.md` working drafts.
    * **Broken Cross-References**: Itemized broken Markdown relative links or missing referenced spec paths.
    * **Dependency Integrity**: Cyclic dependencies or invalid dependency slugs in Section 5.
    * **Test Lock State**: If `.test_lock.json` exists, treat it as healthy when a cut is at `sdd_status: EVAL_PENDING` (note that it is retained intentionally), and flag it as a stale-lock discrepancy only when no cut is `EVAL_PENDING` (suggesting `sdd_egm_test_lock.py unlock`).

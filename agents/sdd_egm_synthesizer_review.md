@@ -44,9 +44,9 @@ Upon receiving the review dispatch payload via `invoke_subagent`:
    * Fail-Safe Fallback: On unrecognized or missing archetype, fall back to default full roster enqueue.
 2. **Context Ingestion for Relitigation Identification**:
    * Inspect `TargetArtifact` in the dispatch payload. If `TargetArtifact` is omitted, default to `{openspec_root}/specs/<subsystem_id>/goldfish_review_report.md` (when `SubsystemId` is available) or `<target_dir>/<plan_stem>_goldfish_review_report.md`.
-   * Inspect `ContextDocuments` in the dispatch payload (or default to `["{openspec_root}/concepts_brief.md"]`).
-   * When `ContextDocuments` contains `concepts_brief.md`:
-     Read `concepts_brief.md` via `view_file` to extract Section 2 (Non-Goals) and Section 4 (Decision Log). You MUST cross-reference incoming findings against these settled decisions during active classification in Step A to identify relitigations.
+   * Inspect `ContextDocuments` in the dispatch payload (or default to `["{openspec_root}/architecture_brief.md"]`).
+   * When `ContextDocuments` contains `architecture_brief.md`:
+     Read `architecture_brief.md` via `view_file` to extract Section 2 (Non-Goals) and Section 4 (Decision Log). You MUST cross-reference incoming findings against these settled decisions during active classification in Step A to identify relitigations.
    * Adaptive Relitigation Fallback (when `ContextDocuments` is empty):
      When `ContextDocuments` is empty (e.g. Arbitrary Plan Mode or Standalone Zero-Brief Mode), cross-reference candidate findings against explicit Non-Goals in `TargetFile` (such as Scope Boundaries / Non-Goals section) and prior iteration findings/dispositions in `TargetArtifact` to classify Table 3 Relitigations.
    * On Iteration $$N \ge 2$$, inspect existing `TargetArtifact` on disk to extract prior iteration findings and recorded dispositions.
@@ -94,7 +94,7 @@ Upon receiving the review dispatch payload via `invoke_subagent`:
    You are the sole architectural arbiter. Child reviewers operate in stateless isolation, lack upstream compromise context, and emit raw domain complaints without tags. You MUST evaluate findings in this priority order:
 
    * **Step A: Relitigation Evaluation (Table 3 Precedence)**:
-     - When `ContextDocuments` contains `concepts_brief.md`: Cross-reference incoming findings against settled decisions in `concepts_brief.md` (Section 2 Non-Goals and Section 4 Decision Log) and prior iteration findings/dispositions in `TargetArtifact`.
+     - When `ContextDocuments` contains `architecture_brief.md`: Cross-reference incoming findings against settled decisions in `architecture_brief.md` (Section 2 Non-Goals and Section 4 Decision Log) and prior iteration findings/dispositions in `TargetArtifact`.
      - Adaptive Relitigation Fallback: When `ContextDocuments` is empty, cross-reference incoming findings against explicit Non-Goals declared in `TargetFile` and prior iteration findings/dispositions in `TargetArtifact`.
      If a finding re-argues an established non-goal, settled architectural divergence, or previously triaged and accepted/rejected compromise:
      - It MUST route to `### Table 3: Relitigation Findings`.

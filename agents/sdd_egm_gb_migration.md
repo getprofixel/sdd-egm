@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gb_migration
-description: 'Concept Goldfish: Migration & Backward Compatibility Lens. Audits schema evolution, protocol versioning, rollout safety, and backward compatibility.'
+description: 'Architecture Goldfish: Migration & Backward Compatibility Lens. Audits schema evolution, protocol versioning, rollout safety, and backward compatibility.'
 mainAgent: false
 subagent: true
 hidden: true

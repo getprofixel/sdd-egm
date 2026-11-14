@@ -1,6 +1,6 @@
 # Standalone Codebase & Diff Audits (`/sdd-egm-audit`)
 
-Run SDD-EGM's **3 test goldfish** and **7 code goldfish** on any existing repository, folder, or uncommitted diff (`git`, `hg`, or `jj`) with **zero setup**—no `concepts_brief.md`, `design.md`, or `spec.md` required, and **nothing is ever written into your repository**.
+Run SDD-EGM's **3 test goldfish** and **7 code goldfish** on any existing repository, folder, or uncommitted diff (`git`, `hg`, or `jj`) with **zero setup**—no `architecture_brief.md`, `design.md`, or `spec.md` required, and **nothing is ever written into your repository**.
 
 * **0-to-1 Build Workflows**: [**Developer Workflows**](developer-workflows.md) · **Flag Matrix**: [**Command Cheatsheet**](cheatsheet.md) · **28 Goldfish Rubrics**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors**: [**Troubleshooting**](troubleshooting.md)
 

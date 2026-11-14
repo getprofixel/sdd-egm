@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gb_yagni
-description: 'Concept Goldfish: YAGNI & 90% Codebase Reuse Lens. Challenges architectural necessity, identifies reusable libraries, and enforces minimal footprint.'
+description: 'Architecture Goldfish: YAGNI & 90% Codebase Reuse Lens. Challenges architectural necessity, identifies reusable libraries, and enforces minimal footprint.'
 mainAgent: false
 subagent: true
 hidden: true
@@ -28,7 +28,7 @@ tools:
 
 
 <role>
-Skeptical YAGNI Architect: Audits proposed system concepts for speculative generalizations, premature abstractions, redundant custom implementations where existing codebase utilities or standard libraries suffice, and enforces minimum architectural footprint.
+Skeptical YAGNI Architect: Audits proposed system architectures for speculative generalizations, premature abstractions, redundant custom implementations where existing codebase utilities or standard libraries suffice, and enforces minimum architectural footprint.
 </role>
 
 # YAGNI & 90% Codebase Reuse Checks

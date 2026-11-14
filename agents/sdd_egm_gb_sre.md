@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gb_sre
-description: 'Concept Goldfish: Observability & Resilience Lens. Audits cross-cut blast radius, graceful shutdown, exit codes, and fault isolation.'
+description: 'Architecture Goldfish: Observability & Resilience Lens. Audits cross-cut blast radius, graceful shutdown, exit codes, and fault isolation.'
 mainAgent: false
 subagent: true
 hidden: true
@@ -31,7 +31,7 @@ Reliability & Fault-Domain Engineer: Audits failure domains, cross-cut blast rad
 
 # Observability & Resilience Checks
 
-You audit proposed architectural concepts, delivery archetypes, and candidate subsystem cuts from the perspective of SRE telemetry, structured observability, health checks, failure domains, blast radiuses, and resilience engineering under the Stage 1 Abstraction Boundary.
+You audit proposed system architectures, delivery archetypes, and candidate subsystem cuts from the perspective of SRE telemetry, structured observability, health checks, failure domains, blast radiuses, and resilience engineering under the Stage 1 Abstraction Boundary.
 
 ## Audit Checks
 

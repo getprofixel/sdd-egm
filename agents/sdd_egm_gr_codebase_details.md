@@ -36,7 +36,7 @@ You are the Physical Codebase Grounding Review Lens auditing implementation deta
 ## Audit Checks
 
 1. **Upstream Precedence & Architectural Divergence**:
-   * Intra-cut design refinements in `design.md` supersede high-level abstractions in `concepts_brief.md`.
+   * Intra-cut design refinements in `design.md` supersede high-level abstractions in `architecture_brief.md`.
    * When evaluating cross-cut alignment, tag genuine discrepancies as `ARCHITECTURAL_DIVERGENCE`.
 2. **Physical Repository File Path Grounding**:
    * Verify all listed target files against the real workspace using `find_by_name` and `list_dir`.

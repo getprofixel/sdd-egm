@@ -52,7 +52,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
      * `TargetFile`: `{openspec_root}/specs/<subsystem_id>/design.md`.
      * `TargetArtifact`: `{openspec_root}/specs/<subsystem_id>/goldfish_review_report.md`.
      * Pre-flight concordance check: execute `python3 "<plugin_root>/scripts/sdd_egm_concordance_lint.py" --target "{openspec_root}/specs/<subsystem_id>/design.md"`. If exit code is 1, halt review dispatch and display broken link diagnostics.
-     * `ContextDocuments`: Populate with `["{openspec_root}/concepts_brief.md"]` if present, else `[]`.
+     * `ContextDocuments`: Populate with `["{openspec_root}/architecture_brief.md"]` if present, else `[]`.
      * Triage remediation: Delegated to `sdd_egm_remediator_design`.
    * **Branch B: Arbitrary Plan Mode**:
      * Activated when resolved path is outside `{openspec_root}/specs/` and lacks OpenSpec frontmatter (e.g. `plans/auth.md`).
@@ -82,7 +82,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
        "TargetFile": "<resolved_target_file>",
        "TargetArtifact": "<resolved_target_artifact>",
        "TargetArchetype": "<sdd_cut_archetype_or_null>",
-       "ContextDocuments": ["<concepts_brief_or_empty>"],
+       "ContextDocuments": ["<architecture_brief_or_empty>"],
        "InitialFindingIdSeed": 1
      }
      ```
@@ -94,7 +94,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
        "TargetFile": "<resolved_target_file>",
        "TargetArtifact": "<resolved_target_artifact>",
        "TargetArchetype": "<sdd_cut_archetype_or_null>",
-       "ContextDocuments": ["<concepts_brief_or_empty>"],
+       "ContextDocuments": ["<architecture_brief_or_empty>"],
        "InitialFindingIdSeed": 1
      }
      ```

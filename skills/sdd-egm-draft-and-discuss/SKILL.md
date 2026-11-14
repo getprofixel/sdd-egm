@@ -35,28 +35,28 @@ The orchestrator dynamically resolves its operational branch based on input para
 
 ### 1. Argument Omission Handling & Turn 1 Prompting
 
-* **Roadmap Context Present (`concepts_brief.md` exists)**:
-  * If invoked without arguments (`None`), inspect Section 5 of `{openspec_root}/concepts_brief.md`.
+* **Roadmap Context Present (`architecture_brief.md` exists)**:
+  * If invoked without arguments (`None`), inspect Section 5 of `{openspec_root}/architecture_brief.md`.
   * Automatically infer the earliest unblocked cut lacking `design.md` from the roadmap DAG.
   * If all roadmap cuts are already drafted, prompt the user on Turn 1 for an ad-hoc cut slug or feature intent.
-* **Standalone Context (`concepts_brief.md` absent)**:
+* **Standalone Context (`architecture_brief.md` absent)**:
   * If invoked without arguments (`None`), interactively prompt the user on Turn 1 for feature intent.
 
 ### 2. Execution Modes
 
 1. **Roadmap Cut Mode**:
-   * Activated when `concepts_brief.md` is present and the target matches a declared Section 5 cut slug.
+   * Activated when `architecture_brief.md` is present and the target matches a declared Section 5 cut slug.
    * Anchors scope strictly to declared Section 5 capabilities, constraints, and assigned architectural decisions.
-   * Bypasses cut archetype selection prompts (inheriting the declared cut archetype from Section 5 of `concepts_brief.md`).
-   * Resolves every `CINV-` ID on the cut's `Upholds:` line against `### Core Invariants` in Section 1 of `concepts_brief.md`, and carries each rule into the design's System Invariants (Section 2) as an `INV-` entry that cites its `CINV-` ID, so Subsection 4.2 maps it to a verification tier. If an ID is missing from Section 1, report it in chat instead of guessing the rule.
+   * Bypasses cut archetype selection prompts (inheriting the declared cut archetype from Section 5 of `architecture_brief.md`).
+   * Resolves every `CINV-` ID on the cut's `Upholds:` line against `### Core Invariants` in Section 1 of `architecture_brief.md`, and carries each rule into the design's System Invariants (Section 2) as an `INV-` entry that cites its `CINV-` ID, so Subsection 4.2 maps it to a verification tier. If an ID is missing from Section 1, report it in chat instead of guessing the rule.
 2. **Ad-Hoc Roadmap Cut Mode**:
-   * Activated when `concepts_brief.md` is present but the input is freeform intent or an undeclared slug.
+   * Activated when `architecture_brief.md` is present but the input is freeform intent or an undeclared slug.
    * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
    * Confirms the cut archetype across `{module, container_service, infra}` during Phase 1 Socratic discovery before staging `.design_draft.md` (recommending `module` for code, CLI, or AI/agent modules and reserving `container_service` strictly for containerized server/daemon entrypoints, without hijacking Turn 1).
    * Conducts discovery in cut isolation.
-   * Upon final `design.md` promotion, atomically appends the new cut block and corresponding Mermaid DAG node to Section 5 of `concepts_brief.md`. Write the block in the `/sdd-egm-concept` Section 5 format: a `### Cut:` heading followed by the slug in backticks (``### Cut: `<subsystem_id>` ``), then the `* **Label:**` bullets `Target Spec`, `Core Role`, `Archetype`, `Status` (`Proposed`), `Depends on`, `Data Boundaries`, `Key Capabilities`, `Verification Invariant`, and `Upholds` (`None` unless the developer names `CINV-` IDs). Use the slug as its Section 3 Mermaid node ID and draw each edge from prerequisite to dependent.
+   * Upon final `design.md` promotion, atomically appends the new cut block and corresponding Mermaid DAG node to Section 5 of `architecture_brief.md`. Write the block in the `/sdd-egm-architect` Section 5 format: a `### Cut:` heading followed by the slug in backticks (``### Cut: `<subsystem_id>` ``), then the `* **Label:**` bullets `Target Spec`, `Core Role`, `Archetype`, `Status` (`Proposed`), `Depends on`, `Data Boundaries`, `Key Capabilities`, `Verification Invariant`, and `Upholds` (`None` unless the developer names `CINV-` IDs). Use the slug as its Section 3 Mermaid node ID and draw each edge from prerequisite to dependent.
 3. **Standalone Zero-Brief Mode**:
-   * Activated when `concepts_brief.md` is absent entirely.
+   * Activated when `architecture_brief.md` is absent entirely.
    * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
    * Confirms the cut archetype across `{module, container_service, infra}` during Phase 1 Socratic discovery before staging `.design_draft.md` (recommending `module` for code, CLI, or AI/agent modules and reserving `container_service` strictly for containerized server/daemon entrypoints, without hijacking Turn 1).
    * Bootstraps `{openspec_root}` as `docs/openspec/` (or `<subproject>/docs/openspec/` in a monorepo) if missing, creating `{openspec_root}/specs/<subsystem_id>/` without raising missing-brief diagnostics.
@@ -142,8 +142,8 @@ Upon receiving explicit human approval for final promotion:
    * Promote `{openspec_root}/specs/<subsystem_id>/.design_draft.md` to canonical `{openspec_root}/specs/<subsystem_id>/design.md` on disk.
    * Atomically unlink or rename `.design_draft.md` so that only canonical `design.md` remains on disk.
 2. **Roadmap Append Handling**:
-   * In **Ad-Hoc Roadmap Cut Mode**: Atomically append the new cut block and corresponding Mermaid DAG node to Section 5 of `concepts_brief.md`, in the `/sdd-egm-concept` cut format described under Ad-Hoc Roadmap Cut Mode.
-   * In **Roadmap Cut Mode** (already declared) or **Standalone Zero-Brief Mode**: Skip modifying `concepts_brief.md` without error.
+   * In **Ad-Hoc Roadmap Cut Mode**: Atomically append the new cut block and corresponding Mermaid DAG node to Section 5 of `architecture_brief.md`, in the `/sdd-egm-architect` cut format described under Ad-Hoc Roadmap Cut Mode.
+   * In **Roadmap Cut Mode** (already declared) or **Standalone Zero-Brief Mode**: Skip modifying `architecture_brief.md` without error.
 3. **Downstream Handoff**:
    * Output a completion summary displaying canonical `design.md` coordinates.
    * Recommend running design review: `/sdd-egm-review <subsystem_id>`.

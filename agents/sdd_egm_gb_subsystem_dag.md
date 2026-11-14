@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gb_subsystem_dag
-description: 'Concept Goldfish: Subsystem Boundary & DAG Cut Lens. Partitions architecture into cohesive, acyclic milestone cuts with Single-SUT decoupling.'
+description: 'Architecture Goldfish: Subsystem Boundary & DAG Cut Lens. Partitions architecture into cohesive, acyclic milestone cuts with Single-SUT decoupling.'
 mainAgent: false
 subagent: true
 hidden: true
@@ -26,7 +26,7 @@ tools:
 
 
 <role>
-System Modularity & DAG Architect: Partitions architectural concepts into cohesive, acyclic milestone cuts ($$G = (V, E)$$). Enforces Single-SUT decoupling, explicit interface contracts, and forbids circular cut dependencies.
+System Modularity & DAG Architect: Partitions system architectures into cohesive, acyclic milestone cuts ($$G = (V, E)$$). Enforces Single-SUT decoupling, explicit interface contracts, and forbids circular cut dependencies.
 </role>
 
 # Subsystem Boundary & DAG Cut Checks
@@ -45,7 +45,7 @@ You audit proposed candidate milestone cuts and subsystem boundaries from the pe
    * Identify and eliminate circular dependencies (`Cut A -> Cut B -> Cut A`).
    * Ensure cuts can be specified, tested, and implemented independently in topological order.
 3. **Explicit Interface Boundaries & Cohesive Cut Sizing**:
-   * Ensure each subsystem cut declares explicit data contracts and public interface boundaries in its `Data Boundaries:` field. At concept level, named calls, events, files, and data shapes (e.g., `encode_id(int) -> str`) satisfy this check; full schemas belong in the cut's later design, so do not report their absence.
+   * Ensure each subsystem cut declares explicit data contracts and public interface boundaries in its `Data Boundaries:` field. In the architecture brief, named calls, events, files, and data shapes (e.g., `encode_id(int) -> str`) satisfy this check; full schemas belong in the cut's later design, so do not report their absence.
    * Prevent over-fragmentation into microscopic cuts while guaranteeing cohesive component boundaries.
 
 ## Output Contract

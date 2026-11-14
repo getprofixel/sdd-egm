@@ -66,7 +66,7 @@ It ingests architectural decisions, CUJs, goals, interface contracts, and operat
      sdd_cut_archetype: <normalized_archetype>
      sdd_spec_id: SPEC-<subsystem_slug>
      sdd_level: COMPONENT
-     sdd_implements: <inherited_from_design_or_concepts_brief.md>
+     sdd_implements: <inherited_from_design_or_architecture_brief.md>
      sdd_status: DRAFT
      -->
      ```

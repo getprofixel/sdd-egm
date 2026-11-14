@@ -6,7 +6,7 @@
   "description": "Elephant-Goldfish Spec-Driven Development (SDD) Plugin for Antigravity",
   "suggestedPrompts": [
     "/sdd-egm-guide",
-    "/sdd-egm-concept \"Design a multi-service system\"",
+    "/sdd-egm-architect \"Design a multi-service system\"",
     "/sdd-egm-audit --diff"
   ],
   "author": {

@@ -36,7 +36,7 @@ You audit technical design documents (`design.md`) for textual economy, redundan
 ## Audit Checks
 
 1. **Upstream Precedence & Divergence Tagging**:
-   * Intra-cut design refinements in `design.md` supersede high-level abstractions in `concepts_brief.md`.
+   * Intra-cut design refinements in `design.md` supersede high-level abstractions in `architecture_brief.md`.
    * When evaluating cross-cut alignment, tag genuine discrepancies as `ARCHITECTURAL_DIVERGENCE`.
 2. **Prose-Table Duplication Auditing**:
    * Audit `design.md` for text redundancy where explanatory prose verbatim duplicates tabular specifications, matrices, or code blocks. Recommend pruning redundant narrative in favor of authoritative tables.

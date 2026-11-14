@@ -14,10 +14,10 @@ Pick the entry point that matches your starting state and project size:
 | :--- | :--- | :--- |
 | **Pre-PR check on uncommitted changes** (`git`, `hg`, or `jj`) | `/sdd-egm-audit --diff` *(see [**Audit Guide**](audit-guide.md))* | All spec/design steps; writes nothing into the repo |
 | **Audit an unfamiliar repo or ask a targeted risk question** | `/sdd-egm-audit src/agent --focus "can untrusted email content trigger tool calls?"` *(pass `--scope code` if no tests yet; see [**Audit Guide**](audit-guide.md))* | All spec/design steps |
-| **Stress-test an existing RFC or `/plan` Markdown file** | `/sdd-egm-review plans/auth_refactor.md` | `concept`, `concept-review`, `draft-and-discuss` |
-| **Smaller self-contained project or single feature** (e.g., an email bot, a metrics dashboard, or one CLI/API tool) | `/sdd-egm-draft-and-discuss "<idea>"` → `/sdd-egm-review <subsystem>` → `/sdd-egm-spec <subsystem>` → `/sdd-egm-spec-apply <subsystem>` | `concept`, `concept-review` (no multi-subsystem brief needed) |
-| **Add a new subsystem to an existing `concepts_brief.md`** | `/sdd-egm-draft-and-discuss "<new subsystem>"` *(do **not** re-run `concept`, which replaces the brief)* → `/sdd-egm-review <subsystem>` → `spec` → `spec-apply` | `concept`, `concept-review` |
-| **Large, ambiguous multi-subsystem build** (multiple services/modules with open architectural trade-offs) | `/sdd-egm-concept "<idea>"` → `/sdd-egm-concept-review` → per-subsystem loop (run `/sdd-egm-guide` anytime to see the next unblocked subsystem) | None |
+| **Stress-test an existing RFC or `/plan` Markdown file** | `/sdd-egm-review plans/auth_refactor.md` | `architect`, `architect-review`, `draft-and-discuss` |
+| **Smaller self-contained project or single feature** (e.g., an email bot, a metrics dashboard, or one CLI/API tool) | `/sdd-egm-draft-and-discuss "<idea>"` → `/sdd-egm-review <subsystem>` → `/sdd-egm-spec <subsystem>` → `/sdd-egm-spec-apply <subsystem>` | `architect`, `architect-review` (no multi-subsystem brief needed) |
+| **Add a new subsystem to an existing `architecture_brief.md`** | `/sdd-egm-draft-and-discuss "<new subsystem>"` *(do **not** re-run `architect`, which replaces the brief)* → `/sdd-egm-review <subsystem>` → `spec` → `spec-apply` | `architect`, `architect-review` |
+| **Large, ambiguous multi-subsystem build** (multiple services/modules with open architectural trade-offs) | `/sdd-egm-architect "<idea>"` → `/sdd-egm-architect-review` → per-subsystem loop (run `/sdd-egm-guide` anytime to see the next unblocked subsystem) | None |
 
 ### Three Automatic Modes in `/sdd-egm-draft-and-discuss`
 
@@ -58,10 +58,10 @@ For example, in a cloud-deployed AI support app, `ticket_classifier` and `reply_
 4. **Green code left uncommitted**: Passing production code and `[x]` updates in `spec.md` remain **unstaged/uncommitted in your working tree** at completion so you can inspect `git diff HEAD` (or `hg diff` / `jj diff`), squash into your Red commit (`git commit -a --amend` or a second commit), and run your normal pre-commit hooks before opening a PR.
 
 ### Recommended `.gitignore` Entries
-Keep `docs/openspec/concepts_brief.md` and `docs/openspec/specs/<subsystem>/{design.md,spec.md,*_report.md}` tracked as your design/verification record, and ignore transient drafts and local lock backups:
+Keep `docs/openspec/architecture_brief.md` and `docs/openspec/specs/<subsystem>/{design.md,spec.md,*_report.md}` tracked as your design/verification record, and ignore transient drafts and local lock backups:
 
 ```gitignore
-.concepts_brief_draft.md
+.architecture_brief_draft.md
 **/.design_draft.md
 .test_lock.json
 .test_lock.json.backup/
@@ -105,5 +105,5 @@ Left to themselves, coding agents almost always write hollow tests for AI featur
 
 ## 6. Deferring Review Findings Without Losing Track of Them
 
-* **Deferring to a later subsystem (in `/sdd-egm-concept-review`)**: When a goldfish raises a valid concern that belongs in a downstream subsystem rather than the current one, deferring it to that subsystem writes the decision directly into `concepts_brief.md`—so `/sdd-egm-draft-and-discuss` automatically brings it back up when you reach that subsystem.
+* **Deferring to a later subsystem (in `/sdd-egm-architect-review`)**: When a goldfish raises a valid concern that belongs in a downstream subsystem rather than the current one, deferring it to that subsystem writes the decision directly into `architecture_brief.md`—so `/sdd-egm-draft-and-discuss` automatically brings it back up when you reach that subsystem.
 * **Deferring low-level details (in `/sdd-egm-review`)**: Implementation-level nits (helper names, local data structures) stay logged in `goldfish_review_report.md` so `design.md` stays readable. Any behavior you actually want **enforced by tests**, however, should be **accepted** into `design.md`, because `/sdd-egm-spec` generates testable requirements strictly from `design.md`.

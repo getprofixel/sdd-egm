@@ -1,6 +1,6 @@
 # SDD-EGM Technical Reference: Schemas, 28 Goldfish Critics & Subagent Topology
 
-Under-the-hood reference for **SDD-EGM**—covering the three artifact schemas (`concepts_brief.md`, `design.md`, `spec.md`), what each of the **28 Goldfish critics** checks and rates as a `🔴 Blocker`, and the **37-subagent** topology.
+Under-the-hood reference for **SDD-EGM**—covering the three artifact schemas (`architecture_brief.md`, `design.md`, `spec.md`), what each of the **28 Goldfish critics** checks and rates as a `🔴 Blocker`, and the **37-subagent** topology.
 
 * **Practical how-to guides**: [**Developer Workflows**](developer-workflows.md) · [**Standalone Audit Guide**](audit-guide.md) · [**Guided Builder Playbook**](guided-builder.md)
 * **Quick lookup & recovery**: [**Command Cheatsheet**](cheatsheet.md) · [**Troubleshooting & Recovery**](troubleshooting.md) · [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
@@ -9,23 +9,23 @@ Under-the-hood reference for **SDD-EGM**—covering the three artifact schemas (
 
 ## Table of Contents
 
-1. [Artifact Schemas (`concepts_brief.md`, `design.md`, `spec.md`)](#1-artifact-schemas-concepts_briefmd-designmd-specmd)
+1. [Artifact Schemas (`architecture_brief.md`, `design.md`, `spec.md`)](#1-artifact-schemas-architecture_briefmd-designmd-specmd)
 2. [The 28 Goldfish Critics & Blocker Rubrics](#2-the-28-goldfish-critics--blocker-rubrics)
 3. [Subagent Topology & Base Profiles (`37` Subagents)](#3-subagent-topology--base-profiles-37-subagents)
 
 ---
 
-## 1. Artifact Schemas (`concepts_brief.md`, `design.md`, `spec.md`)
+## 1. Artifact Schemas (`architecture_brief.md`, `design.md`, `spec.md`)
 
-### 1.1 `docs/openspec/concepts_brief.md` (System Scope & Subsystem Cuts)
+### 1.1 `docs/openspec/architecture_brief.md` (System Scope & Subsystem Cuts)
 
-Written by `/sdd-egm-concept` (`sdd_status: DRAFT`) and hardened by `/sdd-egm-concept-review` (`sdd_status: HARDENED`):
+Written by `/sdd-egm-architect` (`sdd_status: DRAFT`) and hardened by `/sdd-egm-architect-review` (`sdd_status: HARDENED`):
 
-1. **Header**: Concept name (`sdd_concept`) and status (`DRAFT` → `HARDENED`).
+1. **Header**: System slug (`sdd_system`) and status (`DRAFT` → `HARDENED`).
 2. **Section 1 — Problem & Invariants**: Problem statement, core tenets, and confirmed cross-subsystem rules (`CINV-n`).
 3. **Section 2 — Scope**: Functional goals, explicit non-goals (treated as settled by downstream reviews), and constraints (`TBD` when unknown rather than invented numbers).
 4. **Section 3 — Dependency Diagram**: Build-order table and Mermaid flowchart showing which subsystem depends on which.
-5. **Section 4 — Review Decisions**: Records your triage decisions on `/sdd-egm-concept-review` findings, including items deferred to specific cuts (`[DEFERRED_TO_CUT: <slug>]`).
+5. **Section 4 — Review Decisions**: Records your triage decisions on `/sdd-egm-architect-review` findings, including items deferred to specific cuts (`[DEFERRED_TO_CUT: <slug>]`).
 6. **Section 5 — Candidate Subsystem Cuts**: One contract block per subsystem in topological build order (if editing manually, preserve the heading and field labels):
 
 ```markdown
@@ -116,9 +116,9 @@ Compiled automatically from `design.md` by `/sdd-egm-spec` and checked against `
 
 Goldfish subagents run in isolated conversations with read-only access to the written artifacts or code—never the drafting chat. Synthesizers deduplicate overlapping objections without majority voting (a valid blocker spotted by even 1 goldfish is preserved).
 
-### 2.1 Concept Review Swarm (`10` Goldfish — `/sdd-egm-concept-review`)
+### 2.1 Architecture Review Swarm (`10` Goldfish — `/sdd-egm-architect-review`)
 
-Orchestrated by `sdd_egm_synthesizer_concept` and remediated by `sdd_egm_remediator_concept`:
+Orchestrated by `sdd_egm_synthesizer_architect` and remediated by `sdd_egm_remediator_architect`:
 
 | Goldfish | Model | Checks | Rates as a `🔴 Blocker` |
 | :--- | :--- | :--- | :--- |
@@ -143,7 +143,7 @@ Orchestrated by `sdd_egm_synthesizer_review` and remediated by `sdd_egm_remediat
 | :--- | :--- | :--- | :--- |
 | **Zoom Out** (`sdd_egm_gr_zoom_out`) | `inherit` | Whether the design solves the problem simply, whether existing code/platform features already cover it, and whether external APIs/models are current. | Missing the stated problem, major unnecessary complexity, an unworkable approach, or deprecated/shut-down APIs or models. |
 | **Naive Reader** (`sdd_egm_gr_comprehension`) | `flash` | Self-containment for a new reader: undefined terms, unstated assumptions, and confusing APIs or flags. | Contradictory architecture descriptions or undefined concepts that block implementation. |
-| **Boundaries** (`sdd_egm_gr_boundary`) | `inherit` | Encapsulation against `concepts_brief.md`, zero cross-cut DB reach-ins, trust-boundary validation/auth/secrets, and agent guardrails. | Circular dependencies, reaching into another cut's storage, unvalidated untrusted input at a sensitive sink, or unchecked high-impact agent tools. |
+| **Boundaries** (`sdd_egm_gr_boundary`) | `inherit` | Encapsulation against `architecture_brief.md`, zero cross-cut DB reach-ins, trust-boundary validation/auth/secrets, and agent guardrails. | Circular dependencies, reaching into another cut's storage, unvalidated untrusted input at a sensitive sink, or unchecked high-impact agent tools. |
 | **Hostile Critic** (`sdd_egm_gr_hostile_critic`) | `inherit` | Single points of failure, cascading outages, races, deadlocks, hostile inputs, and unbounded resource growth. | Critical SPOFs, unmitigated races/deadlocks, unbounded resource consumption, or missing circuit breakers on cascading paths. |
 | **Codebase Grounding** (`sdd_egm_gr_codebase_details`) | `flash` | Verifies via repo search that every referenced file, symbol, signature, and import exists and won't break existing callers. | Nonexistent paths in existing modules, caller-breaking signature changes, or imports of missing symbols. |
 | **Implementation Readiness** (`sdd_egm_gr_implementation_readiness`) | `inherit` | Zero open architectural decisions: exhaustive file table, branch-to-test mapping, test commands, and Section 4.3 AI eval harness setup. | Unresolved design decisions, missing file/test mappings, disconnected tool-interception evals, or missing walking skeleton on `container_service` / `infra`. |
@@ -186,13 +186,13 @@ The plugin packages **8 user-facing skills**, **37 background subagents** (**22 
 
 | Role Category | Count | Base Profile | Subagent IDs |
 | :--- | :--- | :--- | :--- |
-| **Concept Goldfish** | 10 | `BaseGoldfishProfile.md` | `sdd_egm_gb_yagni`, `sdd_egm_gb_algorithm`, `sdd_egm_gb_subsystem_dag`, `sdd_egm_gb_economics`, `sdd_egm_gb_migration`, `sdd_egm_gb_sre`, `sdd_egm_gb_packaging`, `sdd_egm_gb_security`, `sdd_egm_gb_infrastructure`, `sdd_egm_gb_agentic_safety` |
+| **Architecture Goldfish** | 10 | `BaseGoldfishProfile.md` | `sdd_egm_gb_yagni`, `sdd_egm_gb_algorithm`, `sdd_egm_gb_subsystem_dag`, `sdd_egm_gb_economics`, `sdd_egm_gb_migration`, `sdd_egm_gb_sre`, `sdd_egm_gb_packaging`, `sdd_egm_gb_security`, `sdd_egm_gb_infrastructure`, `sdd_egm_gb_agentic_safety` |
 | **Design Goldfish** | 8 | `BaseGoldfishProfile.md` | `sdd_egm_gr_zoom_out`, `sdd_egm_gr_comprehension`, `sdd_egm_gr_boundary`, `sdd_egm_gr_hostile_critic`, `sdd_egm_gr_codebase_details`, `sdd_egm_gr_implementation_readiness`, `sdd_egm_gr_operability`, `sdd_egm_gr_conciseness` |
 | **Test & Code Goldfish** | 10 | `BaseGoldfishProfile.md` | `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_contract_readability`, `sdd_egm_code_auditor_test_provenance`, `sdd_egm_code_auditor_eval_rigor`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_prompt_governance` |
 | **Spec Critic** | 1 | `BaseVerifierProfile.md` | `sdd_egm_spec_critic` |
-| **Synthesizers** | 4 | `BaseSynthesizerProfile.md` | `sdd_egm_synthesizer_concept`, `sdd_egm_synthesizer_review`, `sdd_egm_synthesizer_code_critic`, `sdd_egm_synthesizer_test_audit` |
+| **Synthesizers** | 4 | `BaseSynthesizerProfile.md` | `sdd_egm_synthesizer_architect`, `sdd_egm_synthesizer_review`, `sdd_egm_synthesizer_code_critic`, `sdd_egm_synthesizer_test_audit` |
 | **Implementers** | 2 | `BaseImplementerProfile.md` | `sdd_egm_red_implementer`, `sdd_egm_green_implementer` |
-| **Remediators** | 2 | `BaseRemediatorProfile.md` | `sdd_egm_remediator_concept`, `sdd_egm_remediator_design` |
+| **Remediators** | 2 | `BaseRemediatorProfile.md` | `sdd_egm_remediator_architect`, `sdd_egm_remediator_design` |
 
 ### Validating Plugin Edits
 

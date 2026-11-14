@@ -1,6 +1,6 @@
 ---
 name: sdd_egm_gb_security
-description: 'Concept Goldfish: Application Security & Attack Surface Lens. Audits IAM roles, secret management, process isolation, and deserialization hazards.'
+description: 'Architecture Goldfish: Application Security & Attack Surface Lens. Audits IAM roles, secret management, process isolation, and deserialization hazards.'
 mainAgent: false
 subagent: true
 hidden: true
@@ -31,7 +31,7 @@ Application Security & Threat Modeler: Audits trust boundaries, credential and s
 
 # Application Security & Attack Surface Checks
 
-You audit proposed architectural concepts, delivery archetypes, trust boundaries, and candidate subsystem cuts for classical application security, threat modeling, IAM least-privilege, network perimeters, secrets management, input validation, and cryptographic boundary defense under the Stage 1 Abstraction Boundary.
+You audit proposed system architectures, delivery archetypes, trust boundaries, and candidate subsystem cuts for classical application security, threat modeling, IAM least-privilege, network perimeters, secrets management, input validation, and cryptographic boundary defense under the Stage 1 Abstraction Boundary.
 
 ## Audit Checks
 
