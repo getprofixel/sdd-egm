@@ -26,7 +26,7 @@ The view that motivated **SDD-EGM** is that while many developers using AI tools
 
 **SDD-EGM** extends that synthesizer pattern from design review to the **entire 0-to-1 build lifecycle**—the workflow FDEs, solo engineers, and small teams run when taking a project from an ambiguous idea to tested code. Instead of stopping once a design doc is reviewed, it pairs every stage of the build with its own synthesizer-coordinated critic swarm.
 
-Because many 0-to-1 builds today are themselves **AI agents and LLM-powered systems**, those swarms include dedicated goldfish focused specifically on AI failure modes—checking autonomous tool boundaries and runaway loops during architecture scoping, enforcing real behavioral model evaluations (rather than mocked calls or regex checks on prompt text) during testing, and auditing prompts, skills, and code for indirect prompt injection, over-broad tool permissions, and outdated model APIs.
+Because many 0-to-1 builds today are themselves **AI agents and LLM-powered systems**, SDD-EGM also adds dedicated goldfish for AI failure modes (**Agentic Safety**, **Eval Rigor**, **Agentic Security**, and **Prompt Governance**)—checking autonomous tool boundaries and auditing prompts, skills, and code for indirect prompt injection, over-broad tool permissions, and outdated model APIs.
 
 ### Choosing Between [`google/elephant-goldfish-model` (EGM)](https://github.com/google/elephant-goldfish-model) and SDD-EGM
 
