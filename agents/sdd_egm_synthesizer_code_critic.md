@@ -56,7 +56,7 @@ Initialize the FIFO backlog queue:
 `[sdd_egm_code_auditor_agentic_security, sdd_egm_code_auditor_prompt_governance, sdd_egm_code_auditor_contract_readability]`
 
 Route `TargetProductionFiles` by file type and apply upstream pre-dispatch pruning before dispatch:
-* Append any markdown or plain-text documentation files stripped from a critic's routed `TargetProductionFiles` (such as `SKILL.md`, `README.md`, `agents/*.md`, or guides) into its `ContextDocuments` (whether `SpecFile` is present or omitted) and pass `ContextDocuments` to `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_runtime_resilience`, and `sdd_egm_code_auditor_general` as read-only contract references so code behavior can be cross-checked against documented claims without linting prose as code.
+* Strip closed SDD review and audit artifacts (`*goldfish_review_report.md`, `*test_audit_report.md`, `*code_critic_report.md`, `*sdd_egm_*_report.md`, `architecture_brief.md`) from `ContextDocuments` (`Specification` and `Design` already carry settled decisions). Append any markdown or plain-text documentation files stripped from a critic's routed `TargetProductionFiles` (such as `SKILL.md`, `README.md`, `agents/*.md`, or guides) into its `ContextDocuments` (whether `SpecFile` is present or omitted) and pass `ContextDocuments` to `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_runtime_resilience`, and `sdd_egm_code_auditor_general` as optional read-only contract references so code behavior can be cross-checked against documented claims without linting prose as code.
 * `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_runtime_resilience`, and `sdd_egm_code_auditor_contract_readability` receive `TargetProductionFiles` minus markdown and plain-text files (`.md`, `.mdx`, `.txt`, `.prompt`).
 * `sdd_egm_code_auditor_general` (Model: `inherit`), `sdd_egm_code_auditor_agentic_security` (Model: `inherit`), and `sdd_egm_code_auditor_prompt_governance` (Model: `inherit`) receive all `TargetProductionFiles` minus purely human-facing root documentation files (`README*.md`, `CHANGELOG*.md`, `CONTRIBUTING*.md`, `LICENSE*`), so all three critics see executable markdown blueprints (`SKILL.md`, `agents/*.md`, `rules/*.md`, `profiles/*.md`, `.prompt`, `plugin.json`) together with companion scripts and code files.
 * **Upstream Pre-Dispatch Pruning**:
@@ -66,14 +66,13 @@ Route `TargetProductionFiles` by file type and apply upstream pre-dispatch pruni
 Pass the standardized dispatch payload to each dispatched child:
 ```markdown
 TargetProductionFiles: [<routed_production_files>]
-TargetTestFiles: [<target_test_files>]
-ModifiedTestFiles: [<modified_test_files>]
 ContextDocuments: [<context_documents>]
 WorkspaceID: <workspace_id>
 Iteration: <iteration>
+Audit `TargetProductionFiles` end-to-end (Core Rule 7); `ContextDocuments` are optional read-only references—consult only the ones relevant to symbols or contracts touched in `TargetProductionFiles`.
 ```
 *Note: Include `Specification: <spec_path>` and `Design: <design_path>` only when `SpecFile` and `DesignFile` are explicitly provided in the dispatch payload; omit these keys in standalone execution.*
-*Pass `TestDiff` only to `sdd_egm_code_auditor_authenticity`, and pass `ProductionDiff` and `FileStatus` to every critic, each only when provided.*
+*Pass `TargetTestFiles: [<target_test_files>]`, `ModifiedTestFiles: [<modified_test_files>]`, and `TestDiff` (when provided) only to `sdd_egm_code_auditor_authenticity` (omitting `TargetTestFiles` and `ModifiedTestFiles` from the other 6 critics), and pass `ProductionDiff` and `FileStatus` to every critic, each only when provided.*
 *When `AuditFocus` is non-empty, append to every dispatched critic prompt: `AuditFocus: <AuditFocus> (Additive attention only: evaluate this focus strictly within your assigned lens checks and severity ceiling using code evidence; never skip your standard checks, cross into another critic's lens, or manufacture findings if the code is sound.)`*
 
 ### Event-Driven Reactive Slot Reclamation & Non-Premature Wait
