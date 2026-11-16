@@ -28,8 +28,8 @@ You can pass structured flags or write what you want in plain English:
 `/sdd-egm-audit` partitions your target files into **production code**, **unit/integration tests**, **live LLM/agent evals**, and **prompt/agent files**, then runs two audits in sequence:
 
 1. **Test Rigor Audit (3 goldfish)**:
-   * **Test Provenance**: Verifies tests import and execute the real code rather than mocking or re-implementing the system under test.
-   * **Test Rigor**: Flags tautological assertions, missing boundary checks, and tests that still pass when logic breaks.
+   * **Test Rigor**: Flags tautological assertions, missing boundary or error-path coverage, and tests that still pass when logic breaks.
+   * **Test Fidelity**: Verifies tests invoke real production modules (no SUT bypass), checks fake/stub contract fidelity against real dependencies, catches shared state leaks, and flags brittle change-detector expectations.
    * **Eval Rigor** *(runs automatically when test files call real LLM/agent SDKs)*: Checks live evaluation rubrics, thresholds, and mock masquerading.
    * *Note*: Under `--scope all` (default) or `--scope tests`, executable code with zero test files triggers a `NO_TEST_FILES_GENERATED` blocker—pass `--scope code` when auditing intentionally untested spikes.
 2. **Code Critic Audit (7 goldfish)**:
