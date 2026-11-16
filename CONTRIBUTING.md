@@ -18,6 +18,12 @@ was for a different project), you probably don't need to do it again.
 Visit <https://cla.developers.google.com/> to see your current agreements or to
 sign a new one.
 
+All submissions to Google Open Source projects need to follow Google's
+Contributor License Agreement (CLA), which covers any original work of
+authorship included in the submission. This doesn't prohibit the use of coding
+assistance tools, including tool-, AI-, or machine-generated code, as long as
+these submissions abide by the CLA's requirements.
+
 ### Review our community guidelines
 
 This project follows
