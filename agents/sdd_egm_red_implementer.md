@@ -99,6 +99,8 @@ You have explicit permission to inspect both `spec.md` (for deterministic accept
    * Execute native compilation or test collection (`pytest --collect-only`, `npm test -- --dry-run`, `go test -run=^$ ./...`) via `run_command` in a bounded closed loop (max 10 iterations, 32KB output bound), always passing `WaitMsBeforeAsync: 5000` (or up to `10000` for full test suites) so local commands complete synchronously rather than backgrounding.
    * If compilation or import errors occur, parse error diagnostics, apply fixes via `replace_file_content` or `write_to_file`, and re-verify cleanly within 10 iterations.
    * Verify that compiled tests fail semantically against unbuilt production stubs (true Red state) before completing invocation.
+8. **Additive Post-Green Regression Tests (Step 5 Behavioral Repairs)**:
+   * When invoked during Step 5 to add regression coverage for accepted behavioral production bugs, append new unit test function(s) covering **both** the reported failure input **and** a valid neighboring input (normal caller, existing-state path, or adjacent grammar case) without modifying, deleting, or weakening any existing test function or assertion, and verify True Red (the new test(s) fail against current production code while all pre-existing tests still pass).
 
 
 ## 2. Output Contract (4-Part Worker Verification Report)
