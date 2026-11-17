@@ -1,3 +1,19 @@
+<!--
+ Copyright 2026 Google LLC
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     https://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+
 # Developer Workflows: 0-to-1 Builds, Repo Audits, VCS & AI Evals
 
 Practical how-to guide for **developers, FDEs, solo engineers, and small teams** using **SDD-EGM** on greenfield 0-to-1 builds and existing repositories across Python, TypeScript/Node, Go, Rust, containers, and Terraform/OpenTofu.
