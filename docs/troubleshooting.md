@@ -52,6 +52,9 @@ During Stage 1–3 approvals in `/sdd-egm-architect` and `/sdd-egm-draft-and-dis
 * **Coding agent tried to edit locked tests (`TAMPERING_DETECTED`)**:
   * Your locked test files were **already restored automatically** from `.test_lock.json.backup/`, and the attempted edits were saved under `.test_lock_quarantine/` for inspection.
   * Inspect `.test_lock_quarantine/` if you want to check whether a test had a real bug, delete `.test_lock_quarantine/`, and re-run `/sdd-egm-spec-apply <subsystem>`.
+* **Snapshot refused a symlink (`TEST_LOCK_SYMLINK_REJECTED`)**:
+  * The test lock does not hash symlinks, so it refuses to lock a test tree that contains one; a symlink added later is reported as tampering.
+  * Replace each listed symlink with a regular file (or move it out of the test tree) and re-run `/sdd-egm-spec-apply <subsystem>`.
 * **`.test_lock.json` is still in the repo after a run**:
   * **If `spec.md` has `sdd_status: EVAL_PENDING`**: **Leave `.test_lock.json` and `.test_lock.json.backup/` in place**—they allow `/sdd-egm-spec-apply <subsystem>` to jump straight to live evaluations once API keys are ready.
   * **Otherwise (left over from an interrupted run)**: Re-running `/sdd-egm-spec-apply <subsystem>` on a `DRAFT` subsystem clears stale locks automatically, or run `/sdd-egm-guide doctor` for the exact unlock command.

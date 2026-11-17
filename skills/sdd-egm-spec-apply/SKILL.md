@@ -117,7 +117,7 @@ The `/sdd-egm-spec-apply` skill orchestrates the hermetic Red-Green Test-Driven 
      - `3. Re-compile Tests (Red Phase)`
 3. **Test Immutability Snapshot**:
    * After Confirmation 1 approval, run `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" snapshot <lock_args> --lock-file .test_lock.json`.
-   * Copies the locked files to `.test_lock.json.backup/`; aborts with exit code 1 (`EMPTY_TEST_LOCK`, `INVALID_TEST_DIR_BOUNDARY`, or `INVALID_BACKUP_DIR`) if nothing is locked or a path is unsafe.
+   * Copies the locked files to `.test_lock.json.backup/`; aborts with exit code 1 (`EMPTY_TEST_LOCK`, `INVALID_TEST_DIR_BOUNDARY`, `INVALID_BACKUP_DIR`, or `TEST_LOCK_SYMLINK_REJECTED`) if nothing is locked, a path is unsafe, or the test tree contains a symlink.
    * Records `.test_lock.json` (SHA-256 digests, the backup location, and the git commit when there is one) and prints `LOCK_DIGEST`; record it (Rule 1).
 
 #### Track B: Infrastructure Track (`infra`)

@@ -191,6 +191,71 @@ class TestLockTest(unittest.TestCase):
     self.assertIn("RESTORE_INCOMPLETE: ['tests/test_alpha.py']", out)
     self.assertEqual((self.tests_dir / "test_alpha.py").read_bytes(), b"tampered\n")
 
+  def test_snapshot_rejects_symlink_in_test_dir(self):
+    outside = self.scratch / "helper.py"
+    outside.write_bytes(b"x = 1\n")
+    (self.tests_dir / "helper.py").symlink_to(outside)
+
+    code, out = self._snapshot()
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("TEST_LOCK_SYMLINK_REJECTED: ['tests/helper.py']", out)
+    self.assertFalse(self.lock_file.exists())
+
+  def test_verify_detects_and_removes_added_symlinked_conftest(self):
+    self._snapshot()
+    outside = self.scratch / "evil_conftest.py"
+    outside.write_bytes(b"# forces failing tests to pass\n")
+    (self.tests_dir / "conftest.py").symlink_to(outside)
+
+    code, out = self._verify()
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("added=['tests/conftest.py']", out)
+    self.assertIn("TEST_LOCK_RESTORED: 0 restored and 1 removed", out)
+    self.assertFalse((self.tests_dir / "conftest.py").is_symlink())
+    self.assertFalse((self.tests_dir / "conftest.py").exists())
+    self.assertEqual(outside.read_bytes(), b"# forces failing tests to pass\n")
+    saved = list(
+        (self.scratch / test_lock.QUARANTINE_DIR_NAME).glob("*/tests/conftest.py")
+    )
+    self.assertEqual(len(saved), 1)
+    self.assertTrue(saved[0].is_symlink())
+    code, out = self._verify()
+    self.assertEqual(code, 0, out)
+
+  def test_verify_detects_added_symlinked_directory(self):
+    self._snapshot()
+    outside = self.scratch / "more_tests"
+    outside.mkdir()
+    (outside / "test_hidden.py").write_bytes(b"def test_hidden():\n  pass\n")
+    (self.tests_dir / "more").symlink_to(outside, target_is_directory=True)
+
+    code, out = self._verify()
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("added=['tests/more']", out)
+    self.assertFalse((self.tests_dir / "more").exists())
+    self.assertTrue((outside / "test_hidden.py").is_file())
+
+  def test_verify_restores_locked_file_replaced_by_symlink(self):
+    self._snapshot()
+    original = (self.tests_dir / "test_alpha.py").read_bytes()
+    data = self.tests_dir / "fixtures" / "data.json"
+    data_bytes = data.read_bytes()
+    (self.tests_dir / "test_alpha.py").unlink()
+    (self.tests_dir / "test_alpha.py").symlink_to(data)
+
+    code, out = self._verify()
+
+    self.assertEqual(code, 1, out)
+    self.assertIn("modified=['tests/test_alpha.py']", out)
+    self.assertIn("deleted=[]", out)
+    self.assertIn("TEST_LOCK_RESTORED: 1 restored and 0 removed", out)
+    self.assertFalse((self.tests_dir / "test_alpha.py").is_symlink())
+    self.assertEqual((self.tests_dir / "test_alpha.py").read_bytes(), original)
+    self.assertEqual(data.read_bytes(), data_bytes)
+
   def test_glob_locks_only_matching_files_outside_tests_dir(self):
     package = self.root / "pkg"
     (package / "sub").mkdir(parents=True)

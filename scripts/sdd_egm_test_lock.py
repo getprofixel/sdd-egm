@@ -339,6 +339,83 @@ def _scan_and_hash_files(
   return files_map
 
 
+def _find_symlinks(
+    test_dir: Path,
+    effective_root: Path,
+    lock_file: Optional[Path] = None,
+    test_globs: Optional[Sequence[str]] = None,
+) -> List[str]:
+  """Returns repo-relative POSIX paths of symlinks inside the locked tree.
+
+  _scan_and_hash_files never follows or hashes symlinks, so a symlink added to
+  the tree would otherwise go unnoticed while test runners still follow it (a
+  symlinked conftest.py runs as if it were a real file). Callers treat every
+  symlink returned here as tampering.
+
+  Args:
+    test_dir: Directory or single file path that is locked.
+    effective_root: Repository root path for computing relative paths.
+    lock_file: Optional lock manifest path to exclude.
+    test_globs: Optional fnmatch patterns; when non-empty, symlinked files are
+      reported only when the patterns select them. Symlinked directories are
+      always reported, since they can hide matching files.
+
+  Returns:
+    Sorted repo-relative POSIX paths of the symlinks, not of their targets.
+
+  Preconditions:
+    test_dir has been validated against boundary traversal rules by caller.
+
+  Side Effects:
+    Traverses test_dir without following symlinks.
+
+  Thread-Safety Invariant:
+    Read-only; thread-safe.
+  """
+  test_dir = Path(test_dir)
+  globs = tuple(test_globs or ())
+  root_path = Path(effective_root).resolve()
+  target_dir = test_dir if test_dir.is_absolute() else root_path / test_dir
+
+  links: List[Path] = []
+  if target_dir.is_symlink():
+    links.append(target_dir)
+  elif target_dir.is_dir():
+    for root, dirs, files in os.walk(target_dir, followlinks=False):
+      kept_dirs = []
+      for dir_name in dirs:
+        dir_path = Path(root) / dir_name
+        if dir_name in IGNORED_DIRS or dir_name.startswith(
+            LOCK_ARTIFACT_PREFIX
+        ):
+          continue
+        if dir_path.is_symlink():
+          links.append(dir_path)
+        else:
+          kept_dirs.append(dir_name)
+      dirs[:] = kept_dirs
+      for file_name in files:
+        file_path = Path(root) / file_name
+        if not file_path.is_symlink():
+          continue
+        if lock_file is not None and file_path == Path(lock_file).absolute():
+          continue
+        if file_name.startswith(LOCK_ARTIFACT_PREFIX):
+          continue
+        if _matches_globs(file_path, target_dir, globs):
+          links.append(file_path)
+
+  rel_paths = []
+  for link in links:
+    # Resolve only the parent: resolving the link itself would name its target.
+    location = link.parent.resolve() / link.name
+    try:
+      rel_paths.append(location.relative_to(root_path).as_posix())
+    except ValueError:
+      rel_paths.append(location.as_posix())
+  return sorted(rel_paths)
+
+
 def _validate_test_dir_boundary(
     test_dir: Path, effective_root: Path, test_globs: Sequence[str] = ()
 ) -> bool:
@@ -481,6 +558,37 @@ def _is_within(path: Path, directory: Path) -> bool:
   except OSError:
     return False
 
+
+def _entry_is_within(path: Path, directory: Path) -> bool:
+  """Returns True if the directory entry at path sits inside directory.
+
+  Unlike _is_within, a symlink is judged by where the link itself lives, not
+  by its target, so a symlink planted in the test tree can still be
+  quarantined and removed even when it points elsewhere.
+
+  Args:
+    path: Candidate path, which may be a symlink or may not exist yet.
+    directory: Directory that must contain the entry.
+
+  Returns:
+    True when the entry is inside directory; False otherwise.
+
+  Preconditions:
+    None.
+
+  Side Effects:
+    Resolves symlinks in the parent path on the filesystem.
+
+  Thread-Safety Invariant:
+    Read-only; thread-safe.
+  """
+  if not path.is_symlink():
+    return _is_within(path, directory)
+  try:
+    location = path.parent.resolve() / path.name
+    return location.is_relative_to(directory.resolve())
+  except OSError:
+    return False
 
 def _default_backup_dir(lock_file: Path) -> Path:
   """Returns the backup folder paired with lock_file: `<lock_file>.backup`.
@@ -800,13 +908,14 @@ def _restore_from_lock(
 
   for rel_path in sorted(set(modified) | set(added)):
     source = effective_root / rel_path
-    if not _is_within(source, test_root):
+    if not _entry_is_within(source, test_root):
       unrestored.append(rel_path)
       continue
     try:
       target = quarantine_dir / rel_path
       target.parent.mkdir(parents=True, exist_ok=True)
-      shutil.copy2(source, target)
+      # Saves a symlink as a symlink rather than copying what it points to.
+      shutil.copy2(source, target, follow_symlinks=False)
     except OSError as exc:
       print(f"QUARANTINE_FAILED: {rel_path} ({exc})")
       unrestored.append(rel_path)
@@ -815,7 +924,7 @@ def _restore_from_lock(
     if rel_path in unrestored:
       continue
     destination = effective_root / rel_path
-    if not _is_within(destination, test_root):
+    if not _entry_is_within(destination, test_root):
       unrestored.append(rel_path)
       continue
     locked_bytes = read_locked_bytes(rel_path)
@@ -826,6 +935,9 @@ def _restore_from_lock(
       unrestored.append(rel_path)
       continue
     try:
+      # Writing through a symlink would overwrite its target instead.
+      if destination.is_symlink():
+        destination.unlink()
       destination.parent.mkdir(parents=True, exist_ok=True)
       destination.write_bytes(locked_bytes)
     except OSError:
@@ -928,6 +1040,14 @@ def snapshot(
       else _default_backup_dir(lock_file)
   ).absolute()
   if not _validate_backup_dir(backup_root, resolved_test_dir, effective_root):
+    return 1
+
+  symlinks = _find_symlinks(resolved_test_dir, effective_root, lock_file, globs)
+  if symlinks:
+    print(
+        f"TEST_LOCK_SYMLINK_REJECTED: {symlinks}; replace symlinks in the"
+        " locked tree with regular files before locking"
+    )
     return 1
 
   files_map = _scan_and_hash_files(
@@ -1177,6 +1297,18 @@ def verify(
   for current_path in current_files:
     if current_path not in expected_files:
       added.append(current_path)
+
+  # Symlinks are never hashed, so report them here: a locked file replaced by
+  # a symlink is a modification, and any other symlink is an addition.
+  for link_path in _find_symlinks(
+      resolved_test_dir, effective_root, lock_file, recorded_globs
+  ):
+    if link_path in expected_files:
+      if link_path in deleted:
+        deleted.remove(link_path)
+      modified.append(link_path)
+    else:
+      added.append(link_path)
 
   if not modified and not deleted and not added:
     print(f"TEST_LOCK_VERIFIED: {len(expected_files)} files verified intact.")
