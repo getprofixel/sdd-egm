@@ -422,24 +422,50 @@ def validate_agent_frontmatter(agent_text: str, agent_name: str) -> List[str]:
     errors.append(f"{agent_name}: Missing YAML frontmatter block.")
     return errors
 
+  # Accepts only a top-level `tools:` key followed by a block list of bare tool
+  # names. Anything else (flow lists, quoted or commented items, a repeated
+  # key) is reported rather than skipped, so an unparsed tool cannot slip past
+  # the perimeter checks below.
   fm_body = fm_match.group(1)
   tools: Set[str] = set()
+  tools_keys = 0
   in_tools = False
   for line in fm_body.splitlines():
     stripped = line.strip()
     if not stripped or stripped.startswith("#"):
       continue
-    if re.match(r"^tools:\s*$", stripped):
+    if re.match(r"^tools\s*:", line):
+      tools_keys += 1
       in_tools = True
+      if not re.match(r"^tools:\s*$", line):
+        errors.append(
+            f"{agent_name}: tools must be a block list of bare tool names; "
+            f"cannot parse {stripped!r}."
+        )
       continue
     if in_tools:
-      item_match = re.match(r"^-\s+([A-Za-z0-9_]+)\s*$", stripped)
+      if re.match(r"^[A-Za-z0-9_]+\s*:", line):
+        in_tools = False
+        continue
+      item_match = re.match(r"^-\s+([A-Za-z0-9_]+)$", stripped)
       if item_match:
         tools.add(item_match.group(1))
-      elif re.match(r"^[A-Za-z0-9_]+:", stripped):
-        in_tools = False
+      else:
+        errors.append(
+            f"{agent_name}: cannot parse tools entry {stripped!r}; use "
+            f"'- <tool_name>' with no quotes or comments."
+        )
 
-  if agent_name.startswith("sdd_egm_synthesizer_"):
+  is_synthesizer = agent_name.startswith("sdd_egm_synthesizer_")
+  is_goldfish = agent_name.startswith(
+      ("sdd_egm_gb_", "sdd_egm_gr_", "sdd_egm_code_auditor_")
+  )
+  if tools_keys > 1:
+    errors.append(f"{agent_name}: tools is declared {tools_keys} times.")
+  if (is_synthesizer or is_goldfish) and tools_keys == 0:
+    errors.append(f"{agent_name}: Missing tools list.")
+
+  if is_synthesizer:
     if tools != SYNTHESIZER_TOOLS:
       extra = sorted(tools - SYNTHESIZER_TOOLS)
       missing = sorted(SYNTHESIZER_TOOLS - tools)
@@ -447,9 +473,7 @@ def validate_agent_frontmatter(agent_text: str, agent_name: str) -> List[str]:
           f"{agent_name}: Synthesizer tool perimeter violation "
           f"(extra={extra}, missing={missing}); expected {sorted(SYNTHESIZER_TOOLS)}."
       )
-  elif agent_name.startswith(
-      ("sdd_egm_gb_", "sdd_egm_gr_", "sdd_egm_code_auditor_")
-  ):
+  elif is_goldfish:
     forbidden = sorted(tools & FORBIDDEN_GOLDFISH_TOOLS)
     if forbidden:
       errors.append(
