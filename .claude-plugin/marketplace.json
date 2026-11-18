@@ -1,0 +1,13 @@
+{
+  "name": "sdd-egm",
+  "owner": {
+    "name": "Google LLC"
+  },
+  "plugins": [
+    {
+      "name": "sdd-egm",
+      "source": "./harnesses/claude-code",
+      "description": "Elephant-Goldfish Spec-Driven Development (SDD) Plugin for Claude Code"
+    }
+  ]
+}

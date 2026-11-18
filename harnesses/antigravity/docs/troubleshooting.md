@@ -18,7 +18,7 @@
 
 Quick fixes for common workspace states and stops.
 
-* **Workflow Guides**: [**Developer Workflows**](developer-workflows.md) · [**Standalone Audit Guide**](audit-guide.md) · [**Guided Builder Playbook**](guided-builder.md) · [**Command Cheatsheet**](cheatsheet.md)
+* **Workflow Guides**: [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) · [**Command Cheatsheet**](cheatsheet.md)
 
 > [!TIP]
 > Run `/sdd-egm-guide doctor` at any time to check `docs/openspec/` for broken Markdown links, orphaned subsystem directories, unpromoted drafts, stale test locks, or dependency cycles.

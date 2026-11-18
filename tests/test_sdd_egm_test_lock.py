@@ -14,6 +14,9 @@
 
 """Tests for scripts/sdd_egm_test_lock.py.
 
+Every plugin under harnesses/ ships its own copy of the script. The same tests
+run against each copy.
+
 Runs with `python3 -m unittest discover -s tests -t .` or with pytest.
 """
 
@@ -30,7 +33,7 @@ import tempfile
 from typing import Callable, Tuple
 import unittest
 
-from scripts import sdd_egm_test_lock as test_lock
+from tests import harness_plugins
 
 GIT = shutil.which("git")
 
@@ -64,8 +67,21 @@ def _git(repo: Path, *args: str) -> str:
   return proc.stdout.strip()
 
 
-class TestLockTest(unittest.TestCase):
-  """End-to-end tests of snapshot, verify, and unlock on temporary trees."""
+class _TestLockTests:
+  """End-to-end tests of snapshot, verify, and unlock on temporary trees.
+
+  Tests the scripts of one plugin. Subclasses name the harness.
+  """
+
+  HARNESS = ""
+
+  @classmethod
+  def setUpClass(cls):
+    super().setUpClass()
+    cls.test_lock = harness_plugins.load_script(cls.HARNESS, "sdd_egm_test_lock")
+    cls.concordance_lint = harness_plugins.load_script(
+        cls.HARNESS, "sdd_egm_concordance_lint"
+    )
 
   def setUp(self):
     super().setUp()
@@ -90,13 +106,13 @@ class TestLockTest(unittest.TestCase):
     kwargs.setdefault("test_dir", self.tests_dir)
     kwargs.setdefault("lock_file", self.lock_file)
     kwargs.setdefault("repo_root", self.root)
-    return _run(test_lock.snapshot, **kwargs)
+    return _run(self.test_lock.snapshot, **kwargs)
 
   def _verify(self, **kwargs) -> Tuple[int, str]:
     kwargs.setdefault("test_dir", self.tests_dir)
     kwargs.setdefault("lock_file", self.lock_file)
     kwargs.setdefault("repo_root", self.root)
-    return _run(test_lock.verify, **kwargs)
+    return _run(self.test_lock.verify, **kwargs)
 
   def _manifest(self) -> dict:
     return json.loads(self.lock_file.read_text(encoding="utf-8"))
@@ -119,7 +135,7 @@ class TestLockTest(unittest.TestCase):
         (backup / "tests/test_alpha.py").read_bytes(),
         (self.tests_dir / "test_alpha.py").read_bytes(),
     )
-    self.assertTrue((backup / test_lock.BACKUP_MARKER_NAME).is_file())
+    self.assertTrue((backup / self.test_lock.BACKUP_MARKER_NAME).is_file())
     self.assertIn("LOCK_DIGEST: ", out)
     self.assertIn("LOCK_COMMIT: none", out)
     self.assertIn(f"LOCK_BACKUP: {backup}", out)
@@ -147,13 +163,13 @@ class TestLockTest(unittest.TestCase):
     self.assertEqual((self.tests_dir / "test_alpha.py").read_bytes(), original)
     self.assertTrue((self.tests_dir / "fixtures" / "data.json").is_file())
     quarantined = list(
-        (self.scratch / test_lock.QUARANTINE_DIR_NAME).glob(
+        (self.scratch / self.test_lock.QUARANTINE_DIR_NAME).glob(
             "*/tests/test_alpha.py"
         )
     )
     self.assertEqual(len(quarantined), 1)
     self.assertIn(b"assert True", quarantined[0].read_bytes())
-    self.assertFalse((self.root / test_lock.QUARANTINE_DIR_NAME).exists())
+    self.assertFalse((self.root / self.test_lock.QUARANTINE_DIR_NAME).exists())
     code, out = self._verify()
     self.assertEqual(code, 0, out)
 
@@ -171,7 +187,7 @@ class TestLockTest(unittest.TestCase):
     self.assertEqual(
         len(
             list(
-                (self.scratch / test_lock.QUARANTINE_DIR_NAME).glob(
+                (self.scratch / self.test_lock.QUARANTINE_DIR_NAME).glob(
                     "*/tests/new_dir/test_added.py"
                 )
             )
@@ -217,7 +233,7 @@ class TestLockTest(unittest.TestCase):
     self.assertFalse((self.tests_dir / "conftest.py").exists())
     self.assertEqual(outside.read_bytes(), b"# forces failing tests to pass\n")
     saved = list(
-        (self.scratch / test_lock.QUARANTINE_DIR_NAME).glob("*/tests/conftest.py")
+        (self.scratch / self.test_lock.QUARANTINE_DIR_NAME).glob("*/tests/conftest.py")
     )
     self.assertEqual(len(saved), 1)
     self.assertTrue(saved[0].is_symlink())
@@ -345,12 +361,12 @@ class TestLockTest(unittest.TestCase):
     self._snapshot()
     backup = Path(self._manifest()["backup_dir"])
 
-    code, out = _run(test_lock.unlock, self.lock_file)
+    code, out = _run(self.test_lock.unlock, self.lock_file)
 
     self.assertEqual(code, 0, out)
     self.assertFalse(self.lock_file.exists())
     self.assertFalse(backup.exists())
-    code, out = _run(test_lock.unlock, self.lock_file)
+    code, out = _run(self.test_lock.unlock, self.lock_file)
     self.assertEqual(code, 0, out)
 
   def test_unlock_keeps_folder_without_marker(self):
@@ -358,7 +374,7 @@ class TestLockTest(unittest.TestCase):
     foreign.mkdir()
     (foreign / "keep.txt").write_text("keep", encoding="utf-8")
 
-    code, out = _run(test_lock.unlock, self.lock_file, backup_dir=foreign)
+    code, out = _run(self.test_lock.unlock, self.lock_file, backup_dir=foreign)
 
     self.assertEqual(code, 0, out)
     self.assertIn("BACKUP_DIR_KEPT", out)
@@ -373,10 +389,10 @@ class TestLockTest(unittest.TestCase):
         "--repo-root",
         str(self.root),
     ]
-    self.assertEqual(_run(test_lock.main, ["snapshot", *args])[0], 0)
-    self.assertEqual(_run(test_lock.main, ["verify", *args])[0], 0)
+    self.assertEqual(_run(self.test_lock.main, ["snapshot", *args])[0], 0)
+    self.assertEqual(_run(self.test_lock.main, ["verify", *args])[0], 0)
     self.assertEqual(
-        _run(test_lock.main, ["unlock", "--lock-file", str(self.lock_file)])[0],
+        _run(self.test_lock.main, ["unlock", "--lock-file", str(self.lock_file)])[0],
         0,
     )
     self.assertFalse(self.lock_file.exists())
@@ -436,11 +452,11 @@ class TestLockTest(unittest.TestCase):
         pkg.mkdir()
         (pkg / "widget_test.py").write_text("def test_ok(): pass\n", encoding="utf-8")
 
-        self.assertEqual(test_lock._find_repo_root(start_dir=pkg), ws)
+        self.assertEqual(self.test_lock._find_repo_root(start_dir=pkg), ws)
 
         lock_path = self.scratch / f"lock_{marker.lstrip('.')}.json"
         code, out = _run(
-            test_lock.snapshot,
+            self.test_lock.snapshot,
             test_dir=ws,
             lock_file=lock_path,
             repo_root=ws,
@@ -452,7 +468,7 @@ class TestLockTest(unittest.TestCase):
 
   def test_concordance_lint_hg_and_jj_repo_root_and_pruning(self) -> None:
     """Concordance linter resolves .hg/.jj roots and prunes .hg/.jj links."""
-    from scripts import sdd_egm_concordance_lint as concordance_lint
+    concordance_lint = self.concordance_lint
 
     for marker in (".hg", ".jj"):
       with tempfile.TemporaryDirectory() as raw:
@@ -469,7 +485,7 @@ class TestLockTest(unittest.TestCase):
 
   def test_concordance_lint_architecture_brief_rules(self) -> None:
     """Concordance linter enforces Section 4/5 cut parity and exemptions on architecture_brief.md."""
-    from scripts import sdd_egm_concordance_lint as concordance_lint
+    concordance_lint = self.concordance_lint
 
     with tempfile.TemporaryDirectory() as raw:
       ws = Path(raw).resolve()
@@ -495,6 +511,14 @@ class TestLockTest(unittest.TestCase):
           encoding="utf-8",
       )
       self.assertEqual(concordance_lint.lint_document(brief), 1)
+
+
+class AntigravityTestLockTest(_TestLockTests, unittest.TestCase):
+  HARNESS = "antigravity"
+
+
+class ClaudeCodeTestLockTest(_TestLockTests, unittest.TestCase):
+  HARNESS = "claude-code"
 
 
 if __name__ == "__main__":

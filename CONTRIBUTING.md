@@ -47,6 +47,14 @@ This project follows
 
 ## Contribution process
 
+### One plugin per harness
+
+This repository holds one plugin per harness under `harnesses/`: `antigravity/`
+and `claude-code/`. Both provide the same skills and agents, each written in its
+harness's own terms. When a change applies to both plugins, make it in both
+folders in the same pull request, and run
+`python3 -m unittest discover -s tests -t .` before you send it.
+
 ### Code reviews
 
 All submissions, including submissions by project members, require review. We

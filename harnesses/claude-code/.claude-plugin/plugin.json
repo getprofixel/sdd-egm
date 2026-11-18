@@ -1,0 +1,11 @@
+{
+  "name": "sdd-egm",
+  "displayName": "SDD-EGM Spec-Driven Development",
+  "version": "0.1.0",
+  "description": "Elephant-Goldfish Spec-Driven Development (SDD) Plugin for Claude Code",
+  "author": {
+    "name": "Google LLC"
+  },
+  "repository": "https://github.com/google/sdd-egm",
+  "license": "Apache-2.0"
+}

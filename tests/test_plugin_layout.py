@@ -1,0 +1,179 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Tests for the repository layout: one plugin per harness, and shared docs.
+
+Runs with `python3 -m unittest discover -s tests -t .` or with pytest.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import re
+from typing import Dict, Iterator, List, Tuple
+import unittest
+
+from tests import harness_plugins
+
+REPO_ROOT = harness_plugins.REPO_ROOT
+REPO_URL = "https://github.com/google/sdd-egm"
+
+# How each harness writes the agent `sdd_egm_gb_yagni` in the `name` key of
+# `agents/sdd_egm_gb_yagni.md`: with the file name's underscores, or with
+# hyphens.
+AGENT_NAME_SEPARATOR = {
+    "antigravity": "_",
+    "claude-code": "-",
+}
+
+_LINK = re.compile(r"\]\(([^)\s]+)\)")
+_NAME_KEY = re.compile(r"^name:\s*(\S+)\s*$", re.MULTILINE)
+
+
+def _manifest(harness: str) -> Dict[str, object]:
+  """Returns the parsed plugin manifest of `harness`."""
+  path = (
+      harness_plugins.plugin_root(harness) / harness_plugins.MANIFESTS[harness]
+  )
+  return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _plugin_files(harness: str) -> List[str]:
+  """Returns the plugin's files as sorted relative paths, without the manifest."""
+  root = harness_plugins.plugin_root(harness)
+  manifest = harness_plugins.MANIFESTS[harness]
+  files = []
+  for path in root.rglob("*"):
+    relative = path.relative_to(root).as_posix()
+    if path.is_file() and "__pycache__" not in path.parts:
+      if relative != manifest:
+        files.append(relative)
+  return sorted(files)
+
+
+def _doc_files() -> List[Path]:
+  """Returns the Markdown files that readers browse on GitHub."""
+  files = [REPO_ROOT / "README.md", REPO_ROOT / "CONTRIBUTING.md"]
+  files += sorted((REPO_ROOT / "docs").glob("*.md"))
+  for harness in harness_plugins.HARNESSES:
+    root = harness_plugins.plugin_root(harness)
+    files.append(root / "README.md")
+    files += sorted((root / "docs").glob("*.md"))
+  return files
+
+
+def _links(path: Path) -> Iterator[Tuple[int, str]]:
+  """Yields the line number and target of each Markdown link in `path`."""
+  lines = path.read_text(encoding="utf-8").splitlines()
+  for number, line in enumerate(lines, start=1):
+    for match in _LINK.finditer(line):
+      yield number, match.group(1)
+
+
+class PluginLayoutTest(unittest.TestCase):
+
+  def test_every_harness_folder_holds_a_plugin_manifest(self) -> None:
+    folders = sorted(
+        p.name for p in harness_plugins.HARNESSES_DIR.iterdir() if p.is_dir()
+    )
+    self.assertEqual(folders, list(harness_plugins.HARNESSES))
+    for harness in harness_plugins.HARNESSES:
+      with self.subTest(harness=harness):
+        self.assertEqual(_manifest(harness)["name"], "sdd-egm")
+
+  def test_manifests_agree_on_shared_fields(self) -> None:
+    first, *others = [_manifest(h) for h in harness_plugins.HARNESSES]
+    for key in ("name", "displayName", "version", "repository", "license"):
+      for other in others:
+        with self.subTest(key=key):
+          self.assertEqual(other[key], first[key])
+
+  def test_plugins_ship_the_same_files(self) -> None:
+    first, *others = harness_plugins.HARNESSES
+    expected = _plugin_files(first)
+    self.assertTrue(expected)
+    for other in others:
+      with self.subTest(harness=other):
+        self.assertEqual(_plugin_files(other), expected)
+
+  def test_agent_names_follow_the_harness_convention(self) -> None:
+    for harness in harness_plugins.HARNESSES:
+      separator = AGENT_NAME_SEPARATOR[harness]
+      agents_dir = harness_plugins.plugin_root(harness) / "agents"
+      agent_files = sorted(agents_dir.glob("*.md"))
+      self.assertTrue(agent_files)
+      for agent_file in agent_files:
+        with self.subTest(harness=harness, agent=agent_file.stem):
+          text = agent_file.read_text(encoding="utf-8")
+          frontmatter = text.split("---\n", 2)[1]
+          names = _NAME_KEY.findall(frontmatter)
+          self.assertEqual(names, [agent_file.stem.replace("_", separator)])
+
+  def test_marketplace_lists_the_claude_code_plugin(self) -> None:
+    path = REPO_ROOT / ".claude-plugin" / "marketplace.json"
+    marketplace = json.loads(path.read_text(encoding="utf-8"))
+    self.assertEqual(len(marketplace["plugins"]), 1)
+    entry = marketplace["plugins"][0]
+    self.assertEqual(entry["name"], _manifest("claude-code")["name"])
+    self.assertTrue(entry["source"].startswith("./"))
+    self.assertEqual(
+        (REPO_ROOT / entry["source"]).resolve(),
+        harness_plugins.plugin_root("claude-code").resolve(),
+    )
+
+
+class DocLinkTest(unittest.TestCase):
+
+  def test_relative_links_resolve(self) -> None:
+    for doc in _doc_files():
+      for number, target in _links(doc):
+        if re.match(r"[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
+          continue
+        with self.subTest(doc=doc.relative_to(REPO_ROOT).as_posix(), line=number):
+          linked = (doc.parent / target.split("#", 1)[0]).resolve()
+          self.assertTrue(linked.exists(), f"{target} does not exist")
+
+  def test_plugin_docs_link_inside_their_own_plugin(self) -> None:
+    """An installed plugin holds only its own folder."""
+    for harness in harness_plugins.HARNESSES:
+      root = harness_plugins.plugin_root(harness).resolve()
+      docs = [root / "README.md"] + sorted((root / "docs").glob("*.md"))
+      for doc in docs:
+        for number, target in _links(doc):
+          if re.match(r"[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
+            continue
+          with self.subTest(doc=doc.relative_to(REPO_ROOT).as_posix(), line=number):
+            linked = (doc.parent / target.split("#", 1)[0]).resolve()
+            self.assertIn(root, [linked, *linked.parents], f"{target} leaves {root.name}/")
+
+  def test_links_into_this_repository_resolve(self) -> None:
+    prefix = re.compile(re.escape(REPO_URL) + r"/(?:blob|tree)/main/(.+)")
+    checked = 0
+    for doc in _doc_files():
+      for number, target in _links(doc):
+        match = prefix.fullmatch(target.split("#", 1)[0])
+        if not match:
+          continue
+        checked += 1
+        with self.subTest(doc=doc.relative_to(REPO_ROOT).as_posix(), line=number):
+          self.assertTrue(
+              (REPO_ROOT / match.group(1)).exists(),
+              f"{target} does not exist",
+          )
+    self.assertGreater(checked, 0)
+
+
+if __name__ == "__main__":
+  unittest.main()

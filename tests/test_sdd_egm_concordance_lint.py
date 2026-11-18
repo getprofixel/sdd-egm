@@ -14,15 +14,16 @@
 
 """Tests for the agent tool checks in scripts/sdd_egm_concordance_lint.py.
 
+Every plugin under harnesses/ ships its own copy of the linter, which checks
+that plugin's tool names. The same tests run against each copy.
+
 Runs with `python3 -m unittest discover -s tests -t .` or with pytest.
 """
 
-from pathlib import Path
+from typing import Sequence
 import unittest
 
-from scripts import sdd_egm_concordance_lint as lint
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
+from tests import harness_plugins
 
 GOLDFISH = "sdd_egm_code_auditor_example"
 SYNTHESIZER = "sdd_egm_synthesizer_example"
@@ -36,83 +37,131 @@ def _agent(tools_block: str) -> str:
       "name: example\n"
       "model: inherit\n"
       f"{tools_block}"
-      "hidden: true\n"
+      "description: Example agent.\n"
       "---\n"
       "\n"
       "# Body\n"
   )
 
 
-class ValidateAgentFrontmatterTest(unittest.TestCase):
+def _block_list(tools: Sequence[str]) -> str:
+  """Returns a `tools:` key holding `tools` as a YAML block list."""
+  return "tools:\n" + "".join(f"- {tool}\n" for tool in tools)
+
+
+class _ValidateAgentFrontmatterTests:
+  """Tool checks of one plugin's linter. Subclasses name the harness."""
+
+  HARNESS = ""
+  # Tools a read-only Goldfish may declare, in the harness's own names.
+  READ_ONLY_TOOLS: Sequence[str] = ()
+  # A tool that a read-only Goldfish must not declare.
+  FORBIDDEN_TOOL = ""
+
+  @classmethod
+  def setUpClass(cls) -> None:
+    super().setUpClass()
+    cls.lint = harness_plugins.load_script(
+        cls.HARNESS, "sdd_egm_concordance_lint"
+    )
 
   def test_accepts_read_only_goldfish_block_list(self) -> None:
-    text = _agent("tools:\n- grep_search\n- send_message\n- view_file\n")
-    self.assertEqual(lint.validate_agent_frontmatter(text, GOLDFISH), [])
+    text = _agent(_block_list(self.READ_ONLY_TOOLS))
+    self.assertEqual(self.lint.validate_agent_frontmatter(text, GOLDFISH), [])
 
   def test_accepts_exact_synthesizer_perimeter(self) -> None:
-    items = "".join(f"  - {t}\n" for t in sorted(lint.SYNTHESIZER_TOOLS))
+    items = "".join(f"  - {t}\n" for t in sorted(self.lint.SYNTHESIZER_TOOLS))
     text = _agent(f"tools:\n{items}")
-    self.assertEqual(lint.validate_agent_frontmatter(text, SYNTHESIZER), [])
+    self.assertEqual(
+        self.lint.validate_agent_frontmatter(text, SYNTHESIZER), []
+    )
 
   def test_rejects_forbidden_goldfish_tool(self) -> None:
-    text = _agent("tools:\n- run_command\n- send_message\n")
-    errors = lint.validate_agent_frontmatter(text, GOLDFISH)
+    text = _agent(_block_list([self.FORBIDDEN_TOOL, self.READ_ONLY_TOOLS[0]]))
+    errors = self.lint.validate_agent_frontmatter(text, GOLDFISH)
     self.assertEqual(len(errors), 1)
-    self.assertIn("run_command", errors[0])
+    self.assertIn(self.FORBIDDEN_TOOL, errors[0])
 
   def test_rejects_flow_list_that_would_hide_a_forbidden_tool(self) -> None:
-    text = _agent("tools: [run_command, send_message]\n")
-    errors = lint.validate_agent_frontmatter(text, GOLDFISH)
+    text = _agent(
+        f"tools: [{self.FORBIDDEN_TOOL}, {self.READ_ONLY_TOOLS[0]}]\n"
+    )
+    errors = self.lint.validate_agent_frontmatter(text, GOLDFISH)
     self.assertTrue(errors)
     self.assertIn("block list", errors[0])
 
   def test_rejects_quoted_item_that_would_hide_a_forbidden_tool(self) -> None:
-    text = _agent('tools:\n- "run_command"\n- send_message\n')
-    errors = lint.validate_agent_frontmatter(text, GOLDFISH)
+    quoted = f'"{self.FORBIDDEN_TOOL}"'
+    text = _agent(_block_list([quoted, self.READ_ONLY_TOOLS[0]]))
+    errors = self.lint.validate_agent_frontmatter(text, GOLDFISH)
     self.assertTrue(errors)
-    self.assertIn('"run_command"', errors[0])
+    self.assertIn(quoted, errors[0])
 
   def test_rejects_quoted_extra_synthesizer_tool(self) -> None:
-    items = "".join(f"  - {t}\n" for t in sorted(lint.SYNTHESIZER_TOOLS))
-    text = _agent(f'tools:\n{items}  - "run_command"\n')
-    errors = lint.validate_agent_frontmatter(text, SYNTHESIZER)
+    quoted = f'"{self.FORBIDDEN_TOOL}"'
+    items = "".join(f"  - {t}\n" for t in sorted(self.lint.SYNTHESIZER_TOOLS))
+    text = _agent(f"tools:\n{items}  - {quoted}\n")
+    errors = self.lint.validate_agent_frontmatter(text, SYNTHESIZER)
     self.assertTrue(errors)
-    self.assertIn('"run_command"', errors[0])
+    self.assertIn(quoted, errors[0])
 
   def test_rejects_commented_item(self) -> None:
-    text = _agent("tools:\n- run_command # debug only\n")
-    errors = lint.validate_agent_frontmatter(text, GOLDFISH)
-    self.assertTrue(any("run_command # debug only" in e for e in errors))
+    commented = f"{self.FORBIDDEN_TOOL} # debug only"
+    text = _agent(_block_list([commented]))
+    errors = self.lint.validate_agent_frontmatter(text, GOLDFISH)
+    self.assertTrue(any(commented in e for e in errors))
 
   def test_rejects_comment_on_tools_key(self) -> None:
-    text = _agent("tools: # read-only\n- view_file\n")
-    errors = lint.validate_agent_frontmatter(text, GOLDFISH)
+    text = _agent(f"tools: # read-only\n- {self.READ_ONLY_TOOLS[0]}\n")
+    errors = self.lint.validate_agent_frontmatter(text, GOLDFISH)
     self.assertTrue(any("block list" in e for e in errors))
 
   def test_rejects_missing_tools_key(self) -> None:
     for name in (GOLDFISH, SYNTHESIZER):
       with self.subTest(name=name):
-        errors = lint.validate_agent_frontmatter(_agent(""), name)
+        errors = self.lint.validate_agent_frontmatter(_agent(""), name)
         self.assertIn(f"{name}: Missing tools list.", errors)
 
   def test_rejects_repeated_tools_key(self) -> None:
-    text = _agent("tools:\n- view_file\ntools:\n- send_message\n")
-    errors = lint.validate_agent_frontmatter(text, GOLDFISH)
+    text = _agent(
+        _block_list(self.READ_ONLY_TOOLS[:1])
+        + _block_list(self.READ_ONLY_TOOLS[1:2])
+    )
+    errors = self.lint.validate_agent_frontmatter(text, GOLDFISH)
     self.assertIn(f"{GOLDFISH}: tools is declared 2 times.", errors)
 
   def test_other_agents_need_no_tools_key(self) -> None:
-    errors = lint.validate_agent_frontmatter(_agent(""), "sdd_egm_spec_critic")
+    errors = self.lint.validate_agent_frontmatter(
+        _agent(""), "sdd_egm_spec_critic"
+    )
     self.assertEqual(errors, [])
 
   def test_every_shipped_agent_passes(self) -> None:
-    agent_files = sorted((REPO_ROOT / "agents").glob("*.md"))
+    agents_dir = harness_plugins.plugin_root(self.HARNESS) / "agents"
+    agent_files = sorted(agents_dir.glob("*.md"))
     self.assertTrue(agent_files)
     for agent_file in agent_files:
       with self.subTest(agent=agent_file.stem):
         text = agent_file.read_text(encoding="utf-8")
         self.assertEqual(
-            lint.validate_agent_frontmatter(text, agent_file.stem), []
+            self.lint.validate_agent_frontmatter(text, agent_file.stem), []
         )
+
+
+class AntigravityValidateAgentFrontmatterTest(
+    _ValidateAgentFrontmatterTests, unittest.TestCase
+):
+  HARNESS = "antigravity"
+  READ_ONLY_TOOLS = ("grep_search", "send_message", "view_file")
+  FORBIDDEN_TOOL = "run_command"
+
+
+class ClaudeCodeValidateAgentFrontmatterTest(
+    _ValidateAgentFrontmatterTests, unittest.TestCase
+):
+  HARNESS = "claude-code"
+  READ_ONLY_TOOLS = ("Glob", "Grep", "Read")
+  FORBIDDEN_TOOL = "Bash"
 
 
 if __name__ == "__main__":

@@ -16,9 +16,11 @@
 
 # Standalone Codebase & Diff Audits (`/sdd-egm-audit`)
 
-Run SDD-EGM's **3 test goldfish** and **7 code goldfish** on any existing repository, folder, or uncommitted diff (`git`, `hg`, or `jj`) with **zero setup**—no `architecture_brief.md`, `design.md`, or `spec.md` required, and **nothing is ever written into your repository**.
+Run SDD-EGM's **3 test goldfish** and **7 code goldfish** on any existing repository, folder, or uncommitted diff (`git`, `hg`, or `jj`) with **zero setup**—no `architecture_brief.md`, `design.md`, or `spec.md` required, and **none of your files are ever edited**.
 
-* **0-to-1 Build Workflows**: [**Developer Workflows**](developer-workflows.md) · **Flag Matrix**: [**Command Cheatsheet**](cheatsheet.md) · **28 Goldfish Rubrics**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors**: [**Troubleshooting**](troubleshooting.md)
+* **0-to-1 Build Workflows**: [**Developer Workflows**](developer-workflows.md) · **Flag Matrix**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md)) · **28 Goldfish Rubrics**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors**: **Troubleshooting** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md))
+
+> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`.
 
 ---
 
@@ -61,7 +63,7 @@ You can pass structured flags or write what you want in plain English:
 
 ## 3. Reading the Report
 
-* **Zero repository footprint**: Sub-reports and the unified `sdd_egm_audit_report.md` are saved only in the conversation's artifact directory and rendered in chat.
+* **Where the reports are saved**: The sub-reports and the unified `sdd_egm_audit_report.md` are saved as files, and a short briefing is shown in chat. On Antigravity the files go to artifact folders outside your repository, so nothing is written into it. On Claude Code they go to `.sdd_egm_audit/` at the root of your repository; add that folder to your `.gitignore`.
 * **Spot-checked provenance**: Before presenting the report, the main agent re-reads cited lines for Blocker and Major findings and labels each one **`Confirmed in code (<file>:<lines>)`** vs. **`Reported by auditor`**.
-* **Focus answers**: When `--focus "<question>"` is supplied, Section 2 (`Executive Summary`) includes a dedicated **`Audit Focus Resolution`** answering your question with code citations.
+* **Focus answers**: When `--focus "<question>"` is supplied, Section 1 (`Scope & Executive Summary`) includes a dedicated **`Audit Focus Resolution`** answering your question with code citations.
 * **What `🟢 APPROVED` means without a spec**: Because standalone mode has no `spec.md` defining intended behavior, `APPROVED` means no blocker was found in the existing code or tests—*not* that the code implements every product requirement you had in mind.

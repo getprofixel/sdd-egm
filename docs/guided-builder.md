@@ -20,7 +20,9 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 
 * **Prefer a visual flip-through first?** Open the [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf).
 * **Auditing existing code instead of building from scratch?** See the [**Standalone Audit Guide**](audit-guide.md).
-* **Hit an error or stuck state?** Jump to [**Troubleshooting & Recovery**](troubleshooting.md).
+* **Hit an error or stuck state?** Jump to **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md)).
+
+> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`.
 
 ---
 
@@ -42,7 +44,7 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 * **Subsystem (called a "Cut" in `architecture_brief.md`)**: One self-contained building block of a larger project, designed, tested, and built on its own before moving to the next. For example, an expense-review app might break down into three subsystems built in order: `receipt_reader` (pulls vendor, date, and amount from uploaded receipts) → `policy_checker` (flags items that break company spending rules) → `approval_dashboard` (lets managers review and approve flagged expenses).
 * **Archetype**: How a subsystem is delivered. Pick **`module`** whenever unsure (normal code, scripts, web logic without Docker, or AI agents). Only pick **`container_service`** when packaging a server with a `Dockerfile`, or **`infra`** when writing Terraform/OpenTofu cloud configs.
 * **Elephant**: Your main chat session. It interviews you and writes agreed decisions into files on disk so context is never lost.
-* **Goldfish**: Separate background critic agents. They read only the written files—never your chat—and their sole job is to find flaws, hidden assumptions, or shortcuts.
+* **Goldfish**: Separate critic agents. They read only the written files—never your chat—and their sole job is to find flaws, hidden assumptions, or shortcuts.
 * **Invariant (`CINV-1` / `INV-1`)**: A business or technical rule that must never break (for example, *"never send an external email without human confirmation"*).
 * **Stage Approval**: During drafting, the assistant pauses 3 times and shows you the draft. Reply **`Approved`** in chat to move forward; if you ask a question or suggest an edit, it updates that stage and waits again.
 * **Blocker (`🔴`) / Major (`🟡`) / Nit (`🟢`)**: Finding severities. Only `🔴 Blockers` require an explicit decision from you before advancing; `🟡 Majors` and `🟢 Nits` come with recommended defaults you can accept in bulk.
@@ -55,7 +57,7 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 ## 3. Step-by-Step: From Idea to Working Software
 
 ### Step 0: Open Your Project Folder
-Open an empty folder (or an existing repository) in Antigravity. SDD-EGM works in `git`, Mercurial (`hg`), Jujutsu (`jj`), or a plain folder without version control. *(If you want version history, run `git init` in the folder first.)*
+Open an empty folder (or an existing repository) in Antigravity or Claude Code. SDD-EGM works in `git`, Mercurial (`hg`), Jujutsu (`jj`), or a plain folder without version control. *(If you want version history, run `git init` in the folder first.)*
 
 ### Step 1: Pick Your Starting Command
 
@@ -90,7 +92,7 @@ Before any tests or code are written, run the goldfish review pass to catch miss
 
 #### How to Handle Review Triage Without Getting Overwhelmed
 When the goldfish finish, you are offered 3 ways to review their findings:
-* Pick **`Option 2: Focused Walkthrough`** (or **`Option 1: Fast Path`**):
+* Pick **`Option 2: Focused Walkthrough`** (or **`Option 1: Upfront Batching`**):
   * For each **`🔴 Blocker`**, the main Elephant agent explains the issue in plain language and gives its recommended fix (including when `"Accept, modified"` is simpler than what the goldfish asked for). You can reply in plain English: *"Accept your recommended fix for RSK-001."*
   * For previously settled questions or minor wording nits, confirm the suggested batch defaults in one message.
 

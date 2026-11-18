@@ -18,8 +18,8 @@
 
 Single-page command, flag, and side-effect lookup for all **8 skills**.
 
-* **Workflow Guides**: [**Developer Workflows**](developer-workflows.md) (Developers, FDEs & Solo Engineers) · [**Standalone Audit Guide**](audit-guide.md) (`--diff`, `--scope`, `--focus`) · [**Guided Builder Playbook**](guided-builder.md) (Plain-English Walkthrough)
-* **Deep Reference & Recovery**: [**28-Goldfish & Schema Reference (`reference.md`)**](reference.md) · [**Troubleshooting**](troubleshooting.md) · [**29-Slide Deck (PDF)**](assets/sdd-egm-overview.pdf)
+* **Workflow Guides**: [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) (Developers, FDEs & Solo Engineers) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) (`--diff`, `--scope`, `--focus`) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) (Plain-English Walkthrough)
+* **Deep Reference & Recovery**: [**28-Goldfish & Schema Reference (`reference.md`)**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) · [**Troubleshooting**](troubleshooting.md) · [**29-Slide Deck (PDF)**](https://github.com/google/sdd-egm/blob/main/docs/assets/sdd-egm-overview.pdf)
 
 ---
 
@@ -45,7 +45,7 @@ Single-page command, flag, and side-effect lookup for all **8 skills**.
   2. **Add a new subsystem to an existing brief**: `/sdd-egm-draft-and-discuss "alert on broken redirect targets"` (appends the new subsystem + Mermaid edge to `architecture_brief.md` on Stage 3 promotion).
   3. **Smaller standalone project or single feature (no brief)**: `/sdd-egm-draft-and-discuss "email triage bot for support inbox"` (skips architecture phase; writes `docs/openspec/specs/<subsystem>/design.md`).
 * **Review Any Markdown Plan**: `/sdd-egm-review plans/my_plan.md` runs the 8 design goldfish directly on `/plan` output or RFC files outside `docs/openspec/`.
-* **Standalone Audit Variations** *(see [**Standalone Audit Guide**](audit-guide.md))*:
+* **Standalone Audit Variations** *(see [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md))*:
   * `/sdd-egm-audit` — full repository (tests + code)
   * `/sdd-egm-audit --diff` — uncommitted changes (`jj`, `git`, or `hg`), including untracked files
   * `/sdd-egm-audit src/ --scope code` — production code only (use `--scope code` on prototypes that have no test files yet)

@@ -52,6 +52,7 @@ architect_triage_ledger*.json
 .test_lock*
 .test_lock*.json
 .sdd_egm_*_report.md
+.sdd_egm_audit/
 tests/_test_*
 
 # Deterministic Ledger Ephemeral Files & Single-Generation Backups

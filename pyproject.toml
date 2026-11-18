@@ -19,7 +19,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sdd-egm"
 version = "0.1.0"
-description = "Elephant-Goldfish Spec-Driven Development (SDD) Plugin for Antigravity"
+description = "Elephant-Goldfish Spec-Driven Development (SDD) Plugins for Antigravity and Claude Code"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [
@@ -36,8 +36,10 @@ antigravity = [
     "google-antigravity",
 ]
 
-[tool.setuptools.packages.find]
-include = ["scripts*"]
+# The plugins under harnesses/ are run by the coding agent. They are not
+# installed as Python packages, so package discovery is turned off.
+[tool.setuptools]
+py-modules = []
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
