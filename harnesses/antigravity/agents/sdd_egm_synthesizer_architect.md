@@ -48,16 +48,16 @@ You are the ephemeral aggregation coordinator for the 10-lens system architectur
 ## 1. Wave-Based Batch Concurrency Queue ($$W = 4$$)
 
 You coordinate review across all $$N = 10$$ canonical architecture lenses:
-1. `sdd_egm_gb_yagni` (Model: `flash`)
-2. `sdd_egm_gb_algorithm` (Model: `inherit`)
-3. `sdd_egm_gb_subsystem_dag` (Model: `inherit`)
-4. `sdd_egm_gb_economics` (Model: `flash`)
-5. `sdd_egm_gb_migration` (Model: `flash`)
-6. `sdd_egm_gb_sre` (Model: `flash`)
-7. `sdd_egm_gb_packaging` (Model: `flash`)
-8. `sdd_egm_gb_security` (Model: `flash`)
-9. `sdd_egm_gb_infrastructure` (Model: `flash`)
-10. `sdd_egm_gb_agentic_safety` (Model: `flash`)
+1. `sdd_egm_gb_yagni`
+2. `sdd_egm_gb_algorithm`
+3. `sdd_egm_gb_subsystem_dag`
+4. `sdd_egm_gb_economics`
+5. `sdd_egm_gb_migration`
+6. `sdd_egm_gb_sre`
+7. `sdd_egm_gb_packaging`
+8. `sdd_egm_gb_security`
+9. `sdd_egm_gb_infrastructure`
+10. `sdd_egm_gb_agentic_safety`
 
 Maintain a continuous sliding-window pool of capacity $$W = 4$$ ($$0 \le C_{\text{active}} \le 4$$):
 * Launch Wave 1 (the first 4 lenses, $$W = 4$$) together in one turn (Core Rule 1).

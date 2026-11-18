@@ -60,10 +60,10 @@ Upon receiving the dispatch payload, resolve execution parameters:
 * `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm-audit`.
 
 Launch the 4 Wave 1 priority critics together in one turn (Core Rule 1) with zero calls to `schedule`:
-1. `sdd_egm_code_auditor_authenticity` (Model: `inherit`)
-2. `sdd_egm_code_auditor_security` (Model: `inherit`)
-3. `sdd_egm_code_auditor_runtime_resilience` (Model: `inherit`)
-4. `sdd_egm_code_auditor_general` (Model: `inherit`)
+1. `sdd_egm_code_auditor_authenticity`
+2. `sdd_egm_code_auditor_security`
+3. `sdd_egm_code_auditor_runtime_resilience`
+4. `sdd_egm_code_auditor_general`
 
 Initialize the FIFO backlog queue:
 `[sdd_egm_code_auditor_agentic_security, sdd_egm_code_auditor_prompt_governance, sdd_egm_code_auditor_contract_readability]`
@@ -71,7 +71,7 @@ Initialize the FIFO backlog queue:
 Route `TargetProductionFiles` by file type and apply upstream pre-dispatch pruning before dispatch:
 * Strip closed SDD review and audit artifacts (`*goldfish_review_report.md`, `*test_audit_report.md`, `*code_critic_report.md`, `*sdd_egm_*_report.md`, `architecture_brief.md`) from `ContextDocuments` (`Specification` and `Design` already carry settled decisions). Append any markdown or plain-text documentation files stripped from a critic's routed `TargetProductionFiles` (such as `SKILL.md`, `README.md`, `agents/*.md`, or guides) into its `ContextDocuments` (whether `SpecFile` is present or omitted) and pass `ContextDocuments` to `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_runtime_resilience`, and `sdd_egm_code_auditor_general` as optional read-only contract references so code behavior can be cross-checked against documented claims without linting prose as code.
 * `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_runtime_resilience`, and `sdd_egm_code_auditor_contract_readability` receive `TargetProductionFiles` minus markdown and plain-text files (`.md`, `.mdx`, `.txt`, `.prompt`).
-* `sdd_egm_code_auditor_general` (Model: `inherit`), `sdd_egm_code_auditor_agentic_security` (Model: `inherit`), and `sdd_egm_code_auditor_prompt_governance` (Model: `inherit`) receive all `TargetProductionFiles` minus purely human-facing root documentation files (`README*.md`, `CHANGELOG*.md`, `CONTRIBUTING*.md`, `LICENSE*`), so all three critics see executable markdown blueprints (`SKILL.md`, `agents/*.md`, `rules/*.md`, `profiles/*.md`, `.prompt`, `plugin.json`) together with companion scripts and code files.
+* `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_agentic_security`, and `sdd_egm_code_auditor_prompt_governance` receive all `TargetProductionFiles` minus purely human-facing root documentation files (`README*.md`, `CHANGELOG*.md`, `CONTRIBUTING*.md`, `LICENSE*`), so all three critics see executable markdown blueprints (`SKILL.md`, `agents/*.md`, `rules/*.md`, `profiles/*.md`, `.prompt`, `plugin.json`) together with companion scripts and code files.
 * **Upstream Pre-Dispatch Pruning**:
   * When `SpecFile` or `DesignFile` is present and declares `Eval Scope: None` while `TargetProductionFiles` contains zero prompt/skill/agent blueprint files (`SKILL.md`, `agents/*.md`, `rules/*.md`, `profiles/*.md`, `.prompt`, `plugin.json`), prune `sdd_egm_code_auditor_agentic_security` and `sdd_egm_code_auditor_prompt_governance` prior to `invoke_subagent` and record `🟢 FAST_PASS: No prompts or GenAI SDK integrations detected`.
   * Skip any critic whose routed list is empty, except `sdd_egm_code_auditor_authenticity` when `TestDiff` is provided: it still runs to check the test changes for tampering.

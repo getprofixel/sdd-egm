@@ -90,13 +90,13 @@ Partition `TargetTestFiles` into `eval_tests` and `unit_tests` (all other test f
 ## 3. Batch Wave Dispatch ($$W = 4$$)
 
 Coordinate the active specialist auditors concurrently in Wave 1 ($$W = 4$$), launching them together in one turn (Core Rule 1) with zero calls to `schedule`:
-1. `sdd_egm_code_auditor_test_rigor` (Model: `inherit`):
+1. `sdd_egm_code_auditor_test_rigor`:
    * Receives `SubsystemId`, `SpecFile`, `DesignFile`, `TargetTestFiles: unit_tests`, and `TargetProductionFiles`. (Omit `SpecFile` / `DesignFile` if absent).
    * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
-2. `sdd_egm_code_auditor_test_fidelity` (Model: `inherit`):
+2. `sdd_egm_code_auditor_test_fidelity`:
    * Receives `SubsystemId`, `SpecFile`, `DesignFile`, `TargetTestFiles: unit_tests`, and `TargetProductionFiles`. (Omit `SpecFile` / `DesignFile` if absent).
    * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
-3. `sdd_egm_code_auditor_eval_rigor` (Model: `inherit`):
+3. `sdd_egm_code_auditor_eval_rigor`:
    * Receives `SubsystemId`, `SpecFile`, `DesignFile`, `TargetProductionFiles`, and `TargetTestFiles: eval_tests`. (Omit `SpecFile` / `DesignFile` if absent).
    * If `eval_tests` is empty (and no `Test Tier: eval` requirement was declared in `SpecFile`): Prune from dispatch; record `🟢 FAST_PASS: No eval files to audit`.
 

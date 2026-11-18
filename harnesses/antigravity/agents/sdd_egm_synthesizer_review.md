@@ -65,14 +65,14 @@ Upon receiving the review dispatch payload via `invoke_subagent`:
    * On Iteration $$N \ge 2$$, inspect existing `TargetArtifact` on disk to extract prior iteration findings and recorded dispositions.
 3. **Reviewer Queue**:
    * Queue the canonical review lenses:
-     1. `sdd_egm_gr_zoom_out` (Model: `inherit`)
-     2. `sdd_egm_gr_boundary` (Model: `inherit`)
-     3. `sdd_egm_gr_hostile_critic` (Model: `inherit`)
-     4. `sdd_egm_gr_implementation_readiness` (Model: `inherit`)
-     5. `sdd_egm_gr_comprehension` (Model: `flash`)
-     6. `sdd_egm_gr_codebase_details` (Model: `flash`)
-     7. `sdd_egm_gr_operability` (Model: `flash`)
-     8. `sdd_egm_gr_conciseness` (Model: `flash`)
+     1. `sdd_egm_gr_zoom_out`
+     2. `sdd_egm_gr_boundary`
+     3. `sdd_egm_gr_hostile_critic`
+     4. `sdd_egm_gr_implementation_readiness`
+     5. `sdd_egm_gr_comprehension`
+     6. `sdd_egm_gr_codebase_details`
+     7. `sdd_egm_gr_operability`
+     8. `sdd_egm_gr_conciseness`
 
 ---
 
