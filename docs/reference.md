@@ -196,14 +196,14 @@ Orchestrated by `sdd_egm_synthesizer_code_critic` after tests pass:
 | **Agentic Security** (`sdd_egm_code_auditor_agentic_security`)<br>*(Skipped if no prompts/skills/agents)* | `inherit` | Audits `SKILL.md`, `agents/*.md`, `.prompt`, `plugin.json`, and scripts for command/query injection, indirect prompt injection, state poisoning, prose-only guardrails, and prompt-to-script mismatches. | Prompt/skill command injection, unsandboxed execution on untrusted input, write/shell tools on read-only agents, prose-only guardrails on destructive actions, or missing script checks promised in prompts. |
 | **Runtime Resilience** (`sdd_egm_code_auditor_runtime_resilience`) | `inherit` | Infinite loops, missing subprocess/network timeouts, uncaught entrypoint crashes, silent exception swallowing, and partial file overwrites. | Infinite loops, uncaught entrypoint crashes, blocking calls without timeouts, or error handlers that fail open or corrupt existing state. |
 | **General Defects** (`sdd_egm_code_auditor_general`) | `inherit` | Traces concrete inputs, prior states, and call sequences across code and executable prompt/skill files against intended behavior, without a narrow checklist (`🔴 Blocker` and `🟡 Major` only). | Demonstrated wrong behavior that cannot be undone or that defeats the purpose of the code path. |
-| **Prompt Governance** (`sdd_egm_code_auditor_prompt_governance`)<br>*(Skipped if no prompts/GenAI SDKs)* | `inherit` | Scans prompts across code, config, and Markdown for unmasked PII/secrets, over-broad tool grants, missing stop conditions, token waste, and shut-down models/SDKs. | Real PII/credentials in prompts, or shut-down model IDs / deprecated AI SDKs. |
+| **Prompt Governance** (`sdd_egm_code_auditor_prompt_governance`)<br>*(Skipped if no prompts/GenAI SDKs)* | Lighter | Scans prompts across code, config, and Markdown for unmasked PII/secrets, over-broad tool grants, missing stop conditions, token waste, and shut-down models/SDKs. | Real PII/credentials in prompts, or shut-down model IDs / deprecated AI SDKs. |
 | **Contract & Readability** (`sdd_egm_code_auditor_contract_readability`) | Lighter | Public docstrings (inputs, outputs, errors, thread safety), redundant comments, and misleading identifiers. | Never (`🟡 Major` ceiling). |
 
 ---
 
 ## 3. Subagent Topology & Base Profiles (`37` Subagents)
 
-Each plugin packages **8 user-facing skills**, **37 subagents** (**22 on the model of your session** for deep reasoning and **15 on a lighter model** for parallel checks and off-thread edits), and **5 base profiles** under `profiles/`:
+Each plugin packages **8 user-facing skills**, **37 subagents** (**21 on the model of your session** for deep reasoning and **16 on a lighter model** for parallel checks and off-thread edits), and **5 base profiles** under `profiles/`:
 
 | Role Category | Count | Base Profile | Subagent IDs |
 | :--- | :--- | :--- | :--- |

@@ -39,7 +39,7 @@ Install the whole folder (not only `skills/`), since the skills dispatch `agents
 * **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm-spec-apply` and `/sdd-egm-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
 * **No `.env` required for the plugin**: SDD-EGM uses the models configured in your Antigravity session. [`.env.example`](https://github.com/google/sdd-egm/blob/main/.env.example) is only an optional template for target projects running live model evaluations.
-* **Models**: 22 agents run on the model of your session (`model: inherit`). The 15 lighter agents run on `flash`.
+* **Models**: 21 agents run on the model of your session (`model: inherit`). The 16 lighter agents run on `flash`.
 
 <details>
 <summary><strong>Background Goldfish URL Permissions (Optional — avoids fetch prompts during unattended runs)</strong></summary>
