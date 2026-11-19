@@ -16,6 +16,8 @@
 
 # Elephant-Goldfish Spec-Driven Development (SDD-EGM)
 
+<img align="right" src="harnesses/antigravity/assets/icon.png" width="140" alt="SDD-EGM retro robot mascot holding a goldfish bowl">
+
 > **Disclaimer:** This is not an officially supported Google product. This project is an experimental prototype provided on an "as-is" basis without dedicated staffing or support.
 
 **SDD-EGM** is a spec-driven development plugin for AI coding agents, available for **Google Antigravity** and **Claude Code**. It is built for **Forward Deployed Engineers (FDEs)**, **solo engineers**, and **small teams** shipping **0-to-1 software and AI projects**. When you are starting from a rough problem or empty repo—without an existing platform architecture, test harness, or a bench of human reviewers—SDD-EGM takes your project from initial scoping to tested, reviewed code while keeping design decisions, tests, and implementation separated so a single chat session never grades its own work.
