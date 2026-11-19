@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 name: sdd-egm-guide
+disable-model-invocation: true
 description: >-
   Interactive onboarding mentor, cheatsheet lookup, and milestone status router for SDD-EGM.
   Use ONLY when the user explicitly asks about SDD-EGM, asks for command help, or runs /sdd-egm-guide.

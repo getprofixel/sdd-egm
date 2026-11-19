@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 name: sdd-egm-draft-and-discuss
+disable-model-invocation: true
 description: Consolidated Socratic requirement discovery and 3-stage structured technical design drafting. Explores boundaries through single-question Socratic pacing and directly authors design.md with stage approvals.
 ---
 
@@ -90,6 +91,7 @@ Conduct focused, 1-by-1 single-question Socratic interviews to align requirement
 3. **Lead Recommendations**:
    * For every question asked, present concrete lead recommendations and trade-off options.
    * Provide opinionated defaults grounded in system invariants and archetype boundaries.
+   * Present every Socratic question and all trade-off options directly in plain chat Markdown—never invoke `AskUserQuestion` (whose compact terminal picker truncates detailed option explanations and examples). When comparing 2–4 design options, write numbered Markdown options with `(Recommended)` first and explain each option's behavior, concrete examples, and trade-offs in detail.
 
 ### 1.2 Checkbox Confirmation & Direct Drafting Transition
 1. **Checkbox Confirmation**:
@@ -117,7 +119,7 @@ Conduct focused, 1-by-1 single-question Socratic interviews to align requirement
 
 Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<subsystem_id>/.design_draft.md` using plain workspace file writes and targeted edits, separated by explicit stage approvals in plain chat before advancing.
 
-**Stage Approval Format**: Show the content being approved in chat first and request stage approval in plain chat (never via `AskUserQuestion` modal prompts). Use `AskUserQuestion` only during Phase 1 when resolving a discrete architectural trade-off among 2–4 competing design options, listing the recommended option first prefixed `(Recommended)` with its primary trade-off. Any reply short of explicit approval (questions, partial feedback, requested edits) is treated as a revision request.
+**Stage Approval Format**: Show the content being approved in chat first and request stage approval in plain chat (never via `AskUserQuestion` modal prompts). Never invoke `AskUserQuestion` in Phase 1 or Phase 2; present all Phase 1 trade-off options directly in plain chat Markdown (numbered, with `(Recommended)` first and detailed trade-off discussion) so the developer can read and discuss them in full. Any reply short of explicit approval (questions, partial feedback, requested edits) is treated as a revision request.
 
 ### Stage 1: Problem Statement, Goals & Operational Flows
 * **Content**:

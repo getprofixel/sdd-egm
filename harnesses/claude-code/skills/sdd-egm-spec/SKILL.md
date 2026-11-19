@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 name: sdd-egm-spec
+disable-model-invocation: true
 description: Normative Gherkin specification compiler. Translates approved technical designs into formal RFC 2119 requirements and executable, self-contained Gherkin acceptance scenarios.
 ---
 

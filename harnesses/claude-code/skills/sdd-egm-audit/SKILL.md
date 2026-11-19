@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 name: sdd-egm-audit
+disable-model-invocation: true
 description: >-
   Audits source files, packages, directories, repositories, uncommitted diffs,
   unit tests, AI evaluations, and prompt, skill, agent, or multi-agent plugin

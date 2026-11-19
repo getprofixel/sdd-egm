@@ -108,6 +108,21 @@ class PluginLayoutTest(unittest.TestCase):
       with self.subTest(harness=other):
         self.assertEqual(_plugin_files(other), expected)
 
+  def test_skills_disable_implicit_model_invocation(self) -> None:
+    for harness in harness_plugins.HARNESSES:
+      skills_dir = harness_plugins.plugin_root(harness) / "skills"
+      skill_files = sorted(skills_dir.glob("*/SKILL.md"))
+      self.assertTrue(skill_files)
+      for skill_file in skill_files:
+        skill = skill_file.parent.name
+        with self.subTest(harness=harness, skill=skill):
+          frontmatter = skill_file.read_text(encoding="utf-8").split("---\n", 2)[
+              1
+          ]
+          self.assertIn(
+              "disable-model-invocation: true", frontmatter.splitlines()
+          )
+
   def test_agent_names_follow_the_harness_convention(self) -> None:
     for harness in harness_plugins.HARNESSES:
       separator = AGENT_NAME_SEPARATOR[harness]

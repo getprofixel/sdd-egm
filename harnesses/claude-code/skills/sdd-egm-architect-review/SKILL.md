@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 name: sdd-egm-architect-review
+disable-model-invocation: true
 description: Dedicated Goldfish review swarm orchestrator and architectural brief hardening engine.
 ---
 

@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 name: sdd-egm-spec-apply
+disable-model-invocation: true
 description: Automated test-driven code implementation engine. Converts specification scenarios into native unit tests, writes the production code to make them pass, runs tests using local project build tools, and verifies test assertions and coverage.
 ---
 
@@ -64,7 +65,7 @@ The `/sdd-egm:sdd-egm-spec-apply` skill orchestrates the hermetic Red-Green Test
     * **Handover Context**: A fresh worker has no memory of earlier turns. On every turn after the first dispatch of a worker role, repeat that role's first-dispatch inputs (`spec.md`, `design.md`, requirements, and target file paths; for Green also the read-only test paths) and add a structured **4-Part Handover Context** (`Prior Diff`, `Failed Command`, `Exact Error Trace`, `Prior Hypothesis`).
 9. **Path-Scoped Test Commit Amendment & Batch Intake**:
     * **Path-Scoped Test Commit Amendment**: When a test assertion bug is remediated in Step 3.5 or 4.5, run `amend_files(<target_test_files>)` (Step 1.1) before re-sealing `.test_lock.json`, keeping dirty production files out of the Red test commit.
-    * **Batch Questioning**: When intake disambiguation or interactive confirmation is required, use a single `AskUserQuestion` call that batches the questions.
+    * **Batch Questioning**: When intake disambiguation or interactive confirmation is required, present the questions and numbered options directly in plain chat Markdown in a single message (never invoke `AskUserQuestion`, so full context and trade-offs remain visible in chat).
 
 ---
 

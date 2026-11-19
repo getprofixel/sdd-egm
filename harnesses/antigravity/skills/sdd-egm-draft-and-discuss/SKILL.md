@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 name: sdd-egm-draft-and-discuss
+disable-model-invocation: true
 description: Consolidated Socratic requirement discovery and 3-stage structured technical design drafting. Explores boundaries through single-question Socratic pacing and directly authors design.md with stage approvals.
 ---
 

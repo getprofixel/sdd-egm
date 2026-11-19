@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 name: sdd-egm-spec-apply
+disable-model-invocation: true
 description: Automated test-driven code implementation engine. Converts specification scenarios into native unit tests, writes the production code to make them pass, runs tests using local project build tools, and verifies test assertions and coverage.
 ---
 

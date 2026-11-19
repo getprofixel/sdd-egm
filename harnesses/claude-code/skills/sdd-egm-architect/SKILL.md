@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 name: sdd-egm-architect
+disable-model-invocation: true
 description: "Forward-engineering system architecture scoping and 3-stage interactive brief drafting. Decomposes multi-subsystem systems into candidate cuts with an acyclic dependency DAG and publishes architecture_brief.md (sdd_status: DRAFT) for /sdd-egm:sdd-egm-architect-review. Use when an ambiguous project must be split into several independently testable cuts; for a single self-contained feature or project, use /sdd-egm:sdd-egm-draft-and-discuss instead."
 ---
 
@@ -84,8 +85,8 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * Do **not** ask for a single overarching system delivery archetype in Phase 1 or Stage 1: delivery archetypes belong on each candidate cut in Stage 2.
 3. **Question Format (all phases)**:
    * Ask open-ended discovery questions, figures, and all Stage 1–3 approvals in plain chat.
-   * Use `AskUserQuestion` only when resolving a discrete architectural trade-off among 2–4 competing design choices (or for the Stage 3 candidate invariant checklist)—never to prompt for Stage 1–3 approval.
-   * When `AskUserQuestion` is used for a discrete design choice, carry exactly one question stating what is being decided, list the recommended option first prefixed `(Recommended)`, and make every option self-contained with its meaning and primary trade-off (for example: `(Recommended) SQLite local index: zero external infrastructure, single-node write concurrency` vs. `PostgreSQL store: concurrent multi-worker writes, requires managed database provisioning`). Never use bare labels such as `Yes`, `Approve`, or `Option A`, and never offer invented numbers as options.
+   * Never invoke `AskUserQuestion` (its compact terminal picker truncates detailed trade-off reasoning); ask every Socratic question, discrete architectural trade-off, invariant checklist, and Stage 1–3 approval directly in plain chat Markdown so options, examples, and trade-offs can be discussed in full detail.
+   * When resolving a discrete architectural trade-off among 2–4 competing design choices in plain chat, state clearly what is being decided, list numbered Markdown options with the recommended option first prefixed `(Recommended)`, and explain each option's behavior, concrete examples, and primary trade-offs in full detail (for example: `1. **(Recommended) SQLite local index** — zero external infrastructure; single-node write concurrency...` vs. `2. **PostgreSQL store** — concurrent multi-worker writes; requires managed database provisioning...`). Never use bare labels such as `Yes`, `Approve`, or `Option A`, and never offer invented numbers as options.
 4. **Socratic Discovery Topics**:
    * Elicit across conversational turns:
      - The core problem hypothesis, target users/callers, operational SLAs, and system boundaries.
