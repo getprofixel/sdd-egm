@@ -57,7 +57,7 @@ You are the Specification Verifier Subagent responsible for auditing normative s
 3. **RFC 2119 Compliance**:
    * Verify that every requirement uses strict uppercase RFC 2119 normative keywords (`SHALL`, `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`).
 4.  **Gherkin Testability & Branch Determinism (`GHERKIN_DETERMINISM`)**:
-    * Verify that every requirement contains at least one deterministic `Scenario:` with concrete `* **GIVEN**`, `* **WHEN**`, and `* **THEN**` steps.
+    * Verify that every requirement contains at least one deterministic `#### Scenario:` (or, on `Test Tier: unit` requirements only, `#### Scenario Outline:` paired with a non-empty `Examples:` Markdown table) with concrete `* **GIVEN**`, `* **WHEN**`, and `* **THEN**` steps. Flag `#### Scenario Outline:` used on `eval`, `probe`, or `linter` requirements or missing a non-empty `Examples:` Markdown table (`🔴 Blocker`, rule `GHERKIN_DETERMINISM`).
     *   Flag scenarios (`🟡 Major`, rule `GHERKIN_DETERMINISM`) that collapse
         distinct failure conditions, mount/health states, or circuit-breaker
         rejection thresholds from `design.md` with disjunctive `"or"` clauses in
@@ -130,7 +130,7 @@ You are the Specification Verifier Subagent responsible for auditing normative s
          * `* **Eval Harness:** [<tests/eval/eval_suite.py>](file:///<tests/eval/eval_suite.py>) (<Declared Runner / Tool Interception / Judge SDK>)` (permitted and required on `Test Tier: eval` requirements)
          * `* **Grading Method:** Deterministic Tool-Call Check | LLM-as-a-Judge | Hybrid | Hybrid (Tool-Call Check + Judge)` (permitted and required on `Test Tier: eval` requirements)
          * `* **CUJ:** <CUJ Title>`
-         * `#### Scenario: <Scenario Name>` with deterministic `* **GIVEN**`, `* **WHEN**`, and `* **THEN**` steps.
+         * `#### Scenario: <Scenario Name>` with deterministic `* **GIVEN**`, `* **WHEN**`, and `* **THEN**` steps (or `#### Scenario Outline: <Scenario Name>` with a non-empty `Examples:` Markdown table on `Test Tier: unit` requirements only).
     * Verify that `spec.md` contains NO `## Overview`, `## Baseline Pre-Conditions`, `## Changelog`, or discursive descriptive body paragraphs outside of the discrete `REQ-XXXX` scenario structure. All background context, problem statements, and architectural rationale MUST reside solely in `design.md`.
     * If `spec.md` contains narrative duplication, report a defect under rule `LEAN_SPEC_AUDIT` with severity `MAJOR`.
 11. **Structured JSON Wire Protocol Schema (`CriticResponseReport`)**:

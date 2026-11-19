@@ -89,7 +89,7 @@ You have explicit permission to inspect both `spec.md` (for deterministic accept
 
 3. **Gherkin Test Compilation & Scaffolding**:
    * Inspect both `spec.md` for normative Given/When/Then scenarios and `design.md` for interface signatures and architectural context. Stage minimal public interface signatures, type definitions, or module stubs for net-new symbols in production source files as necessary to allow test suites to import and compile cleanly, while preserving all existing function bodies in `MODIFY` files intact.
-   * Extract Gherkin acceptance scenarios from `spec.md` and compile them into native unit test files in `tests/` (e.g. `tests/test_*.py`, `*_test.go`, `*.test.ts`, `tests/**/*.rs`).
+   * Extract Gherkin acceptance scenarios from `spec.md` and compile them into native unit test files in `tests/` (e.g. `tests/test_*.py`, `*_test.go`, `*.test.ts`, `tests/**/*.rs`), compiling `#### Scenario Outline:` + `Examples:` tables into idiomatic parameterized tests (e.g. `@pytest.mark.parametrize`, table-driven Go tests, or `test.each`).
    * Inject requirement headers above every test class or function in test source code.
 4. **Code Contract Scoping & Physical Grounding**:
    * Unit test suites in `tests/` MUST author tests for programmatic code contracts and behavioral specifications.

@@ -93,6 +93,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
 1. **Chat-Native Presentation**:
    * Present findings directly in chat using GitHub-flavored Markdown across the 4 segregated tables.
    * **Modal Tool Prohibition**: The orchestrator is prohibited from invoking interactive UI modal tools (`AskUserQuestion`). All triage interaction takes place via standard chat messages.
+   * **Self-Contained, Actionable Presentation (Override CLI Brevity)**: Override default terminal brevity so the engineer can decide every finding in chat without opening `architecture_brief.md` or `goldfish_architect_report.md`. Never write terse line-number shorthand; on the initial Stage 3 turn render the 4-table overview and the 3 triage mode options and wait for the engineer's choice before walking findings, and for every triaged finding quote or paraphrase the current brief text, explain the concrete hazard, state your recommended disposition, and show the exact proposed edit.
 2. **Triage Modes**:
    * **Option 1 (Selective Upfront Batching / Batch Triage)**: Batches all synthesized review findings across all 4 tables in chat with proposed default dispositions (`ACCEPTED`, `ACCEPTED (MODIFIED)`, `REJECTED`, `DEFERRED_TO_CUT: <target_cut>`), enabling single-turn confirmation or inline adjustments.
    * **Option 2 (Focused Walkthrough)**: Evaluates Blockers and Majors turn-by-turn while batching Nits and minor formatting.

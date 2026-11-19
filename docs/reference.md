@@ -126,7 +126,7 @@ Compiled automatically from `design.md` by `/sdd-egm-spec` and checked against `
 * **THEN** sorting the codes SHALL NOT return the IDs in order, and fewer than 1% of consecutive IDs SHALL get codes with the same first four characters
 ```
 
-*(For `Test Tier: eval` requirements, each `REQ-XXXX` block also declares `* **Eval Harness:**` and `* **Grading Method:**` above its scenarios.)*
+*(For `Test Tier: unit` requirements, parameterized input/output matrices may use `#### Scenario Outline:` paired with an `Examples:` Markdown table; for `Test Tier: eval` requirements, each `REQ-XXXX` block also declares `* **Eval Harness:**` and `* **Grading Method:**` above its `#### Scenario:` blocks.)*
 
 ---
 

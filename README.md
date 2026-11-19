@@ -104,7 +104,7 @@ SDD-EGM ships as one plugin per harness. Each plugin folder is complete on its o
 | **Google Antigravity** | `agy plugin install https://github.com/google/sdd-egm/tree/main/harnesses/antigravity` | [**`harnesses/antigravity/`**](harnesses/antigravity/README.md) |
 | **Claude Code** | `claude plugin marketplace add google/sdd-egm && claude plugin install sdd-egm@sdd-egm` | [**`harnesses/claude-code/`**](harnesses/claude-code/README.md) |
 
-Each plugin's README covers local installs, requirements, permissions, and where audit reports are saved. The Claude Code plugin has not yet been run end to end in Claude Code. If something does not work, please open an [issue](https://github.com/google/sdd-egm/issues).
+Each plugin's README covers local installs, requirements, permissions, and where audit reports are saved. If something does not work, please open an [issue](https://github.com/google/sdd-egm/issues).
 
 ```text
 sdd-egm/

@@ -22,8 +22,6 @@ This folder is the **SDD-EGM** plugin for **Claude Code**. SDD-EGM is a spec-dri
 
 For what SDD-EGM does and how to work with it, start at the [**main README**](https://github.com/google/sdd-egm/blob/main/README.md).
 
-> **Status:** This plugin has not yet been run end to end in Claude Code. If something does not work, please open an [issue](https://github.com/google/sdd-egm/issues).
-
 ---
 
 ## Install & Setup

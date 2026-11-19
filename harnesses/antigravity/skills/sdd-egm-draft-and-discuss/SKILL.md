@@ -39,7 +39,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
 
 ## Non-Autonomous Execution Invariant
 
-Zero autonomous background execution of `docker build`, `pack`, `terraform apply`, or mutating cloud commands is permitted. All test verification during automated phases must remain hermetic and offline against local mock doubles.
+Zero autonomous background execution of `docker build`, `pack`, `terraform apply`, or mutating cloud commands is permitted. Stateless, side-effect-free inline checks in memory are permitted during discovery, whereas creating or leaving production, test, or scratch prototype files on disk outside `{openspec_root}/` is prohibited.
 
 ---
 

@@ -161,6 +161,7 @@ The `/sdd-egm:sdd-egm-spec-apply` skill orchestrates the hermetic Red-Green Test
      - `Option 2: Focused Walkthrough (Recommended)`: one turn per 🔴 Blocker and 🟡 Major, then one confirmation table for the 🟢 Nits.
      - `Option 3: Detailed Walkthrough`: one turn per finding, Nits included.
    * In every option, show each finding as reported (ID, severity, lens, symbol, safeguard) next to the orchestrator's recommendation and rationale. Dispositions: `ACCEPTED`, `ACCEPTED (MODIFIED)`, `REJECTED` (with rationale), or `DEFERRED` (recorded, not fixed in this cut).
+   * **Self-Contained, Actionable Presentation (Override CLI Brevity)**: Override default terminal brevity so the engineer never has to open source files or `code_critic_report.md` to decide. Never write terse `file:line` shorthand alone—quote the relevant code or behavior, explain the concrete bug or risk, state your recommended disposition, and describe the exact test and code fix that will be delegated if accepted.
    * After the last decision, print the disposition table in chat and send all accepted fixes through one Strict Fix Delegation pass (item 3).
 3. **Fix Delegation (Additive Regression Tests, Fresh Green & Regression Guard)**:
    * Existing-test fixes (editing/relaxing an existing assertion): run Step 4.5 (unlock `.test_lock.json` -> `sdd-egm-red-implementer` -> Test Rigor re-audit -> path-scoped amend -> snapshot `.test_lock.json`).

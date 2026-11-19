@@ -219,7 +219,8 @@ def validate_spec_eval_contracts(spec_text: str) -> List[str]:
 
     has_checked_scenario = bool(
         re.search(
-            r"(?:^\s*[-*]\s*\[[xX]\]\s*\*\*Scenario:|^####\s+\[[xX]\]\s*Scenario:)",
+            r"(?:^\s*[-*]\s*\[[xX]\]\s*\*\*Scenario(?:\s+Outline)?:|"
+            r"^####\s+\[[xX]\]\s*Scenario(?:\s+Outline)?:)",
             requirement_block,
             re.MULTILINE,
         )
@@ -235,6 +236,68 @@ def validate_spec_eval_contracts(spec_text: str) -> List[str]:
   return validation_errors
 
 
+_SCENARIO_HEADING_RE = re.compile(
+    r"^####\s+(?:\[[ xX]\]\s*)?Scenario(?:\s+Outline)?:",
+    re.MULTILINE,
+)
+_SCENARIO_OUTLINE_HEADING_RE = re.compile(
+    r"^####\s+(?:\[[ xX]\]\s*)?Scenario\s+Outline:",
+    re.MULTILINE,
+)
+_EXAMPLES_LABEL_RE = re.compile(
+    r"^\s*(?:(?:#{5,6}\s+)(?:\*\*)?Examples(?::\*\*|\*\*\s*:?|:)?|"
+    r"[-*]?\s*(?:\*\*)?Examples(?::\*\*|\*\*\s*:|:))\s*$",
+    re.IGNORECASE,
+)
+_MARKDOWN_TABLE_ROW_RE = re.compile(r"^\s*\|.+\|\s*$")
+_MARKDOWN_TABLE_SEP_RE = re.compile(r"^\s*\|(?:\s*:?-+?:?\s*\|)+\s*$")
+
+
+def _has_examples_table(outline_block: str) -> bool:
+  """Checks if a Scenario Outline block contains a non-empty Examples table.
+
+  Args:
+    outline_block: Markdown slice starting at a '#### Scenario Outline:' line.
+
+  Returns:
+    True if an 'Examples:' label is followed by a Markdown header row,
+    separator row, and at least one data row; otherwise False.
+
+  Preconditions:
+    outline_block is a string.
+
+  Side Effects:
+    None.
+
+  Raises:
+    None.
+
+  Thread-Safety Invariant:
+    Pure stateless function; completely thread-safe.
+  """
+  lines = outline_block.splitlines()
+  for idx, line in enumerate(lines):
+    if not _EXAMPLES_LABEL_RE.match(line):
+      continue
+    cursor = idx + 1
+    while cursor < len(lines) and not lines[cursor].strip():
+      cursor += 1
+    if cursor + 2 >= len(lines):
+      continue
+    header_row = lines[cursor]
+    sep_row = lines[cursor + 1]
+    data_row = lines[cursor + 2]
+    if (
+        _MARKDOWN_TABLE_ROW_RE.match(header_row)
+        and not _MARKDOWN_TABLE_SEP_RE.match(header_row)
+        and _MARKDOWN_TABLE_SEP_RE.match(sep_row)
+        and _MARKDOWN_TABLE_ROW_RE.match(data_row)
+        and not _MARKDOWN_TABLE_SEP_RE.match(data_row)
+    ):
+      return True
+  return False
+
+
 def validate_spec_structure(spec_text: str) -> List[str]:
   """Validates deterministic structural invariants on a specification document (spec.md).
 
@@ -242,8 +305,10 @@ def validate_spec_structure(spec_text: str) -> List[str]:
   1. Duplicate REQ-XXXX identifiers and sequential gapless numbering across requirements.
   2. Presence of '* **Target File:**' and valid '* **Test Tier:**' (unit | eval | probe | linter)
      on every REQ-XXXX block.
-  3. Presence of at least one '#### Scenario:' block with '* **GIVEN**', '* **WHEN**',
-     and '* **THEN**' steps on every REQ-XXXX block.
+  3. Presence of at least one '#### Scenario:' block (or
+     '#### Scenario Outline:' with a non-empty 'Examples:' Markdown table on
+     'Test Tier: unit' requirements) with '* **GIVEN**', '* **WHEN**', and
+     '* **THEN**' steps on every REQ-XXXX block.
   4. All Test Tier: eval contract and EVAL_PENDING anti-fabrication rules via
      validate_spec_eval_contracts(spec_text).
 
@@ -309,6 +374,7 @@ def validate_spec_structure(spec_text: str) -> List[str]:
           f"{requirement_id}: Missing required '* **Target File:**' metadata bullet."
       )
 
+    tier_val = ""
     tier_match = re.search(
         r"^\s*\*\s*\*\*Test Tier:\*\*\s*(\S+)",
         requirement_block,
@@ -327,24 +393,55 @@ def validate_spec_structure(spec_text: str) -> List[str]:
             "must be one of unit, eval, probe, or linter."
         )
 
-    if not re.search(
-        r"^####\s+(?:\[[ xX]\]\s*)?Scenario:",
+    scenario_parts = re.split(
+        r"(?=^####\s+(?:\[[ xX]\]\s*)?Scenario(?:\s+Outline)?:)",
         requirement_block,
-        re.MULTILINE,
-    ):
+        flags=re.MULTILINE,
+    )
+    scenario_blocks = [
+        part for part in scenario_parts if _SCENARIO_HEADING_RE.match(part)
+    ]
+    if not scenario_blocks:
       validation_errors.append(
           f"{requirement_id}: Missing required '#### Scenario:' block."
       )
     else:
-      for step_kw in ("GIVEN", "WHEN", "THEN"):
-        if not re.search(
-            rf"^\s*[-*]\s*\*\*{step_kw}\*\*",
-            requirement_block,
-            re.MULTILINE,
-        ):
-          validation_errors.append(
-              f"{requirement_id}: Scenario missing required '* **{step_kw}**' step."
-          )
+      missing_steps: Set[str] = set()
+      reported_outline_tier = False
+      reported_outline_examples = False
+      for scenario_block in scenario_blocks:
+        for step_kw in ("GIVEN", "WHEN", "THEN"):
+          if step_kw not in missing_steps and not re.search(
+              rf"^\s*[-*]\s*\*\*{step_kw}\*\*",
+              scenario_block,
+              re.MULTILINE,
+          ):
+            missing_steps.add(step_kw)
+            validation_errors.append(
+                f"{requirement_id}: Scenario missing required "
+                f"'* **{step_kw}**' step."
+            )
+        if _SCENARIO_OUTLINE_HEADING_RE.match(scenario_block):
+          if (
+              tier_val in allowed_tiers
+              and tier_val != "unit"
+              and not reported_outline_tier
+          ):
+            reported_outline_tier = True
+            validation_errors.append(
+                f"{requirement_id}: '#### Scenario Outline:' is only permitted "
+                f"on 'Test Tier: unit' requirements (found '{tier_val}')."
+            )
+          if (
+              not _has_examples_table(scenario_block)
+              and not reported_outline_examples
+          ):
+            reported_outline_examples = True
+            validation_errors.append(
+                f"{requirement_id}: '#### Scenario Outline:' block must "
+                "include an 'Examples:' Markdown table with at least one data "
+                "row."
+            )
 
   if not seen_req_numbers:
     validation_errors.append(
