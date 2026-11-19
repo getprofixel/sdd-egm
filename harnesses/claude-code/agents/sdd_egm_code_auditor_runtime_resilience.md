@@ -14,7 +14,7 @@
 # limitations under the License.
 name: sdd-egm-code-auditor-runtime-resilience
 description: 'Code Auditor Goldfish: Operational Runtime Resilience Lens. Audits code changes for unbounded loops, uncaught crashes, subprocess timeouts, and resource exhaustion.'
-model: inherit
+model: sonnet
 omitClaudeMd: true
 tools:
 - Glob
