@@ -100,6 +100,17 @@ class PluginLayoutTest(unittest.TestCase):
         with self.subTest(key=key):
           self.assertEqual(other[key], first[key])
 
+  def test_manifests_reference_valid_plugin_icon(self) -> None:
+    expected_key = {"antigravity": "logo", "claude-code": "icon"}
+    for harness in harness_plugins.HARNESSES:
+      with self.subTest(harness=harness):
+        manifest = _manifest(harness)
+        rel_path = manifest[expected_key[harness]]
+        self.assertIsInstance(rel_path, str)
+        icon_file = harness_plugins.plugin_root(harness) / rel_path
+        self.assertTrue(icon_file.is_file(), f"Missing icon: {icon_file}")
+        self.assertTrue(icon_file.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+
   def test_plugins_ship_the_same_files(self) -> None:
     first, *others = harness_plugins.HARNESSES
     expected = _plugin_files(first)
