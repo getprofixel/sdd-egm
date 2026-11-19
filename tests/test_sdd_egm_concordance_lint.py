@@ -33,7 +33,7 @@ def _agent(tools_block: str) -> str:
   """Returns an agent file whose frontmatter holds `tools_block`."""
   return (
       "---\n"
-      "# Copyright header comment.\n"
+      "# Header comment.\n"
       "name: example\n"
       "model: inherit\n"
       f"{tools_block}"
