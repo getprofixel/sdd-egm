@@ -62,4 +62,3 @@ tests/_test_*
 # Local Environment and Secrets
 .env
 .env.*
-!.env.example

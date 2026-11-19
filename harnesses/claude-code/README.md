@@ -43,7 +43,6 @@ Validate a local clone with `claude plugin validate /path/to/sdd-egm/harnesses/c
 
 * **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm:sdd-egm-spec-apply` and `/sdd-egm:sdd-egm-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
-* **No `.env` required for the plugin**: SDD-EGM uses the models configured in your Claude Code session. [`.env.example`](https://github.com/google/sdd-egm/blob/main/.env.example) is only an optional template for target projects running live model evaluations.
 * **Models**: 20 agents run on the model of your session (`model: inherit`). The 17 lighter agents run on `sonnet`.
 
 ### Permissions
