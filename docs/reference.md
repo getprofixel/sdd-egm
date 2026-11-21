@@ -19,9 +19,9 @@
 Under-the-hood reference for **SDD-EGM**—covering the three artifact schemas (`architecture_brief.md`, `design.md`, `spec.md`), what each of the **28 Goldfish critics** checks and rates as a `🔴 Blocker`, and the **37-subagent** topology.
 
 * **Practical how-to guides**: [**Developer Workflows**](developer-workflows.md) · [**Standalone Audit Guide**](audit-guide.md) · [**Guided Builder Playbook**](guided-builder.md)
-* **Quick lookup & recovery**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md)) · **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md)) · [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
+* **Quick lookup & recovery**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
 
-> **Typing the commands:** This reference writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`.
+> **Typing the commands:** This reference writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`. Codex invokes it with `$sdd-egm-audit` (or run `/skills` to pick it from the skills menu).
 
 ---
 
@@ -134,8 +134,8 @@ Compiled automatically from `design.md` by `/sdd-egm-spec` and checked against `
 
 Goldfish subagents run in isolated conversations with read-only access to the written artifacts or code—never the drafting chat. Synthesizers deduplicate overlapping objections without majority voting (a valid blocker spotted by even 1 goldfish is preserved).
 
-* **Model column**: `inherit` agents run on the model of your session. *Lighter* agents run on a smaller, faster model: `flash` in the Antigravity plugin and `sonnet` in the Claude Code plugin.
-* **Agent IDs**: Each ID is the agent's file name in the plugin's `agents/` folder, without the `.md` suffix (`agents/sdd_egm_gb_yagni.md`). The Antigravity plugin gives the agent the same name. The Claude Code plugin writes the name with hyphens (`sdd-egm-gb-yagni`).
+* **Model column**: `inherit` agents run on the model of your session. *Lighter* agents run on a smaller, faster model where the harness specifies per-agent models (`flash` in the Antigravity plugin and `sonnet` in the Claude Code plugin; in the Codex plugin, subagents inherit the session model by default unless overridden under `[agents]` in `~/.codex/config.toml`).
+* **Agent IDs**: Each ID is the agent's file name in the plugin's `agents/` folder, without the `.md` suffix (`agents/sdd_egm_gb_yagni.md`). The Antigravity and Codex plugins give the agent the same name. The Claude Code plugin writes the name with hyphens (`sdd-egm-gb-yagni`).
 
 ### 2.1 Architecture Review Swarm (`10` Goldfish — `/sdd-egm-architect-review`)
 
@@ -203,7 +203,7 @@ Orchestrated by `sdd_egm_synthesizer_code_critic` after tests pass:
 
 ## 3. Subagent Topology & Base Profiles (`37` Subagents)
 
-Each plugin packages **8 user-facing skills**, **37 subagents** (**20 on the model of your session** for deep reasoning and **17 on a lighter model** for parallel checks and off-thread edits), and **5 base profiles** under `profiles/`:
+Each plugin packages **8 user-facing skills**, **37 subagents** (**20 on the model of your session** for deep reasoning and **17 on a lighter model** on Antigravity and Claude Code, or the session/configured `[agents]` model on Codex), and **5 base profiles** under `profiles/`:
 
 | Role Category | Count | Base Profile | Subagent IDs |
 | :--- | :--- | :--- | :--- |
@@ -218,7 +218,7 @@ Each plugin packages **8 user-facing skills**, **37 subagents** (**20 on the mod
 ### Validating Plugin Edits
 
 ```bash
-# Run the unit tests for the scripts of both plugins and for the repository layout
+# Run the unit tests for the scripts of all three plugins and for the repository layout
 python3 -m unittest discover -s tests -t . -v
 
 # Validate the Antigravity plugin: plugin.json, skill frontmatter, and agent definitions
@@ -226,4 +226,8 @@ agy plugin validate harnesses/antigravity --strict
 
 # Validate the Claude Code plugin
 claude plugin validate harnesses/claude-code/.claude-plugin/plugin.json
+
+# Verify the Codex plugin manifest and marketplace JSON
+python3 -m json.tool harnesses/codex/.codex-plugin/plugin.json > /dev/null
+python3 -m json.tool .agents/plugins/marketplace.json > /dev/null
 ```

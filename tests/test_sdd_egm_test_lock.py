@@ -521,5 +521,9 @@ class ClaudeCodeTestLockTest(_TestLockTests, unittest.TestCase):
   HARNESS = "claude-code"
 
 
+class CodexTestLockTest(_TestLockTests, unittest.TestCase):
+  HARNESS = "codex"
+
+
 if __name__ == "__main__":
   unittest.main()

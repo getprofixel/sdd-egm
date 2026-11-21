@@ -29,6 +29,7 @@ HARNESSES_DIR = REPO_ROOT / "harnesses"
 MANIFESTS = {
     "antigravity": "plugin.json",
     "claude-code": ".claude-plugin/plugin.json",
+    "codex": ".codex-plugin/plugin.json",
 }
 HARNESSES = tuple(sorted(MANIFESTS))
 

@@ -20,7 +20,7 @@
 
 > **Disclaimer:** This is not an officially supported Google product. This project is an experimental prototype provided on an "as-is" basis without dedicated staffing or support.
 
-**SDD-EGM** is a spec-driven development plugin for AI coding agents, available for **Google Antigravity** and **Claude Code**. It is built for **Forward Deployed Engineers (FDEs)**, **solo engineers**, and **small teams** shipping **0-to-1 software and AI projects**. When you are starting from a rough problem or empty repo—without an existing platform architecture, test harness, or a bench of human reviewers—SDD-EGM takes your project from initial scoping to tested, reviewed code while keeping design decisions, tests, and implementation separated so a single chat session never grades its own work.
+**SDD-EGM** is a spec-driven development plugin for AI coding agents, available for **Google Antigravity**, **Claude Code**, and **Codex**. It is built for **Forward Deployed Engineers (FDEs)**, **solo engineers**, and **small teams** shipping **0-to-1 software and AI projects**. When you are starting from a rough problem or empty repo—without an existing platform architecture, test harness, or a bench of human reviewers—SDD-EGM takes your project from initial scoping to tested, reviewed code while keeping design decisions, tests, and implementation separated so a single chat session never grades its own work.
 
 ---
 
@@ -54,7 +54,7 @@ Because many 0-to-1 builds today are **AI agents and LLM-powered apps**, SDD-EGM
 ### Choosing Between [`google/elephant-goldfish-model` (EGM)](https://github.com/google/elephant-goldfish-model) and SDD-EGM
 
 * **Use [`google/elephant-goldfish-model` (EGM)](https://github.com/google/elephant-goldfish-model)** when you want a **lighter-weight, multi-harness design and document workflow**—running across Claude Code, Codex, Cursor, Copilot, and Antigravity, designing feature slices in established codebases (or critiquing non-software proposals with configurable document standards), bootstrapping repo documentation (`/egm-bootstrap`), or checking doc-to-code drift (`/egm-drift-report`).
-* **Use `SDD-EGM`** when you are building **0-to-1 software or AI projects in Antigravity or Claude Code** and want an end-to-end build pipeline that decomposes a rough idea into ordered, independently testable **subsystems** (called **cuts** in `architecture_brief.md`) and carries each subsystem through numbered requirements, failing-first tests, locked-test coding, AI evaluations, and code/security audits—or when you want standalone software plan reviews (`/sdd-egm-review <plan.md>`) and code/test audits (`/sdd-egm-audit`). *(If you are coming from EGM: EGM's single-feature `/egm-brainstorm` + `/egm-draft` maps to `/sdd-egm-draft-and-discuss` here, while `/sdd-egm-architect` is reserved for multi-subsystem architecture decomposition.)*
+* **Use `SDD-EGM`** when you are building **0-to-1 software or AI projects in Antigravity, Claude Code, or Codex** and want an end-to-end build pipeline that decomposes a rough idea into ordered, independently testable **subsystems** (called **cuts** in `architecture_brief.md`) and carries each subsystem through numbered requirements, failing-first tests, locked-test coding, AI evaluations, and code/security audits—or when you want standalone software plan reviews (`/sdd-egm-review <plan.md>`) and code/test audits (`/sdd-egm-audit`). *(If you are coming from EGM: EGM's single-feature `/egm-brainstorm` + `/egm-draft` maps to `/sdd-egm-draft-and-discuss` here, while `/sdd-egm-architect` is reserved for multi-subsystem architecture decomposition.)*
 
 ---
 
@@ -66,7 +66,7 @@ Because many 0-to-1 builds today are **AI agents and LLM-powered apps**, SDD-EGM
 | **Auditing an existing repo or PR diff** with zero setup (no specs or briefs required) | [**Standalone Audit Guide (`docs/audit-guide.md`)**](docs/audit-guide.md) — `--diff`, `--scope`, `--focus`, what the 10 goldfish check, and how to read audit verdicts |
 | **Less-technical builders** (PMs, analysts, researchers, or anyone wanting a plain-English walkthrough without dev jargon) | [**Guided Builder Playbook (`docs/guided-builder.md`)**](docs/guided-builder.md) — plain-English glossary, step-by-step walkthrough, and how stage approvals & review triage work |
 | **Visual / Slide Overview** | [**29-Slide Overview Deck (`docs/assets/sdd-egm-overview.pdf`)**](docs/assets/sdd-egm-overview.pdf) |
-| **Lookup & Error Recovery** | [**Schemas & 28-Goldfish Reference (`docs/reference.md`)**](docs/reference.md) · **Command Cheatsheet** ([Antigravity](harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](harnesses/claude-code/docs/cheatsheet.md)) · **Troubleshooting** ([Antigravity](harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](harnesses/claude-code/docs/troubleshooting.md)) |
+| **Lookup & Error Recovery** | [**Schemas & 28-Goldfish Reference (`docs/reference.md`)**](docs/reference.md) · **Command Cheatsheet** ([Antigravity](harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](harnesses/claude-code/docs/cheatsheet.md) · [Codex](harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting** ([Antigravity](harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](harnesses/claude-code/docs/troubleshooting.md) · [Codex](harnesses/codex/docs/troubleshooting.md)) |
 
 ---
 
@@ -74,7 +74,7 @@ Because many 0-to-1 builds today are **AI agents and LLM-powered apps**, SDD-EGM
 
 > **Start at `/sdd-egm-draft-and-discuss` for smaller projects:** For self-contained builds—like creating an email bot or a dashboard to display key metrics—starting directly at `/sdd-egm-draft-and-discuss "<idea>"` (followed by `review` → `spec` → `spec-apply`) is likely enough. Reserve `/sdd-egm-architect` for larger, ambiguous projects with multiple subsystems and lots of undetermined parameters.
 
-> **Typing the commands:** This page and the guides write each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`.
+> **Typing the commands:** This page and the guides write each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`. Codex invokes it with `$sdd-egm-audit` (or run `/skills` to pick it from the skills menu).
 
 Pick the entry point that matches your starting state—`/sdd-egm-architect` for a large multi-subsystem build (decomposing the system into ordered, independently testable **subsystems**, called **cuts** in `architecture_brief.md`), `/sdd-egm-draft-and-discuss` for a single project or feature, `/sdd-egm-review <plan.md>` for an existing design doc, or `/sdd-egm-audit` on existing code:
 
@@ -99,22 +99,24 @@ Pick the entry point that matches your starting state—`/sdd-egm-architect` for
 
 ## Install & Setup
 
-SDD-EGM ships as one plugin per harness. Each plugin folder is complete on its own, and both provide the same 8 skills and 37 agents.
+SDD-EGM ships as one plugin per harness. Each plugin folder is complete on its own, and all three provide the same 8 skills and 37 agents.
 
 | Harness | Install | Setup Guide |
 | :--- | :--- | :--- |
 | **Google Antigravity** | `agy plugin install https://github.com/google/sdd-egm/tree/main/harnesses/antigravity` | [**`harnesses/antigravity/`**](harnesses/antigravity/README.md) |
 | **Claude Code** | `claude plugin marketplace add google/sdd-egm && claude plugin install sdd-egm@sdd-egm` | [**`harnesses/claude-code/`**](harnesses/claude-code/README.md) |
+| **Codex** *(experimental)* | `codex plugin marketplace add google/sdd-egm && codex plugin add sdd-egm@sdd-egm` | [**`harnesses/codex/`**](harnesses/codex/README.md) |
 
-Each plugin's README covers local installs, requirements, permissions, and where audit reports are saved. If something does not work, please open an [issue](https://github.com/google/sdd-egm/issues).
+Each plugin's README covers local installs, requirements, permissions, and where audit reports are saved. For Codex, set `features.plugins = true`, `features.multi_agent = true`, `[agents] max_threads = 6`, and `[agents] max_depth = 2` in `~/.codex/config.toml` before running reviews or audits (see [`harnesses/codex/README.md`](harnesses/codex/README.md)). The Codex plugin is marked experimental while live end-to-end testing completes. If something does not work, please open an [issue](https://github.com/google/sdd-egm/issues).
 
 ```text
 sdd-egm/
 ├── harnesses/
 │   ├── antigravity/    # the plugin for Google Antigravity
-│   └── claude-code/    # the plugin for Claude Code
-├── docs/               # guides and diagrams shared by both plugins
-└── tests/              # unit tests for the scripts of both plugins
+│   ├── claude-code/    # the plugin for Claude Code
+│   └── codex/          # the plugin for Codex (experimental)
+├── docs/               # guides and diagrams shared across all three plugins
+└── tests/              # unit tests for the scripts of all three plugins
 ```
 
 ---

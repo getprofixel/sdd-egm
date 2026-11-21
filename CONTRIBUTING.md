@@ -49,10 +49,10 @@ This project follows
 
 ### One plugin per harness
 
-This repository holds one plugin per harness under `harnesses/`: `antigravity/`
-and `claude-code/`. Both provide the same skills and agents, each written in its
-harness's own terms. When a change applies to both plugins, make it in both
-folders in the same pull request, and run
+This repository holds one plugin per harness under `harnesses/`: `antigravity/`,
+`claude-code/`, and `codex/`. All three provide the same skills and agents, each
+written in its harness's own terms. When a change applies across harnesses, make
+it in every plugin folder in the same pull request, and run
 `python3 -m unittest discover -s tests -t .` before you send it.
 
 ### Code reviews

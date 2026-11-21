@@ -36,9 +36,15 @@ REPO_URL = "https://github.com/google/sdd-egm"
 AGENT_NAME_SEPARATOR = {
     "antigravity": "_",
     "claude-code": "-",
+    "codex": "_",
 }
 
-_LINK = re.compile(r"\]\(([^)\s]+)\)")
+MARKETPLACES = {
+    "claude-code": ".claude-plugin/marketplace.json",
+    "codex": ".agents/plugins/marketplace.json",
+}
+
+_LINK = re.compile(r'\]\((?:<([^>\n]+)>|([^)\s]+))(?:\s+"[^"]*")?\)')
 _NAME_KEY = re.compile(r"^name:\s*(\S+)\s*$", re.MULTILINE)
 
 
@@ -79,7 +85,7 @@ def _links(path: Path) -> Iterator[Tuple[int, str]]:
   lines = path.read_text(encoding="utf-8").splitlines()
   for number, line in enumerate(lines, start=1):
     for match in _LINK.finditer(line):
-      yield number, match.group(1)
+      yield number, (match.group(1) or match.group(2))
 
 
 class PluginLayoutTest(unittest.TestCase):
@@ -95,29 +101,75 @@ class PluginLayoutTest(unittest.TestCase):
 
   def test_manifests_agree_on_shared_fields(self) -> None:
     first, *others = [_manifest(h) for h in harness_plugins.HARNESSES]
-    for key in ("name", "displayName", "version", "repository", "license"):
+    for key in ("name", "version", "author", "repository", "license"):
       for other in others:
         with self.subTest(key=key):
           self.assertEqual(other[key], first[key])
 
+  def test_codex_manifest_declares_skills_executor_and_interface(self) -> None:
+    manifest = _manifest("codex")
+    self.assertEqual(manifest["skills"], "./skills/")
+    self.assertIs(manifest["requires_local_executor"], True)
+    interface = manifest["interface"]
+    self.assertIsInstance(interface, dict)
+    assert isinstance(interface, dict)
+    self.assertEqual(interface["displayName"], "SDD-EGM")
+    self.assertEqual(interface["developerName"], "Google LLC")
+    prompts = interface["defaultPrompt"]
+    self.assertIsInstance(prompts, list)
+    assert isinstance(prompts, list)
+    self.assertGreaterEqual(len(prompts), 1)
+    self.assertLessEqual(len(prompts), 3)
+    for prompt in prompts:
+      self.assertIsInstance(prompt, str)
+      self.assertGreater(len(prompt), 0)
+      self.assertLessEqual(len(prompt), 128)
+    skills_dir = (
+        harness_plugins.plugin_root("codex") / str(manifest["skills"])
+    ).resolve()
+    self.assertEqual(
+        skills_dir, (harness_plugins.plugin_root("codex") / "skills").resolve()
+    )
+
   def test_manifests_reference_valid_plugin_icon(self) -> None:
-    expected_key = {"antigravity": "logo", "claude-code": "icon"}
     for harness in harness_plugins.HARNESSES:
-      with self.subTest(harness=harness):
-        manifest = _manifest(harness)
-        rel_path = manifest[expected_key[harness]]
-        self.assertIsInstance(rel_path, str)
-        icon_file = harness_plugins.plugin_root(harness) / rel_path
-        self.assertTrue(icon_file.is_file(), f"Missing icon: {icon_file}")
-        self.assertTrue(icon_file.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+      manifest = _manifest(harness)
+      if harness == "codex":
+        interface = manifest["interface"]
+        self.assertIsInstance(interface, dict)
+        assert isinstance(interface, dict)
+        icon_paths = [interface["logo"], interface["composerIcon"]]
+      elif harness == "claude-code":
+        icon_paths = [manifest["icon"]]
+      else:
+        icon_paths = [manifest["logo"]]
+      root = harness_plugins.plugin_root(harness).resolve()
+      for rel_path in icon_paths:
+        with self.subTest(harness=harness, icon=rel_path):
+          self.assertIsInstance(rel_path, str)
+          assert isinstance(rel_path, str)
+          icon_file = (root / rel_path).resolve()
+          self.assertIn(root, icon_file.parents)
+          self.assertTrue(icon_file.is_file(), f"Missing icon: {icon_file}")
+          self.assertTrue(
+              icon_file.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+          )
 
   def test_plugins_ship_the_same_files(self) -> None:
     first, *others = harness_plugins.HARNESSES
     expected = _plugin_files(first)
     self.assertTrue(expected)
+    skills = sorted(
+        p.parent.name
+        for p in (harness_plugins.plugin_root(first) / "skills").glob(
+            "*/SKILL.md"
+        )
+    )
+    codex_extra = [f"skills/{skill}/agents/openai.yaml" for skill in skills]
     for other in others:
       with self.subTest(harness=other):
-        self.assertEqual(_plugin_files(other), expected)
+        want = sorted([*expected, *codex_extra]) if other == "codex" else expected
+        self.assertEqual(_plugin_files(other), want)
 
   def test_skills_disable_implicit_model_invocation(self) -> None:
     for harness in harness_plugins.HARNESSES:
@@ -133,6 +185,11 @@ class PluginLayoutTest(unittest.TestCase):
           self.assertIn(
               "disable-model-invocation: true", frontmatter.splitlines()
           )
+          if harness == "codex":
+            openai_yaml = (skill_file.parent / "agents/openai.yaml").read_text(
+                encoding="utf-8"
+            )
+            self.assertIn("allow_implicit_invocation: false", openai_yaml)
 
   def test_agent_names_follow_the_harness_convention(self) -> None:
     for harness in harness_plugins.HARNESSES:
@@ -147,17 +204,20 @@ class PluginLayoutTest(unittest.TestCase):
           names = _NAME_KEY.findall(frontmatter)
           self.assertEqual(names, [agent_file.stem.replace("_", separator)])
 
-  def test_marketplace_lists_the_claude_code_plugin(self) -> None:
-    path = REPO_ROOT / ".claude-plugin" / "marketplace.json"
-    marketplace = json.loads(path.read_text(encoding="utf-8"))
-    self.assertEqual(len(marketplace["plugins"]), 1)
-    entry = marketplace["plugins"][0]
-    self.assertEqual(entry["name"], _manifest("claude-code")["name"])
-    self.assertTrue(entry["source"].startswith("./"))
-    self.assertEqual(
-        (REPO_ROOT / entry["source"]).resolve(),
-        harness_plugins.plugin_root("claude-code").resolve(),
-    )
+  def test_marketplaces_list_their_harness_plugins(self) -> None:
+    for harness, rel_path in MARKETPLACES.items():
+      with self.subTest(harness=harness):
+        path = REPO_ROOT / rel_path
+        marketplace = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(marketplace["name"], "sdd-egm")
+        self.assertEqual(len(marketplace["plugins"]), 1)
+        entry = marketplace["plugins"][0]
+        self.assertEqual(entry["name"], _manifest(harness)["name"])
+        self.assertTrue(entry["source"].startswith("./"))
+        self.assertEqual(
+            (REPO_ROOT / entry["source"]).resolve(),
+            harness_plugins.plugin_root(harness).resolve(),
+        )
 
 
 class DocLinkTest(unittest.TestCase):
@@ -185,7 +245,7 @@ class DocLinkTest(unittest.TestCase):
             self.assertIn(root, [linked, *linked.parents], f"{target} leaves {root.name}/")
 
   def test_links_into_this_repository_resolve(self) -> None:
-    prefix = re.compile(re.escape(REPO_URL) + r"/(?:blob|tree)/main/(.+)")
+    prefix = re.compile(re.escape(REPO_URL) + r"/(?:blob|tree)/([^/]+)/(.+)")
     checked = 0
     for doc in _doc_files():
       for number, target in _links(doc):
@@ -193,9 +253,14 @@ class DocLinkTest(unittest.TestCase):
         if not match:
           continue
         checked += 1
+        ref, rel_path = match.group(1), match.group(2)
         with self.subTest(doc=doc.relative_to(REPO_ROOT).as_posix(), line=number):
+          self.assertFalse(
+              ref == "main" and rel_path.startswith("harnesses/codex"),
+              f"{target} points to harnesses/codex on main before merge",
+          )
           self.assertTrue(
-              (REPO_ROOT / match.group(1)).exists(),
+              (REPO_ROOT / rel_path).exists(),
               f"{target} does not exist",
           )
     self.assertGreater(checked, 0)

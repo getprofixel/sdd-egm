@@ -20,6 +20,8 @@ that plugin's tool names. The same tests run against each copy.
 Runs with `python3 -m unittest discover -s tests -t .` or with pytest.
 """
 
+from pathlib import Path
+import tempfile
 from typing import Sequence
 import unittest
 
@@ -250,6 +252,46 @@ class ClaudeCodeValidateAgentFrontmatterTest(
   HARNESS = "claude-code"
   READ_ONLY_TOOLS = ("Glob", "Grep", "Read")
   FORBIDDEN_TOOL = "Bash"
+
+
+class CodexValidateAgentFrontmatterTest(
+    _ValidateAgentFrontmatterTests, unittest.TestCase
+):
+  HARNESS = "codex"
+  READ_ONLY_TOOLS = ("exec_command", "web_search")
+  FORBIDDEN_TOOL = "apply_patch"
+
+  def test_lint_document_validates_abs_path_links_inside_docroot(self) -> None:
+    with tempfile.TemporaryDirectory() as raw:
+      ws = Path(raw).resolve()
+      (ws / ".git").mkdir()
+      (ws / "src").mkdir()
+      target_py = ws / "src" / "widget.py"
+      target_py.write_text("x = 1\n", encoding="utf-8")
+      spaced_dir = ws / "My Project"
+      spaced_dir.mkdir()
+      spaced_doc = spaced_dir / "My Report.md"
+      spaced_doc.write_text("# Report\n", encoding="utf-8")
+      design = ws / "docs" / "openspec" / "specs" / "w" / "design.md"
+      design.parent.mkdir(parents=True)
+
+      design.write_text(
+          f"See [widget.py]({target_py.as_posix()}),"
+          f" [line]({target_py.as_posix()}:12),"
+          f" [col]({target_py.as_posix()}:12:4), and"
+          f" [My Report.md](<{spaced_doc.as_posix()}:3>).\n",
+          encoding="utf-8",
+      )
+      self.assertEqual(self.lint.lint_document(design), 0)
+
+      design.write_text(
+          f"See [missing.py]({(ws / 'src' / 'missing.py').as_posix()}:12).\n",
+          encoding="utf-8",
+      )
+      self.assertEqual(self.lint.lint_document(design), 1)
+
+      design.write_text("See [outside](</etc/hosts:1>).\n", encoding="utf-8")
+      self.assertEqual(self.lint.lint_document(design), 1)
 
 
 if __name__ == "__main__":

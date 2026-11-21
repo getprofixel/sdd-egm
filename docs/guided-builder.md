@@ -20,9 +20,9 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 
 * **Prefer a visual flip-through first?** Open the [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf).
 * **Auditing existing code instead of building from scratch?** See the [**Standalone Audit Guide**](audit-guide.md).
-* **Hit an error or stuck state?** Jump to **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md)).
+* **Hit an error or stuck state?** Jump to **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)).
 
-> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`.
+> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`. Codex invokes it with `$sdd-egm-audit` (or run `/skills` to pick it from the skills menu).
 
 ---
 
@@ -57,7 +57,7 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 ## 3. Step-by-Step: From Idea to Working Software
 
 ### Step 0: Open Your Project Folder
-Open an empty folder (or an existing repository) in Antigravity or Claude Code. SDD-EGM works in `git`, Mercurial (`hg`), Jujutsu (`jj`), or a plain folder without version control. *(If you want version history, run `git init` in the folder first.)*
+Open an empty folder (or an existing repository) in Antigravity, Claude Code, or Codex. SDD-EGM works in `git`, Mercurial (`hg`), Jujutsu (`jj`), or a plain folder without version control. *(If you want version history, run `git init` in the folder first.)*
 
 ### Step 1: Pick Your Starting Command
 

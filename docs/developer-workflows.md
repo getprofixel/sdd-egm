@@ -18,9 +18,9 @@
 
 Practical how-to guide for **developers, FDEs, solo engineers, and small teams** using **SDD-EGM** on greenfield 0-to-1 builds and existing repositories across Python, TypeScript/Node, Go, Rust, containers, and Terraform/OpenTofu.
 
-* **Repo & Diff Audits**: [**Standalone Audit Guide**](audit-guide.md) · **Quick flag lookup**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md)) · **28 Goldfish Rubrics & Schemas**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors & Halts**: **Troubleshooting** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md)) · **Slides**: [**29-Slide Deck (PDF)**](assets/sdd-egm-overview.pdf)
+* **Repo & Diff Audits**: [**Standalone Audit Guide**](audit-guide.md) · **Quick flag lookup**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **28 Goldfish Rubrics & Schemas**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors & Halts**: **Troubleshooting** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · **Slides**: [**29-Slide Deck (PDF)**](assets/sdd-egm-overview.pdf)
 
-> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`.
+> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`. Codex invokes it with `$sdd-egm-audit` (or run `/skills` to pick it from the skills menu).
 
 ---
 
@@ -76,7 +76,7 @@ For example, in a cloud-deployed AI support app, `ticket_classifier` and `reply_
 4. **Green code left uncommitted**: Passing production code and `[x]` updates in `spec.md` remain **unstaged/uncommitted in your working tree** at completion so you can inspect `git diff HEAD` (or `hg diff` / `jj diff`), squash into your Red commit (`git commit -a --amend` or a second commit), and run your normal pre-commit hooks before opening a PR.
 
 ### Recommended `.gitignore` Entries
-Keep `docs/openspec/architecture_brief.md` and `docs/openspec/specs/<subsystem>/{design.md,spec.md,*_report.md}` tracked as your design/verification record, and ignore transient drafts, local lock backups, and the standalone audit reports that the Claude Code plugin saves in `.sdd_egm_audit/`:
+Keep `docs/openspec/architecture_brief.md` and `docs/openspec/specs/<subsystem>/{design.md,spec.md,*_report.md}` tracked as your design/verification record, and ignore transient drafts, local lock backups, and the standalone audit reports that the Claude Code and Codex plugins save in `.sdd_egm_audit/`:
 
 ```gitignore
 .architecture_brief_draft.md
