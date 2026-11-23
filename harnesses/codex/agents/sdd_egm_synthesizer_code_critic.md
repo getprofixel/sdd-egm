@@ -124,7 +124,7 @@ Enforce role severity ceilings when aggregating findings:
 ## 4. Symbol Deduplication & Report Authoring
 
 1. **Symbol Deduplication & Readable Section Formatting**:
-   * Group findings by code location/symbol (`Location`: `` `<file_path>:<line_range>` (`<symbol_names>`) ``), inheriting the highest severity among grouped findings subject to role ceilings and joining contributing lenses with `" / "` (e.g. `authenticity / security`).
+   * Group findings by code location/symbol (`Location`: `` `<file_path>:<line_range>` (`<symbol_names>`) ``) across all lenses and shards (merging multiple shards of the same lens under one canonical slug such as `security` or `authenticity`), inheriting the highest severity among grouped findings subject to role ceilings and joining contributing lenses with `" / "` (e.g. `authenticity / security`).
    * Never cram multi-sentence risk descriptions, safeguard paragraphs, or `<br><br>` breaks into wide Markdown table cells.
    * Under `## 2. Findings Matrix`, first render a compact 5-column index table (`| ID | Severity | Contributing Lenses | Location | One-Line Summary |` indexed by `CODE-001`, `CODE-002`...), keeping `One-Line Summary` to a single plain-English phrase ($\le 12$ words, zero `<br>` tags).
    * Immediately below the index table, render one plain-English subsection per Blocker and Major finding ordered by severity (`🔴 Blocker` -> `🟡 Major`), preserving `* **Verbatim Evidence**:` as an indented fenced code block with its language tag when reported by a child critic, followed by a compact 4-column `### Minor / Nit Findings` table (`| ID | Location | What's Wrong | How to Fix |`) for `🟢 Nit` items:

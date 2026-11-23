@@ -136,7 +136,7 @@ Run the Test Rigor audit and Code Critic audit in sequence:
     "TargetArtifact": "sdd_egm_test_audit_report.md"
   }
   ```
-* Evaluates assertion soundness, mutation insensitivity, SUT grounding, test-double fidelity, and isolation.
+* Coordinates the 4 test auditors (Test Rigor, Test Fidelity, Test Maintainability, Eval Rigor) to evaluate assertion soundness, mutation insensitivity, SUT grounding, test-double fidelity, isolation, and structural test maintainability.
 * Saves the report in its own artifact folder and returns the path as `ReportPath`.
 * Awaits the Test Audit completion envelope before starting Phase 2.
 

@@ -38,7 +38,7 @@ Install the whole folder (not only `skills/`), since the skills dispatch `agents
 
 * **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm-spec-apply` and `/sdd-egm-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
-* **Models**: 20 agents run on the model of your session (`model: inherit`). The 17 lighter agents run on `flash`.
+* **Models**: 20 agents run on the model of your session (`model: inherit`). The 18 lighter agents run on `flash`.
 
 <details>
 <summary><strong>Background Goldfish URL Permissions (Optional — avoids fetch prompts during unattended runs)</strong></summary>
@@ -76,8 +76,8 @@ Allow specific documentation/registry domains rather than `*`, code forges (`git
 | **2. Per Subsystem** | `/sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
 | **2. Per Subsystem** | `/sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan / `/plan` output) before specs or tests are written. |
 | **2. Per Subsystem** | `/sdd-egm-spec <subsystem>` | Translates `design.md` into numbered, testable requirements and concrete scenarios (`specs/<subsystem>/spec.md`). |
-| **2. Per Subsystem** | `/sdd-egm-spec-apply <subsystem>` | Writes failing tests first → 3 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` requirements in `spec.md`. |
-| **Standalone (Zero Setup)** | `/sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 3 test goldfish and 7 code goldfish on a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo. |
+| **2. Per Subsystem** | `/sdd-egm-spec-apply <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` requirements in `spec.md`. |
+| **Standalone (Zero Setup)** | `/sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 4 test goldfish and 7 code goldfish on a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo. |
 | **Standalone (Zero Setup)** | `/sdd-egm-guide [query]` | Explains how the plugin and its skills work, shows a live per-subsystem progress table with the next command to run, looks up flags, or runs `doctor` link checks. |
 
 ---
@@ -89,7 +89,7 @@ Allow specific documentation/registry domains rather than `*`, code forges (`git
 | **Command lookup** | [**Command Cheatsheet**](docs/cheatsheet.md) |
 | **Error recovery** | [**Troubleshooting**](docs/troubleshooting.md) |
 | **Workflow guides** | [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) |
-| **Schemas and the 28 goldfish** | [**Technical Reference**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) |
+| **Schemas and the 29 goldfish** | [**Technical Reference**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) |
 | **Slide overview** | [**29-Slide Overview Deck**](https://github.com/google/sdd-egm/blob/main/docs/assets/sdd-egm-overview.pdf) |
 
 ---

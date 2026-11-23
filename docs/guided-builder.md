@@ -109,7 +109,7 @@ Once your subsystem has a reviewed `design.md` (for example, `docs/openspec/spec
 
 ![Red, Green, and Review workflow in /sdd-egm-spec-apply](assets/diagrams/spec-apply-red-green.png)
 
-1. **Checkpoint 1 (`Proceed to Green Phase`)**: Failing tests have been written and checked by 3 test goldfish. Select **`1. Proceed to Green Phase (Recommended)`** to lock the tests and let the coding agent build the implementation.
+1. **Checkpoint 1 (`Proceed to Green Phase`)**: Failing tests have been written and checked by 4 test goldfish. Select **`1. Proceed to Green Phase (Recommended)`** to lock the tests and let the coding agent build the implementation.
 2. **Checkpoint 2 (`Proceed to Code Critic Swarm`)**: All tests pass. Select **`1. Proceed to Code Critic Swarm (Recommended)`** to run the 7 security, resilience, defect, and authenticity goldfish—making sure the coding agent didn't take shortcuts just to make the tests pass. *(If your project includes live AI evaluations and you don't have an API key set up yet, choose **`Skip Live LLM Evaluations (EVAL_PENDING)`** at the start of the run—you can re-run `/sdd-egm-spec-apply` later once you have credentials.)*
 3. **Checkpoint 3 (`Proceed to Finalization`)**: After triaging any code review findings, select **`1. Proceed to Finalization (Recommended)`**. Verified `[x]` boxes are checked off in `spec.md`.
 

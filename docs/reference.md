@@ -14,9 +14,9 @@
  limitations under the License.
 -->
 
-# SDD-EGM Technical Reference: Schemas, 28 Goldfish Critics & Subagent Topology
+# SDD-EGM Technical Reference: Schemas, 29 Goldfish Critics & Subagent Topology
 
-Under-the-hood reference for **SDD-EGM**—covering the three artifact schemas (`architecture_brief.md`, `design.md`, `spec.md`), what each of the **28 Goldfish critics** checks and rates as a `🔴 Blocker`, and the **37-subagent** topology.
+Under-the-hood reference for **SDD-EGM**—covering the three artifact schemas (`architecture_brief.md`, `design.md`, `spec.md`), what each of the **29 Goldfish critics** checks and rates as a `🔴 Blocker`, and the **38-subagent** topology.
 
 * **Practical how-to guides**: [**Developer Workflows**](developer-workflows.md) · [**Standalone Audit Guide**](audit-guide.md) · [**Guided Builder Playbook**](guided-builder.md)
 * **Quick lookup & recovery**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
@@ -28,8 +28,8 @@ Under-the-hood reference for **SDD-EGM**—covering the three artifact schemas (
 ## Table of Contents
 
 1. [Artifact Schemas (`architecture_brief.md`, `design.md`, `spec.md`)](#1-artifact-schemas-architecture_briefmd-designmd-specmd)
-2. [The 28 Goldfish Critics & Blocker Rubrics](#2-the-28-goldfish-critics--blocker-rubrics)
-3. [Subagent Topology & Base Profiles (`37` Subagents)](#3-subagent-topology--base-profiles-37-subagents)
+2. [The 29 Goldfish Critics & Blocker Rubrics](#2-the-29-goldfish-critics--blocker-rubrics)
+3. [Subagent Topology & Base Profiles (`38` Subagents)](#3-subagent-topology--base-profiles-38-subagents)
 
 ---
 
@@ -130,7 +130,7 @@ Compiled automatically from `design.md` by `/sdd-egm-spec` and checked against `
 
 ---
 
-## 2. The 28 Goldfish Critics & Blocker Rubrics
+## 2. The 29 Goldfish Critics & Blocker Rubrics
 
 Goldfish subagents run in isolated conversations with read-only access to the written artifacts or code—never the drafting chat. Synthesizers deduplicate overlapping objections without majority voting (a valid blocker spotted by even 1 goldfish is preserved).
 
@@ -173,7 +173,7 @@ Orchestrated by `sdd_egm_synthesizer_review` and remediated by `sdd_egm_remediat
 
 ---
 
-### 2.3 Test Rigor Swarm (`3` Goldfish — `/sdd-egm-spec-apply` & `/sdd-egm-audit`)
+### 2.3 Test Rigor Swarm (`4` Goldfish — `/sdd-egm-spec-apply` & `/sdd-egm-audit`)
 
 Orchestrated by `sdd_egm_synthesizer_test_audit` before test files are locked:
 
@@ -181,6 +181,7 @@ Orchestrated by `sdd_egm_synthesizer_test_audit` before test files are locked:
 | :--- | :--- | :--- | :--- |
 | **Test Rigor** (`sdd_egm_code_auditor_test_rigor`) | `inherit` | Scenario/branch coverage, off-diagonal boundary math, unmasked negative paths, and mutation sensitivity (would hardcoded/empty/inverted code still pass?). | Tautological or vacuous tests that broken code passes, omitted core scenarios, masked negative tests, raw-string checks on source/Dockerfiles/Terraform, or skipped suites. |
 | **Test Fidelity** (`sdd_egm_code_auditor_test_fidelity`) | `inherit` | Confirms unit tests invoke real production artifacts (no SUT bypasses or prompt scraping), checks fake/stub/mock contract fidelity and cross-test state isolation, and flags over-strict change-detector expectations. | Tests that bypass or never call the real SUT, scrape Markdown prompts, import sibling tests, leak module/process state across tests, use permissive/premature-logging stubs, or reject compliant code. |
+| **Test Maintainability** (`sdd_egm_code_auditor_test_maintainability`) | Lighter | Hand-rolled DSL/regex parsers or brittle prose stdout scrapers in tests, unrolled mega-methods, duplicated inline eval validators, and disproportionate helper sprawl. | Never (`🟡 Major` ceiling). |
 | **Eval Rigor** (`sdd_egm_code_auditor_eval_rigor`)<br>*(Runs when `eval` suites exist)* | `inherit` | Verifies `tests/eval/` runs the real prompts/agent on current SDKs/models, records tool calls when required, and enforces rubric thresholds. | Evals that mock the LLM, call shut-down models/APIs, or omit the declared tool-call recorder or judge rubric. |
 
 ---
@@ -197,19 +198,19 @@ Orchestrated by `sdd_egm_synthesizer_code_critic` after tests pass:
 | **Runtime Resilience** (`sdd_egm_code_auditor_runtime_resilience`) | Lighter | Infinite loops, missing subprocess/network timeouts, uncaught entrypoint crashes, silent exception swallowing, and partial file overwrites. | Infinite loops, uncaught entrypoint crashes, blocking calls without timeouts, or error handlers that fail open or corrupt existing state. |
 | **General Defects** (`sdd_egm_code_auditor_general`) | `inherit` | Traces concrete inputs, prior states, and call sequences across code and executable prompt/skill files against intended behavior, without a narrow checklist (`🔴 Blocker` and `🟡 Major` only). | Demonstrated wrong behavior that cannot be undone or that defeats the purpose of the code path. |
 | **Prompt Governance** (`sdd_egm_code_auditor_prompt_governance`)<br>*(Skipped if no prompts/GenAI SDKs)* | Lighter | Scans prompts across code, config, and Markdown for unmasked PII/secrets, over-broad tool grants, missing stop conditions, token waste, and shut-down models/SDKs. | Real PII/credentials in prompts, or shut-down model IDs / deprecated AI SDKs. |
-| **Contract & Readability** (`sdd_egm_code_auditor_contract_readability`) | Lighter | Public docstrings (inputs, outputs, errors, thread safety), redundant comments, and misleading identifiers. | Never (`🟡 Major` ceiling). |
+| **Contract & Readability** (`sdd_egm_code_auditor_contract_readability`) | Lighter | Public docstrings (inputs, outputs, errors, thread safety), redundant comments, misleading identifiers, and structural maintainability (nested-grammar regex sprawl, duplicated logic, god-functions, dead helpers). | Never (`🟡 Major` ceiling). |
 
 ---
 
-## 3. Subagent Topology & Base Profiles (`37` Subagents)
+## 3. Subagent Topology & Base Profiles (`38` Subagents)
 
-Each plugin packages **8 user-facing skills**, **37 subagents** (**20 on the model of your session** for deep reasoning and **17 on a lighter model** on Antigravity and Claude Code, or the session/configured `[agents]` model on Codex), and **5 base profiles** under `profiles/`:
+Each plugin packages **8 user-facing skills**, **38 subagents** (**20 on the model of your session** for deep reasoning and **18 on a lighter model** on Antigravity and Claude Code, or the session/configured `[agents]` model on Codex), and **5 base profiles** under `profiles/`:
 
 | Role Category | Count | Base Profile | Subagent IDs |
 | :--- | :--- | :--- | :--- |
 | **Architecture Goldfish** | 10 | `BaseGoldfishProfile.md` | `sdd_egm_gb_yagni`, `sdd_egm_gb_algorithm`, `sdd_egm_gb_subsystem_dag`, `sdd_egm_gb_economics`, `sdd_egm_gb_migration`, `sdd_egm_gb_sre`, `sdd_egm_gb_packaging`, `sdd_egm_gb_security`, `sdd_egm_gb_infrastructure`, `sdd_egm_gb_agentic_safety` |
 | **Design Goldfish** | 8 | `BaseGoldfishProfile.md` | `sdd_egm_gr_zoom_out`, `sdd_egm_gr_comprehension`, `sdd_egm_gr_boundary`, `sdd_egm_gr_hostile_critic`, `sdd_egm_gr_codebase_details`, `sdd_egm_gr_implementation_readiness`, `sdd_egm_gr_operability`, `sdd_egm_gr_conciseness` |
-| **Test & Code Goldfish** | 10 | `BaseGoldfishProfile.md` | `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_test_fidelity`, `sdd_egm_code_auditor_contract_readability`, `sdd_egm_code_auditor_eval_rigor`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_prompt_governance` |
+| **Test & Code Goldfish** | 11 | `BaseGoldfishProfile.md` | `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_test_fidelity`, `sdd_egm_code_auditor_test_maintainability`, `sdd_egm_code_auditor_contract_readability`, `sdd_egm_code_auditor_eval_rigor`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_prompt_governance` |
 | **Spec Critic** | 1 | `BaseVerifierProfile.md` | `sdd_egm_spec_critic` |
 | **Synthesizers** | 4 | `BaseSynthesizerProfile.md` | `sdd_egm_synthesizer_architect`, `sdd_egm_synthesizer_review`, `sdd_egm_synthesizer_code_critic`, `sdd_egm_synthesizer_test_audit` |
 | **Implementers** | 2 | `BaseImplementerProfile.md` | `sdd_egm_red_implementer`, `sdd_egm_green_implementer` |

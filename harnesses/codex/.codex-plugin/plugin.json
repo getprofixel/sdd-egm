@@ -7,7 +7,7 @@
   "interface": {
     "displayName": "SDD-EGM",
     "shortDescription": "Spec-driven AI dev workflows",
-    "longDescription": "Spec-driven development workflows that take software projects from architectural scoping and multi-stage design reviews through Gherkin specifications, SHA-256 test-locked Red-Green TDD, and 28 fresh-context Goldfish review lenses.",
+    "longDescription": "Spec-driven development workflows that take software projects from architectural scoping and multi-stage design reviews through Gherkin specifications, SHA-256 test-locked Red-Green TDD, and 29 fresh-context Goldfish review lenses.",
     "developerName": "Google LLC",
     "category": "Productivity",
     "capabilities": [

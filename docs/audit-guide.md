@@ -16,9 +16,9 @@
 
 # Standalone Codebase & Diff Audits (`/sdd-egm-audit`)
 
-Run SDD-EGM's **3 test goldfish** and **7 code goldfish** on any existing repository, folder, or uncommitted diff (`git`, `hg`, or `jj`) with **zero setup**—no `architecture_brief.md`, `design.md`, or `spec.md` required, and **none of your files are ever edited**.
+Run SDD-EGM's **4 test goldfish** and **7 code goldfish** on any existing repository, folder, or uncommitted diff (`git`, `hg`, or `jj`) with **zero setup**—no `architecture_brief.md`, `design.md`, or `spec.md` required, and **none of your files are ever edited**.
 
-* **0-to-1 Build Workflows**: [**Developer Workflows**](developer-workflows.md) · **Flag Matrix**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **28 Goldfish Rubrics**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors**: **Troubleshooting** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md))
+* **0-to-1 Build Workflows**: [**Developer Workflows**](developer-workflows.md) · **Flag Matrix**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **29 Goldfish Rubrics**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors**: **Troubleshooting** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md))
 
 > **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`. Codex invokes it with `$sdd-egm-audit` (or run `/skills` to pick it from the skills menu).
 
@@ -41,13 +41,14 @@ You can pass structured flags or write what you want in plain English:
 
 ---
 
-## 2. What the 10 Goldfish Critics Check
+## 2. What the 11 Goldfish Critics Check
 
 `/sdd-egm-audit` partitions your target files into **production code**, **unit/integration tests**, **live LLM/agent evals**, and **prompt/agent files**, then runs two audits in sequence:
 
-1. **Test Rigor Audit (3 goldfish)**:
+1. **Test Rigor Audit (4 goldfish)**:
    * **Test Rigor**: Flags tautological assertions, missing boundary or error-path coverage, and tests that still pass when logic breaks.
    * **Test Fidelity**: Verifies tests invoke real production modules (no SUT bypass), checks fake/stub contract fidelity against real dependencies, catches shared state leaks, and flags brittle change-detector expectations.
+   * **Test Maintainability**: Flags hand-rolled regex/lexer DSL parsers or brittle prose stdout scrapers inside tests, unrolled mega-methods, duplicated inline eval validators, and disproportionate helper sprawl (`🟡 Major` ceiling).
    * **Eval Rigor** *(runs automatically when test files call real LLM/agent SDKs)*: Checks live evaluation rubrics, thresholds, and mock masquerading.
    * *Note*: Under `--scope all` (default) or `--scope tests`, executable code with zero test files triggers a `NO_TEST_FILES_GENERATED` blocker—pass `--scope code` when auditing intentionally untested spikes.
 2. **Code Critic Audit (7 goldfish)**:

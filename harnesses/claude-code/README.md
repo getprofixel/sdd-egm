@@ -43,7 +43,7 @@ Validate a local clone with `claude plugin validate /path/to/sdd-egm/harnesses/c
 
 * **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm:sdd-egm-spec-apply` and `/sdd-egm:sdd-egm-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
-* **Models**: 20 agents run on the model of your session (`model: inherit`). The 17 lighter agents run on `sonnet`.
+* **Models**: 20 agents run on the model of your session (`model: inherit`). The 18 lighter agents run on `sonnet`.
 
 ### Permissions
 
@@ -115,8 +115,8 @@ Claude Code puts the plugin name in front of each skill name, so every command s
 | **2. Per Subsystem** | `/sdd-egm:sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
 | **2. Per Subsystem** | `/sdd-egm:sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan) before specs or tests are written. |
 | **2. Per Subsystem** | `/sdd-egm:sdd-egm-spec <subsystem>` | Translates `design.md` into numbered, testable requirements and concrete scenarios (`specs/<subsystem>/spec.md`). |
-| **2. Per Subsystem** | `/sdd-egm:sdd-egm-spec-apply <subsystem>` | Writes failing tests first → 3 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` requirements in `spec.md`. |
-| **Standalone (Zero Setup)** | `/sdd-egm:sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 3 test goldfish and 7 code goldfish on a repo, folder, or uncommitted `git`/`hg`/`jj` diff, and saves its reports in `.sdd_egm_audit/`. |
+| **2. Per Subsystem** | `/sdd-egm:sdd-egm-spec-apply <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` requirements in `spec.md`. |
+| **Standalone (Zero Setup)** | `/sdd-egm:sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 4 test goldfish and 7 code goldfish on a repo, folder, or uncommitted `git`/`hg`/`jj` diff, and saves its reports in `.sdd_egm_audit/`. |
 | **Standalone (Zero Setup)** | `/sdd-egm:sdd-egm-guide [query]` | Explains how the plugin and its skills work, shows a live per-subsystem progress table with the next command to run, looks up flags, or runs `doctor` link checks. |
 
 The guides in the main folder write each command in its short form, such as `/sdd-egm-audit`. In Claude Code, type `/sdd-egm:sdd-egm-audit`.
@@ -130,7 +130,7 @@ The guides in the main folder write each command in its short form, such as `/sd
 | **Command lookup** | [**Command Cheatsheet**](docs/cheatsheet.md) |
 | **Error recovery** | [**Troubleshooting**](docs/troubleshooting.md) |
 | **Workflow guides** | [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) |
-| **Schemas and the 28 goldfish** | [**Technical Reference**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) |
+| **Schemas and the 29 goldfish** | [**Technical Reference**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) |
 | **Slide overview** | [**29-Slide Overview Deck**](https://github.com/google/sdd-egm/blob/main/docs/assets/sdd-egm-overview.pdf) |
 
 ---

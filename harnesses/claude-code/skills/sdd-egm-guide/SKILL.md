@@ -34,9 +34,9 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 
 ### Foundational Tenets
 
-1. **Elephant vs. Goldfish Dichotomy (8 Skills & 37 Subagents)**:
+1. **Elephant vs. Goldfish Dichotomy (8 Skills & 38 Subagents)**:
    * **Elephant (Root Orchestrator)**: Maintains long-horizon context, project memory, user communication, and sequential stage transitions across the entire SDD lifecycle using **8 user-facing skills** (`/sdd-egm:sdd-egm-architect`, `/sdd-egm:sdd-egm-architect-review`, `/sdd-egm:sdd-egm-draft-and-discuss`, `/sdd-egm:sdd-egm-review`, `/sdd-egm:sdd-egm-spec`, `/sdd-egm:sdd-egm-spec-apply`, `/sdd-egm:sdd-egm-audit`, `/sdd-egm:sdd-egm-guide`).
-   * **Goldfish (Ephemeral Subagents)**: Hyper-focused, read-only analytical lenses operating in isolated context windows with zero conversational history to eliminate context pollution, confirmation bias, and hallucinated compromises. Grounded in the **8-skill, 37-subagent** (`8 skills` and `37 subagents`) SDD-EGM architecture with two-tier model attribution (`model: inherit` for 20 reasoning-critical agents and `model: sonnet` for 17 focused extraction/formatting agents).
+   * **Goldfish (Ephemeral Subagents)**: Hyper-focused, read-only analytical lenses operating in isolated context windows with zero conversational history to eliminate context pollution, confirmation bias, and hallucinated compromises. Grounded in the **8-skill, 38-subagent** (`8 skills` and `38 subagents`) SDD-EGM architecture with two-tier model attribution (`model: inherit` for 20 reasoning-critical agents and `model: sonnet` for 18 focused extraction/formatting agents).
 2. **Design vs. Spec Separation**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
    * `spec.md` establishes a lean, formal, authoritative normative requirements contract formulated with RFC 2119 keywords (`MUST`, `SHALL`, `SHOULD`) and concrete Gherkin acceptance criteria (`GIVEN`/`WHEN`/`THEN`) for TDD implementation and verification. It strictly eliminates narrative duplication (`## Overview`, `## Baseline Pre-Conditions`, and discursive descriptions) to conserve token context.
@@ -45,7 +45,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 4. **8-Goldfish Subsystem Design Review**:
    * Concurrent macro architecture, execution grounding, and operability reviews with domain veto power to eliminate architectural oversights, dispatched in parallel waves via `Agent`.
 5. **Two-Phase TDD Audits & Fresh-Worker Lifecycle**:
-   * Pre-Green Test Audit: `sdd-egm-red-implementer` generates failing tests from `spec.md`, audited by the 3-lens Test Audit Swarm (`sdd-egm-synthesizer-test-audit`, `sdd-egm-code-auditor-test-rigor`, `sdd-egm-code-auditor-test-fidelity`, `sdd-egm-code-auditor-eval-rigor`), followed by SHA-256 test locking (`scripts/sdd_egm_test_lock.py`) before production code is authored.
+   * Pre-Green Test Audit: `sdd-egm-red-implementer` generates failing tests from `spec.md`, audited by the 4-lens Test Audit Swarm (`sdd-egm-synthesizer-test-audit`, `sdd-egm-code-auditor-test-rigor`, `sdd-egm-code-auditor-test-fidelity`, `sdd-egm-code-auditor-test-maintainability`, `sdd-egm-code-auditor-eval-rigor`), followed by SHA-256 test locking (`scripts/sdd_egm_test_lock.py`) before production code is authored.
    * Post-Green Code Audit: `sdd-egm-green-implementer` implements minimal production code under test write-locks (every Green turn runs in a fresh `sdd-egm-green-implementer`, which receives the 4-Part Handover Context after its first turn; Step 5 behavioral repair rounds first add regression tests via a fresh `sdd-egm-red-implementer`), followed by the 7-lens Code Critic Swarm (`sdd-egm-synthesizer-code-critic`).
 
 ---
@@ -151,7 +151,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 **Trigger**: Activated for conceptual inquiries regarding SDD-EGM architecture, design philosophy, or verification mechanisms.
 
 **Execution Steps**:
-1. Answer the developer's conceptual inquiry using the **Foundational Tenets** (Items 1–5 above: Elephant vs. Goldfish 8-skill / 37-subagent partitioning, `design.md` vs. `spec.md` separation, 10-lens architecture review, 8-Goldfish design review, and hermetic Red-Green TDD with SHA-256 test locking).
+1. Answer the developer's conceptual inquiry using the **Foundational Tenets** (Items 1–5 above: Elephant vs. Goldfish 8-skill / 38-subagent partitioning, `design.md` vs. `spec.md` separation, 10-lens architecture review, 8-Goldfish design review, and hermetic Red-Green TDD with SHA-256 test locking).
 2. Link to `{openspec_root}/specs/`, `"${CLAUDE_PLUGIN_ROOT}/docs/cheatsheet.md"`, `"${CLAUDE_PLUGIN_ROOT}/docs/troubleshooting.md"`, and `"${CLAUDE_PLUGIN_ROOT}/README.md"`. The workflow guides are not installed with the plugin; for those, refer the developer to the `docs/` folder of https://github.com/google/sdd-egm.
 
 ---
@@ -162,7 +162,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 
 **Execution Steps**:
 1. **Render Concise Command Card**:
-   * Provide exact invocation syntax, parameter definitions (`<cut>` / `<subsystem_slug>`), input prerequisites, and generated output deliverables across all 8 skills and 37 subagents.
+   * Provide exact invocation syntax, parameter definitions (`<cut>` / `<subsystem_slug>`), input prerequisites, and generated output deliverables across all 8 skills and 38 subagents.
 2. **Reference Command Matrix**:
    * Read and refer to `"${CLAUDE_PLUGIN_ROOT}/docs/cheatsheet.md"` (and `"${CLAUDE_PLUGIN_ROOT}/docs/troubleshooting.md"` when troubleshooting an error).
 3. **Permission Setup**:

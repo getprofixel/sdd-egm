@@ -110,7 +110,7 @@ The `/sdd-egm-spec-apply` skill orchestrates the hermetic Red-Green Test-Driven 
 
 #### Track A: Procedural Tracks (`module`, `container_service`)
 1. **Test Rigor Audit & Remediation (Step 3.5)**:
-   * Look up and execute §Step 3 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/module.md"` (or `container-service.md`; read it if not already loaded in Step 1.2): dispatch `sdd_egm_synthesizer_test_audit`, and if `Status == "CHANGES_REQUESTED"`, remediate via `sdd_egm_red_implementer`, stage and amend only `<target_test_files>` in the Red baseline commit (Rule 9), and re-verify the Test Rigor audit until `Status == "APPROVED"`.
+   * Look up and execute §Step 3 of `"<plugin_root>/skills/sdd-egm-spec-apply/references/module.md"` (or `container-service.md`; read it if not already loaded in Step 1.2): dispatch delta-scoped `sdd_egm_synthesizer_test_audit`, halt and escalate to the engineer if `Status == "ESCALATE_SPEC_CONFLICT"`, or if `Status == "CHANGES_REQUESTED"`, remediate via `sdd_egm_red_implementer`, stage and amend only `<modified_test_files>` in the Red baseline commit (Rule 9), and re-verify the delta-scoped Test Rigor audit until `Status == "APPROVED"`.
 2. **Present Confirmation 1 & STOP**:
    * Present interactive options in chat and wait for user response:
      - `1. Proceed to Green Phase (Recommended)`
