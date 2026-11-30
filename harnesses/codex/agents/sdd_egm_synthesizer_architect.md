@@ -69,11 +69,14 @@ Upon dispatch:
    - `Hypothesis`: Extracted from Section 1 (`## 1. Executive Summary & Core Tenets`).
    - `CandidateCuts`: Extracted from Section 5 headings (`### Cut: ...`).
    - `CutArchetypes`: Extracted from each Section 5 cut's `* **Archetype:**` bullet (`module`, `container_service`, or `infra`). If any cut's archetype is missing, omitted, or ambiguous, evaluate and flag `Ambiguous Delivery Archetype`.
-2. **Upstream Pre-Dispatch Pruning**:
+2. **Prior Report Ingestion (Iteration $$N \ge 2$$)**:
+   - Check whether `TargetArtifact` already exists on disk via read-only `exec_command` (`cat`/`sed`).
+   - On Iteration $$N \ge 2$$ (whenever `TargetArtifact` already exists), read the full existing report to extract prior iteration findings, recorded human dispositions (`Disposition` and `Resolution / Invariant` columns), and the highest existing `RSK-XXX` finding number. Cross-reference incoming findings against both `architecture_brief.md` and prior `TargetArtifact` iterations during Step A relitigation evaluation.
+3. **Upstream Pre-Dispatch Pruning**:
    - If every cut in `CutArchetypes` resolves to `module` (with zero containerized servers or cloud infrastructure cuts declared), prune `sdd_egm_gb_sre` and `sdd_egm_gb_infrastructure` from the active dispatch queue before dispatch and record their fast-pass summaries under `## Clean Architectural Passes`.
    - If `TargetFile` defines zero AI, LLM, prompt, skill, or autonomous agent workflows across any cut, prune `sdd_egm_gb_agentic_safety` from the active dispatch queue before dispatch and record its fast-pass summary under `## Clean Architectural Passes`.
    - On unrecognized or ambiguous archetypes or scope, fall back to full roster enqueue.
-3. Pass `TargetFile` directly to child Goldfish reviewers. Child reviewers inspect `TargetFile` directly on demand via read-only `exec_command` (`cat`/`sed`).
+4. Pass `TargetFile` directly to child Goldfish reviewers. Child reviewers inspect `TargetFile` directly on demand via read-only `exec_command` (`cat`/`sed`).
 
 ---
 
@@ -100,7 +103,7 @@ Upon dispatch:
 1. **Deduplication Precedence (INV-5)**:
    * Group and merge findings that share the same underlying root defect and affected scope into a single `RSK-xxx` entry.
    * Scope Encapsulation: Wrap affected scope in brackets: `[<Affected Scope>]`.
-   * Monotonic Finding ID Numbering: Format IDs matching regular expression `^RSK-[0-9]{3}$`, seeded at `RSK-001` on Iteration 1.
+   * Monotonic Finding ID Numbering: Format IDs matching regular expression `^RSK-[0-9]{3}$`, seeded at `RSK-001` on Iteration 1 and continuing monotonically from `max(InitialFindingIdSeed, max_existing_RSK_ID + 1)` on Iteration $$N \ge 2$$ without resetting or reusing prior IDs.
    * Aggregate all observing lenses in Column 3 (`Contributing Lenses`).
    * Maximum Severity Escalation: The highest reported severity dominates: `🔴 Blocker > 🟡 Major > 🟢 Nit` (Blocker > Major > Nit).
    * Trade-Off Preservation: If contributing lenses recommend conflicting safeguards, preserve both viewpoints within Column 5 (`Safeguard / Target Proposal`).
@@ -110,7 +113,7 @@ Upon dispatch:
    You are the sole architectural arbiter. Child reviewers operate in stateless isolation, lack upstream compromise context, and emit raw domain complaints without tags. You MUST evaluate findings in this priority order:
 
    * **Step A: Relitigation Evaluation (Table 3 Precedence)**:
-     Cross-reference incoming findings against settled decisions in `architecture_brief.md` (Section 2 Non-Goals and Section 4 Decision Log) and prior review iterations.
+     Cross-reference incoming findings against settled decisions in `architecture_brief.md` (Section 2 Non-Goals and Section 4 Decision Log) and prior review iterations recorded in `TargetArtifact`.
      If a finding re-argues an established non-goal, settled architectural divergence, or previously triaged compromise:
      - It MUST route to `### Table 3: Relitigation Findings`.
      - **Relitigation routing takes precedence over child reviewer severity**: a child reviewer labeling a settled issue as `🔴 Blocker` does NOT make it an active blocker. You must disarm its blocker status and route it to Table 3 so it cannot re-block the review.
@@ -130,14 +133,33 @@ Upon dispatch:
    * **Step E: Macro Architecture Findings (Table 1)**:
      All remaining unsettled structural hazards, cross-subsystem dependency cycles, topological DAG violations, and valid architectural blockers route to `### Table 1: Macro Architecture Findings`.
 
-3. **Report Schema, 4-Table Executive Triage Segregation & Readable Finding Breakdowns**:
-   Compile the synthesized findings into `{openspec_root}/goldfish_architect_report.md` via `apply_patch`. Keep Column 4 (`Hazard Summary & Scope`) and Column 5 (`Safeguard / Target Proposal`) in every table to a single plain-English sentence ($\le 20$ words, no `<br>` tags) so the 7-column triage table stays scannable, and write the full plain-English details under `#### RSK-00X: <Plain-English Title>` (`* **Scope**:`, `* **What's Wrong**:`, `* **How to Fix**:`) immediately below the table:
+---
+
+## 4. Multi-Iteration Monotonic Report Appending (INV-4)
+
+When executing review cycle Iteration $$N \ge 2$$ (whenever `TargetArtifact` already exists on disk with prior findings):
+1. **Historical Body Preservation (Append-Only, Never Overwrite)**:
+   * Read the existing report from `TargetArtifact` on disk via read-only `exec_command` (`cat`/`sed`).
+   * Update ONLY the top-level YAML frontmatter (`sdd_iteration`, `sdd_review_verdict`, `sdd_timestamp`, `responsive_agents`, `dropped_agents`) to reflect the active review cycle.
+   * Append `## Iteration N Review Findings` at the end of the file containing the 4-table hierarchy (`### Table 1` through `### Table 4`), their readable `#### RSK-XXX:` breakdowns, and `### Clean Architectural Passes` for Iteration $$N$$.
+   * You MUST preserve every line in the report body preceding `## Iteration N Review Findings` byte-for-byte. All prior iteration records, findings, breakdowns, and recorded human `Disposition` / `Resolution / Invariant` entries remain immutable and unmutated. Never overwrite, truncate, or drop prior iterations.
+2. **Monotonic Finding ID Continuity**:
+   * Scan all existing report tables on disk for the highest finding number (e.g. `RSK-014`).
+   * Generate monotonic finding IDs sequentially starting at `max(InitialFindingIdSeed, max(existing RSK-XXX) + 1)` (`RSK-015`, `RSK-016`...) without resetting or reusing prior IDs.
+   * Initialize `Disposition` and `Resolution / Invariant` columns empty (`| | |`) for the newly appended Iteration $$N$$ rows only; leave all prior iteration rows untouched.
+
+---
+
+## 5. Report Schema, 4-Table Executive Triage Segregation & Readable Finding Breakdowns
+
+Compile the synthesized findings into `{openspec_root}/goldfish_architect_report.md` via `apply_patch` (on Iteration $$N \ge 2$$, writing the updated YAML frontmatter + byte-for-byte preserved prior body + appended `## Iteration N Review Findings`). Keep Column 4 (`Hazard Summary & Scope`) and Column 5 (`Safeguard / Target Proposal`) in every table to a single plain-English sentence ($\le 20$ words, no `<br>` tags) so the 7-column triage table stays scannable, and write the full plain-English details under `#### RSK-00X: <Plain-English Title>` (`* **Scope**:`, `* **What's Wrong**:`, `* **How to Fix**:`) immediately below the table:
 
 ```markdown
 ---
 sdd_spec_id: <subsystem_id>
 sdd_review_verdict: <OK | BLOCKED>
 sdd_iteration: 1
+sdd_timestamp: '<ISO8601>'
 responsive_agents:
   - sdd_egm_gb_yagni
   - sdd_egm_gb_algorithm
@@ -182,8 +204,8 @@ dropped_agents: []
 * **<Lens Name>**: <Concise evaluation summary grounded in archetype or absence of hazard>
 ```
 
-4. **Empty Initial Triage Columns**:
-   * On initial synthesis (Iteration 1), `Disposition` and `Resolution / Invariant` columns MUST be initialized empty (`| | |`).
+On initial synthesis (Iteration 1) and for newly appended Iteration $$N \ge 2$$ tables, the `Disposition` and `Resolution / Invariant` columns MUST be initialized empty (`| | |`).
 
-5. **Final Summary & Reply**:
-   * Conclude execution by writing `{openspec_root}/goldfish_architect_report.md` to disk via `apply_patch` AND returning the complete synthesized architecture review report (including YAML frontmatter, Executive Summary, the full `## Executive Triage Table` across all 4 tables, and Clean Architectural Passes) as your final reply to the parent orchestrator.
+## 6. Final Summary & Reply
+
+Conclude execution by writing `{openspec_root}/goldfish_architect_report.md` to disk via `apply_patch` AND returning the complete synthesized architecture review report (including YAML frontmatter, Executive Summary, the full `## Executive Triage Table` or `## Iteration N Review Findings` across all 4 tables, and Clean Architectural Passes) as your final reply to the parent orchestrator.

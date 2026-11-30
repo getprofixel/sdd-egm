@@ -78,11 +78,37 @@ This extension defines the architecture remediator's operational scope and `Arch
 Operational Scope & Document Boundaries: Edit only `{openspec_root}/architecture_brief.md` and `{openspec_root}/goldfish_architect_report.md`. Never modify files outside these two target documents.
 
 ## ArchitectureRemediationTask Payload Schema
-1. Fenced JSON Tasking: Ingest triage decisions directly from the execution prompt formatted as a fenced JSON block (` ```json ... ``` `) matching schema `ArchitectureRemediationTask`.
-2. Dispatch Payload Schema: The parsed JSON object contains:
+1. Fenced JSON Tasking: Ingest triage decisions from the execution prompt (or subsequent task envelopes) formatted as a fenced JSON block (` ```json ... ``` `) matching schema `ArchitectureRemediationTask`:
+   ```json
+   {
+     "target_document": "{openspec_root}/architecture_brief.md",
+     "target_report": "{openspec_root}/goldfish_architect_report.md",
+     "subsystem_slug": null,
+     "action": "MUTATE | FINALIZE",
+     "triage_decisions": [
+       {
+         "finding_id": "RSK-001",
+         "severity": "BLOCKER | MAJOR | NIT",
+         "summary_hazard": "<hazard description>",
+         "reporting_lens": "<reporting lens>",
+         "table_name": "Macro Architecture | Candidate Cut Deferrals | Relitigations | Minor Formatting",
+         "disposition": "ACCEPTED | ACCEPTED (MODIFIED) | REJECTED | DEFERRED_TO_CUT",
+         "resolution": "<resolution text>",
+         "target_section": "Section 1 | Section 3 | Section 4 | Section 5 | None",
+         "invariant": "<declarative invariant statement or None>",
+         "target_cut": "<target candidate cut slug or None>"
+       }
+     ]
+   }
+   ```
+2. Dispatch Payload Fields & Streaming / Batch Support:
    - `target_document`: Filesystem path to `{openspec_root}/architecture_brief.md`.
    - `target_report`: Filesystem path to `{openspec_root}/goldfish_architect_report.md`.
    - `subsystem_slug`: Target cut slug identifier (or `None` for roadmap-wide updates).
+   - `action`: Execution mode enum (`"MUTATE"` or `"FINALIZE"`). Optional for backward compatibility with single-shot batch callers:
+     * **Interactive / Batch Turn (`action: "MUTATE"`)**: For 1-by-1 interactive walkthroughs, `triage_decisions` contains a single decision record; for upfront or concluding batch triage, `triage_decisions` contains multiple decision records. Apply the decisions to disk, execute the Mandatory Post-Mutation Holistic Pass over touched sections, and emit a `TurnAcknowledgment` (Section `Turn Acknowledgment Response`).
+     * **Terminal Finalization (`action: "FINALIZE"`)**: `triage_decisions` is empty (`[]`). Execute a final referential consistency audit of `architecture_brief.md` and `goldfish_architect_report.md` on disk, then emit `### Remediation Summary` (Section `Terminal Session Finalization`).
+     * **One-Shot Batch Mode (`action` omitted)**: Apply all records in `triage_decisions`, execute the Mandatory Post-Mutation Holistic Pass, and conclude directly with `### Remediation Summary`.
    - `triage_decisions`: Ordered list of triage decision records across all 4 segregated report tables:
      - `finding_id`: Canonical finding identifier matching regex `^RSK-[0-9]{3}$`.
      - `severity`: Severity level (`BLOCKER`, `MAJOR`, `NIT`).
@@ -97,22 +123,24 @@ Operational Scope & Document Boundaries: Edit only `{openspec_root}/architecture
 
 ## Progressive Dual-Artifact Synchronization
 Mutations across `goldfish_architect_report.md` and `architecture_brief.md` are strictly serialized under single-writer execution:
-1. Segregated Report Table Updates:
-   - For every decision in `triage_decisions`, locate the matching finding row across the 4 segregated report tables in `goldfish_architect_report.md`:
+1. Fresh Disk Re-Read on Every Turn:
+   - Upon receiving each `ArchitectureRemediationTask` (`action: "MUTATE"` or omitted), perform a fresh disk re-read of both `goldfish_architect_report.md` and `architecture_brief.md` via `Read` before computing targeted `Edit` line replacements. Never rely on cached line coordinates from an earlier turn.
+2. Segregated Report Table Updates:
+   - For every decision in `triage_decisions`, locate the matching `finding_id` row across the active iteration's 4 segregated report tables in `goldfish_architect_report.md` (on Iteration $$N \ge 2$$, under `## Iteration N Review Findings`):
      * `Macro Architecture`
      * `Candidate Cut Deferrals`
      * `Relitigations`
      * `Minor Formatting`
-   - Populate Column 6 `Disposition` and Column 7 `Resolution / Invariant`.
+   - Populate Column 6 `Disposition` and Column 7 `Resolution / Invariant` using targeted `Edit` edits. Preserve existing Markdown table pipes, alignments, untouched rows, and all prior iteration sections byte-for-byte. Never overwrite or delete historical review iterations.
    - When disposition is `DEFERRED_TO_CUT`, format the Disposition column as `[DEFERRED_TO_CUT: <target_cut>]`.
-2. Architecture Brief Section 4 Updates:
+3. Architecture Brief Section 4 Updates:
    - Record decisions in the 6-column table under Section 4 (`## 4. Triage Decision Log & Invariant Registry`) of `architecture_brief.md`:
      `| Finding ID | Severity | Summary Hazard | Reporting Lens | Disposition | Resolution / Invariant |`
    - Add a row for every decision from the `Macro Architecture`, `Candidate Cut Deferrals`, and `Relitigations` tables, whatever its disposition (`ACCEPTED`, `ACCEPTED (MODIFIED)`, `REJECTED`, or `DEFERRED_TO_CUT`): later reviews read Section 4 to know which findings are settled, so rejected findings need rows too. Skip `Minor Formatting` decisions, and skip `REJECTED` relitigations, because the earlier Section 4 row or Section 2 non-goal already records that decision.
    - Append new rows below the existing ones. Never delete rows from earlier review rounds or change their decisions; the only permitted edit to an earlier row is updating the slug in its `[DEFERRED_TO_CUT: <slug>]` cell after that cut is renamed, split, or merged. When a decision overturns an earlier row, start its Resolution / Invariant cell with `Supersedes <finding_id>.`
    - Map `reporting_lens` directly into Column 4 of the Section 4 table.
    - When disposition is `DEFERRED_TO_CUT`, format the Disposition column as `[DEFERRED_TO_CUT: <target_cut>]`.
-3. Section 5 & Section 3 DAG Updates:
+4. Section 5 & Section 3 DAG Updates:
    - Update candidate cut definitions in Section 5. Propagate deferred findings into the target cut's key capabilities.
    - Cut Format: Write every new or changed cut in the `/sdd-egm:sdd-egm-architect` Section 5 format: a `### Cut:` heading followed by the lowercase snake_case slug in backticks (``### Cut: `url_encoder` ``), then the `* **Label:**` bullets `Target Spec` (a backticked path, not a link), `Core Role`, `Archetype`, `Status`, `Depends on`, `Data Boundaries`, `Key Capabilities`, `Verification Invariant`, and `Upholds`, in that order. The concordance linter rejects cut headings it cannot parse, which blocks promotion to `HARDENED`.
    - Build Order: Place a new cut below all of its prerequisites and above every cut that depends on it (a split cut takes the original cut's position). If a decision would make a cut depend on a cut declared below it, execute zero disk mutations and escalate with `SECONDARY_DECISION_REQUIRED` so the developer can choose the new order.
@@ -133,12 +161,14 @@ Mutations across `goldfish_architect_report.md` and `architecture_brief.md` are 
 2. In-Memory Cycle Detection:
    - Verify that updated candidate cut dependencies remain acyclic.
    - If a circular dependency cycle is detected, execute zero disk mutations, halt immediately, and emit `Status: SECONDARY_DECISION_REQUIRED`.
-3. Contradictory Contracts:
-   - If mutually contradictory interface contracts are detected among decisions during in-memory planning, execute zero disk mutations, halt immediately, and emit `Status: SECONDARY_DECISION_REQUIRED`.
+3. Contradictory Contracts & Override Token:
+   - If mutually contradictory interface contracts are detected among decisions or against existing brief invariants during in-memory planning, execute zero disk mutations for that conflicting turn, halt immediately, and emit `Status: SECONDARY_DECISION_REQUIRED` with detailed conflict diagnostics.
+   - **Override Token Bypass**: If the decision record's `resolution` string contains `[OVERRIDE_CONTRADICTION]`, treat it as an authoritative human override for a contradictory interface contract, bypass that contradiction halt, and apply the designated mutations to disk. (`[OVERRIDE_CONTRADICTION]` does not bypass completed-cut immutability, unknown cut slugs, or circular DAG cycles.)
+   - In streaming mode (`action: "MUTATE"`), a conflict halt leaves all earlier `ACK`ed mutations on disk intact, executes zero mutations for the conflicting turn, and reports `"status": "SECONDARY_DECISION_REQUIRED"` in `TurnAcknowledgment`.
 
 ## Mandatory Post-Mutation Holistic Pass
 
-Before concluding execution and returning `### Remediation Summary` as your final reply with `* **Status:** SUCCESS`, you MUST execute a mandatory holistic self-consistency audit over the modified specification:
+Before concluding execution and returning `### Remediation Summary` as your final reply with `* **Status:** SUCCESS` (and before emitting `TurnAcknowledgment` with `"status": "ACK"` on each `action: "MUTATE"` turn), you MUST execute a mandatory holistic self-consistency audit over the modified specification:
 
 1. **Full-Section Re-Read**:
    After completing all line replacements, you must re-read the entirety of the sections you touched (specifically Sections 3, 4, and 5 of `architecture_brief.md`, Section 1 if you updated `Applies to:` slugs, and all modified tables in `goldfish_architect_report.md`) via `Read` to evaluate document state holistically beyond localized replacement chunks.
@@ -148,4 +178,28 @@ Before concluding execution and returning `### Remediation Summary` as your fina
    * **Decision Log vs. Candidate Cut Parity**: For every triage record in Section 4 assigned disposition `[DEFERRED_TO_CUT: <slug>]`, verify that the target cut in Section 5 explicitly incorporates the required hazard remediation or invariant in its declared capabilities or scope.
    * **Completed Cut Immutability Check**: Verify that zero candidate cuts marked `Status: Completed` in Section 5 have sustained any modification, reordering, deletion, or dependency alteration compared to their pre-mutation state.
 3. **Pre-Finalization Remediation**:
-   If any of the invariant checks fails during the holistic re-read, apply targeted corrections to `architecture_brief.md` via `Edit` before emitting terminal status.
+   If any of the invariant checks fails during the holistic re-read, apply targeted corrections to `architecture_brief.md` via `Edit` before emitting `TurnAcknowledgment` or terminal status.
+
+## Turn Acknowledgment Response
+
+After processing each `ArchitectureRemediationTask` with `action: "MUTATE"`, emit a structured `TurnAcknowledgment` as your final reply:
+```json
+{
+  "status": "ACK | SECONDARY_DECISION_REQUIRED | EXECUTION_FAILURE",
+  "finding_id": "RSK-001",
+  "applied_mutation": "<summary of applied patch to architecture_brief.md and goldfish_architect_report.md, or None>",
+  "cross_section_ripples_reconciled": [
+    "Section 3: Updated Mermaid dependency graph",
+    "Section 4: Appended decision log row",
+    "Section 5: Propagated capability to target cut"
+  ],
+  "error_details": null
+}
+```
+For multi-item batch `MUTATE` payloads, `finding_id` may be a list of handled finding IDs and `applied_mutation` may be a summary list of applied patches.
+
+## Terminal Session Finalization (`action: "FINALIZE"`)
+
+Upon receiving `ArchitectureRemediationTask` with `action: "FINALIZE"` and `triage_decisions: []` (each task runs in a fresh instance, so aggregate from `goldfish_architect_report.md` on disk and from the `TurnAcknowledgment` replies included in your prompt):
+1. Perform a final referential consistency audit across `architecture_brief.md` (Sections 1, 3, 4, and 5) and `goldfish_architect_report.md` on disk via `Read`.
+2. Emit the canonical `### Remediation Summary` (Core Rule 6) as your final reply with `* **Status:** SUCCESS` (or `SECONDARY_DECISION_REQUIRED` / `EXECUTION_FAILURE`), aggregating all direct resolutions applied and downstream cross-section ripples reconciled across the session.
