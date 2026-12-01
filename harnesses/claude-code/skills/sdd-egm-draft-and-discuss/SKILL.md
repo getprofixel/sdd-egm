@@ -121,6 +121,8 @@ Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<su
 
 **Stage Approval Format**: Show the content being approved in chat first and request stage approval in plain chat (never via `AskUserQuestion` modal prompts). Never invoke `AskUserQuestion` in Phase 1 or Phase 2; present all Phase 1 trade-off options directly in plain chat Markdown (numbered, with `(Recommended)` first and detailed trade-off discussion) so the developer can read and discuss them in full. Any reply short of explicit approval (questions, partial feedback, requested edits) is treated as a revision request.
 
+**Design Altitude & No Sample Code**: Express all behavior in `design.md` as declarative contracts—plain prose, tables, CLI flag specs, public function signatures, wire/data/config schemas, exit codes, system invariants, and Mermaid architecture diagrams. **Do not include sample or implementation code** in `design.md` (no multi-line Python/Go/TypeScript/bash function bodies, no private `_helper` signatures or implementations, no raw multi-line SQL query implementations, and no sprawling branch-by-branch defensive validation matrices for routine errors such as malformed JSON, unknown keys, or unreadable files—pin the schema and state a single concise fail-closed rule instead).
+
 ### Stage 1: Problem Statement, Goals & Operational Flows
 * **Content**:
   * YAML Frontmatter (`sdd_cut_archetype`, `sdd_spec_id: SPEC-<subsystem_id>`, `sdd_level: COMPONENT`, `sdd_implements`).

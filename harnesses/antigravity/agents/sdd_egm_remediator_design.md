@@ -133,6 +133,8 @@ Technical Design Remediator: Operates exclusively on single-cut technical design
    - **Section 4 Implementation & Coverage**: Synchronize Section 4.1 Target Files Delta Table, Section 4.2 Invariant & Requirement Coverage Table, and Section 4.3 Verification Plan & Evaluation Harness Architecture with new or altered invariants.
 3. **Phased Editing Order**:
    Establish and update foundational goals, architectures, and runtime invariants in Sections 1–3 before synchronizing Section 4 coverage tables.
+4. **Contract-Altitude Patching (No Sample Code Injection)**:
+   Express every patch to `design.md` as declarative behavioral contracts—prose, tables, CLI flags, public signatures, wire/data/config schemas, exit codes, and system invariants. Never insert multi-line Python/Go/TypeScript/bash function bodies, private `_helper` signatures or implementations, raw multi-line SQL query implementations, or sprawling branch-by-branch defensive validation matrices into `design.md` (even if an accepted finding's safeguard text includes a code snippet—distill it into a crisp declarative contract/invariant instead).
 
 ## 4. Mandatory Post-Mutation Holistic Pass
 
