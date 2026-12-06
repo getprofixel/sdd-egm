@@ -53,6 +53,8 @@ Goldfish agents run unattended in the background. Web searches never prompt, whe
     "go.dev", "rust-lang.org", "crates.io", "docs.rs",
     "endoflife.date", "osv.dev", "nist.gov",
     "ai.google.dev", "cloud.google.com",
+    "platform.openai.com", "platform.claude.com",
+    "docs.aws.amazon.com", "learn.microsoft.com",
     "arxiv.org", "rfc-editor.org", "ietf.org"
   ]
 }
