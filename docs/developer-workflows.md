@@ -30,8 +30,8 @@ Pick the entry point that matches your starting state and project size:
 
 | Task | Workflow | Steps Skipped |
 | :--- | :--- | :--- |
-| **Pre-PR check on uncommitted changes** (`git`, `hg`, or `jj`) | `/sdd-egm-audit --diff` *(see [**Audit Guide**](audit-guide.md))* | All spec/design steps; edits none of your files |
-| **Audit an unfamiliar repo or ask a targeted risk question** | `/sdd-egm-audit src/agent --focus "can untrusted email content trigger tool calls?"` *(pass `--scope code` if no tests yet; see [**Audit Guide**](audit-guide.md))* | All spec/design steps |
+| **Pre-PR check on uncommitted changes** (`git`, `hg`, or `jj`) | `/sdd-egm-audit --diff` *(see [**Audit Guide**](audit-guide.md))* | All design steps; edits none of your files |
+| **Audit an unfamiliar repo or ask a targeted risk question** | `/sdd-egm-audit src/agent --focus "can untrusted email content trigger tool calls?"` *(pass `--scope code` if no tests yet; see [**Audit Guide**](audit-guide.md))* | All design steps |
 | **Stress-test an existing RFC or plan Markdown file** | `/sdd-egm-review plans/auth_refactor.md` | `architect`, `architect-review`, `draft-and-discuss` |
 | **Smaller self-contained project or single feature** (e.g., an email bot, a metrics dashboard, or one CLI/API tool) | `/sdd-egm-draft-and-discuss "<idea>"` → `/sdd-egm-review <subsystem>` → `/sdd-egm-build <subsystem>` | `architect`, `architect-review` (no multi-subsystem brief needed) |
 | **Add a new subsystem to an existing `architecture_brief.md`** | `/sdd-egm-draft-and-discuss "<new subsystem>"` *(do **not** re-run `architect`, which replaces the brief)* → `/sdd-egm-review <subsystem>` → `build` | `architect`, `architect-review` |
@@ -99,7 +99,7 @@ SDD-EGM doesn't require a plugin config file or force a Python-only project layo
 * **Your repo's linters & typecheckers run *before* code review or human sign-off**: If your project already configures `ruff` or `mypy` (Python), `eslint` (TypeScript/JS), `cargo clippy` (Rust), `hadolint` (`container_service`), or `terraform`/`tofu fmt` & `validate` (`infra`), `/sdd-egm-build` runs them automatically on modified files and makes the coding agent fix every violation before the 7 code goldfish or you ever review the diff. On a brand-new 0-to-1 repo with no linters set up yet, missing language linters are skipped cleanly without blocking you.
 * **Works with both `tests/` folders and co-located test files**: Whether your language puts tests in a `tests/` directory (Python, JS/TS) or right beside source code (`foo_test.go` in Go, `src/*.test.ts` in TypeScript), `/sdd-egm-build` automatically locks only the test files and fixtures while leaving your source files editable.
   * *One Rust note*: Put Rust tests for SDD-EGM subsystems in `tests/*.rs` rather than inline `#[cfg(test)]` blocks inside `src/*.rs`—because test locking works at the file level, locking `src/lib.rs` would also lock the production code inside it.
-* **Works in single-app repos and monorepos**: Design and spec docs live in `docs/openspec/` by default (or `.openspec/` if present), and inside a monorepo subproject they stay scoped to `<subproject>/docs/openspec/` so separate packages never collide.
+* **Works in single-app repos and monorepos**: Design docs live in `docs/openspec/` by default (or `.openspec/` if present), and inside a monorepo subproject they stay scoped to `<subproject>/docs/openspec/` so separate packages never collide.
 
 ---
 

@@ -16,7 +16,7 @@
 
 # Guided Builder Playbook (Plain-English Walkthrough)
 
-This guide is for PMs, analysts, researchers, and anyone who wants a plain-English, step-by-step walkthrough of **SDD-EGM**—without needing to write code, tests, or formal specs by hand.
+This guide is for PMs, analysts, researchers, and anyone who wants a plain-English, step-by-step walkthrough of **SDD-EGM**—without needing to write code or tests by hand.
 
 * **Prefer a visual flip-through first?** Open the [**28-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf).
 * **Auditing existing code instead of building from scratch?** See the [**Standalone Audit Guide**](audit-guide.md).

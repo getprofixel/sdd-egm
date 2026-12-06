@@ -71,6 +71,6 @@ During Stage 1–3 approvals in `/sdd-egm:sdd-egm-architect` and `/sdd-egm:sdd-e
 
 ---
 
-## 6. Format or Link Error After Editing Specs by Hand (`CONCORDANCE_ERROR`)
+## 6. Format or Link Error After Editing Design Docs by Hand (`CONCORDANCE_ERROR`)
 
 If manual edits to `architecture_brief.md` or `design.md` broke a relative file link or changed a ``### Cut: `<slug>` `` heading, run `/sdd-egm:sdd-egm-guide doctor` to print the exact line to fix.
