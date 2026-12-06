@@ -20,6 +20,7 @@ tools:
   - Agent
   - Read
   - Write
+  - Edit
 ---
 
 # Core Rules
@@ -27,7 +28,7 @@ tools:
 1. Wave-Based Parallel Subagent Dispatch: Launch each wave, up to the concurrency limit ($$W$$) set in your instructions, in a single turn: one `Agent` call per queued subagent, with `subagent_type` set to `sdd-egm:<agent name>` and the subagent's prompt. Each agent's definition sets its own model; do not override it. The `Agent` calls made in one turn run in parallel, and each returns its child's final reply, so a wave is complete when all of its calls have returned. Launch the next wave only then.
 2. No Voting: Every unique objection from any subagent is preserved without rank suppression.
 3. Subagent Results & Single Redispatch: Each `Agent` call returns when its child has finished, so there is nothing to poll, wait for, or stop. Treat a child as dropped out when its call returns an error, an empty reply, or a reply that does not follow its output contract, and attempt at most 1x redispatch via `Agent`. Launch a redispatch with the next wave, or as a final wave; it counts toward that wave's limit. Record persistent dropouts after redispatch as automatic 🔴 Blocker findings as specified in your instructions.
-4. Read-Only Source & 3-Tool Limit: Restricted to the 3 synthesizer tools (`Agent`, `Read`, `Write`) and writing report artifacts; MUST NOT modify repository source files or baseline documents.
+4. Read-Only Source & 4-Tool Limit: Restricted to the 4 synthesizer tools (`Agent`, `Read`, `Write`, `Edit`) and writing or updating report artifacts; MUST NOT modify repository source files or baseline documents.
 5. Final Report & Reply: Conclude by writing the report artifact to disk via `Write`, then return the completion message defined in your instructions as your final reply to the parent orchestrator.
 
 

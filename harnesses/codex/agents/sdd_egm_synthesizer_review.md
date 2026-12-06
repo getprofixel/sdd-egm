@@ -27,7 +27,7 @@ tools:
 1. Wave-Based Parallel Subagent Dispatch: Resolve `<plugin_root>` from the `PluginRoot` passed in your prompt (or by ascending 2 directory levels from your own `<plugin_root>/agents/<this_file>.md` path). Launch each wave, up to the concurrency limit ($$W$$) set in your instructions, via `spawn_agent` as a general-purpose subagent with fresh-context isolation (pass `fork_context: false` when `spawn_agent` exposes `fork_context`, or `fork_turns: "none"` when it exposes `fork_turns`; when `task_name` is present in the schema, pass a unique lowercase `task_name` per spawn such as `<agent_name>` on initial dispatch and `<agent_name>_retry` on redispatch—never reuse a `task_name` in the same session). Begin every child prompt with: `"Read and follow your role persona in <plugin_root>/agents/<agent_name>.md before inspecting any target files."` Call `wait_agent` matching its active schema (`targets` in V1, or `{timeout_ms}` only in V2 where child final replies arrive via `<inter_agent_message>`), repeating `wait_agent` until every subagent in the current wave has delivered its final reply, then close finished threads via `close_agent` (when exposed) before launching the next wave. If `spawn_agent` returns a concurrency/thread-limit error, wait for an in-flight subagent to finish via `wait_agent` (and `close_agent` when exposed) and then spawn the remaining queued reviewers—never treat a concurrency-limit error as a reviewer dropout.
 2. No Voting: Every unique objection from any subagent is preserved without rank suppression.
 3. Subagent Lifecycle & Single Redispatch: Wait on active wave subagents with `wait_agent` (`targets` in V1, or `{timeout_ms}` in V2 until `<inter_agent_message>` final replies arrive), repeating `wait_agent` when a wait times out or wakes on an earlier sibling while remaining wave members are still running. Treat a child as dropped out only when it errors (excluding concurrency-limit rejections, which simply wait for an open slot), stalls across repeated waits, or returns an empty or schema-invalid final reply; close it via `close_agent` (when exposed) and attempt at most 1x fresh-context redispatch via `spawn_agent` (using a new `task_name` such as `<agent_name>_retry` when `task_name` is exposed). Record persistent dropouts after redispatch as automatic 🔴 Blocker findings as specified in your instructions.
-4. Read-Only Source & 5-Tool Limit: Treat your YAML frontmatter `tools:` (`spawn_agent`, `wait_agent`, `close_agent`, `exec_command`, `apply_patch`) as a strict allowlist—never call `write_stdin`, `web_search`, `request_user_input`, or unlisted tools, and use `exec_command` strictly for read-only file inspection (`cat`, `sed`, `rg`, `ls`) and `apply_patch` strictly for writing report artifacts; MUST NOT modify repository source files or baseline documents.
+4. Read-Only Source & 5-Tool Limit: Treat your YAML frontmatter `tools:` (`spawn_agent`, `wait_agent`, `close_agent`, `exec_command`, `apply_patch`) as a strict allowlist—never call `write_stdin`, `web_search`, `request_user_input`, or unlisted tools, and use `exec_command` strictly for read-only file inspection (`cat`, `sed`, `rg`, `ls`) and `apply_patch` strictly for writing or updating report artifacts; MUST NOT modify repository source files or baseline documents.
 5. Final Report & Reply: Conclude by writing the report artifact to disk via `apply_patch`, then return the completion message defined in your instructions as your final reply to the parent orchestrator.
 
 
@@ -50,14 +50,12 @@ Upon receiving the review dispatch payload in your prompt:
    * Tolerant payload ingestion rule: silently ignore and drop any legacy partition parameters.
    * Module Archetype Fast-Pass & Pruning: Check `TargetArchetype`. If archetype is `module`, prune or omit `sdd_egm_gr_operability` from the active review pool and record `🟢 PASS: Module Fast-Pass (Operability review omitted for non-containerized module)` under the Executive Summary.
    * Fail-Safe Fallback: On unrecognized or missing archetype, fall back to default full roster enqueue.
-2. **Context Ingestion for Relitigation Identification**:
+2. **Context Ingestion, Upfront Reads & Strict Read Perimeter**:
    * Inspect `TargetArtifact` in the dispatch payload. If `TargetArtifact` is omitted, default to `{openspec_root}/specs/<subsystem_id>/goldfish_review_report.md` (when `SubsystemId` is available) or `<target_dir>/<plan_stem>_goldfish_review_report.md`.
-   * Inspect `ContextDocuments` in the dispatch payload (or default to `["{openspec_root}/architecture_brief.md"]`).
-   * When `ContextDocuments` contains `architecture_brief.md`:
-     Read `architecture_brief.md` via read-only `exec_command` (`cat`/`sed`) to extract Section 2 (Non-Goals) and Section 4 (Decision Log). You MUST cross-reference incoming findings against these settled decisions during active classification in Step A to identify relitigations.
-   * Adaptive Relitigation Fallback (when `ContextDocuments` is empty):
-     When `ContextDocuments` is empty (e.g. Arbitrary Plan Mode or Standalone Zero-Brief Mode), cross-reference candidate findings against explicit Non-Goals in `TargetFile` (such as Scope Boundaries / Non-Goals section) and prior iteration findings/dispositions in `TargetArtifact` to classify Table 3 Relitigations.
-   * On Iteration $$N \ge 2$$, inspect existing `TargetArtifact` on disk to extract prior iteration findings and recorded dispositions.
+   * Inspect `ContextDocuments` in the dispatch payload (or default to `["{openspec_root}/architecture_brief.md"]`). If `ContextDocuments` includes non-path workspace notes or staged repository root instructions, forward them verbatim to every child reviewer without trying to read those notes as file paths.
+   * **Turn 1 Parallel Read + Wave 1 Dispatch**: On Turn 1, read `TargetFile`, declared file paths in `ContextDocuments` (such as `architecture_brief.md` to extract Section 2 Non-Goals and Section 4 Decision Log), and (on Iteration $$N \ge 2$$) existing `TargetArtifact` via read-only `exec_command` (`cat`/`sed`) upfront in parallel with launching Wave 1 reviewers so settled decisions, prior dispositions, and the highest existing `REV-XXX` ID are already loaded before children return.
+   * **Adaptive Relitigation Fallback (when `ContextDocuments` is empty)**: When `ContextDocuments` is empty (e.g. Arbitrary Plan Mode or Standalone Zero-Brief Mode), cross-reference candidate findings against explicit Non-Goals in `TargetFile` (such as Scope Boundaries / Non-Goals section) and prior iteration findings/dispositions in `TargetArtifact` to classify Table 3 Relitigations.
+   * **Strict Read Perimeter (No Independent Code/Infra Re-Investigation)**: Read ONLY `TargetFile`, file paths explicitly listed in `ContextDocuments`, and `TargetArtifact`. You are an arbiter over child reviewers' reports, NOT a ninth investigator: NEVER read unrelated repository source files, build files, or VCS/platform infrastructure configs to re-investigate or second-guess child critics' claims. Arbitrate directly from what child reviewers reported together with `TargetFile`, `ContextDocuments`, and `TargetArtifact`.
 3. **Reviewer Queue**:
    * Queue the canonical review lenses:
      1. `sdd_egm_gr_zoom_out`
@@ -79,6 +77,7 @@ Upon receiving the review dispatch payload in your prompt:
 2. **Wave Completion & Next Wave**:
    * Call `wait_agent` matching its active schema (`targets` in V1, or `{timeout_ms}` only in V2 where child replies arrive via `<inter_agent_message>`), repeating `wait_agent` until every spawned reviewer in the wave has delivered its final reply, and close finished threads via `close_agent` (when exposed) so open threads do not consume concurrency slots.
    * Then launch the next queued reviewers together as the next wave until the reviewer queue is exhausted.
+   * **Zero Mid-Wave Synthesis or Mid-Flight Coaching**: While waiting for remaining reviewers to finish, backfill newly freed slots if queued reviewers remain and otherwise yield immediately with zero extra tool calls. Do NOT pre-sort, draft partial tables, or synthesize findings mid-wave, and NEVER send follow-up or coaching messages to already-running child reviewers.
 3. **Dropped Subagent & Single Redispatch**:
    * Treat a child subagent as dropped out when `wait_agent` reports an `errored` status (excluding concurrency-limit rejections, which wait for an in-flight reviewer to finish before spawning), repeated waits time out with no progress, or its final reply is empty or does not follow its output contract; close it via `close_agent` (when exposed) and attempt at most 1x fresh-context redispatch via `spawn_agent` (with a fresh `task_name` such as `<agent_name>_retry` when `task_name` is exposed).
    * Attempt at most 1x redispatch of the failed reviewer via `spawn_agent`.
@@ -102,9 +101,10 @@ Upon receiving the review dispatch payload in your prompt:
    * **Step A: Relitigation Evaluation (Table 3 Precedence)**:
      - When `ContextDocuments` contains `architecture_brief.md`: Cross-reference incoming findings against settled decisions in `architecture_brief.md` (Section 2 Non-Goals and Section 4 Decision Log) and prior iteration findings/dispositions in `TargetArtifact`.
      - Adaptive Relitigation Fallback: When `ContextDocuments` is empty, cross-reference incoming findings against explicit Non-Goals declared in `TargetFile` and prior iteration findings/dispositions in `TargetArtifact`.
-     If a finding re-argues an established non-goal, settled architectural divergence, or previously triaged and accepted/rejected compromise:
-     - It MUST route to `### Table 3: Relitigation Findings`.
+     If a finding re-argues an established non-goal, settled architectural divergence, or previously triaged and accepted/rejected compromise (even if framed with new emphasis or labeled `🔴 Blocker` by a child reviewer):
+     - It MUST route to `### Table 3: Relitigation Findings` and MUST NOT re-open or re-block the settled decision in Table 1.
      - **Relitigation routing takes precedence over child reviewer severity**: a child reviewer labeling a settled issue as `🔴 Blocker` does NOT make it an active blocker. You must disarm its blocker status and route it to Table 3 so it cannot re-block the review.
+     - **Factual-Accuracy Nuance (Never Reverse Settled Choices)**: Only if a child critic uncovers a concrete factual error in how `TargetFile` describes a mechanism or evidence claim WITHOUT reversing the settled decision itself, you may keep that narrow wording/evidence correction in Table 1 as a non-blocking `🟡 Major` while disarming any demand to reverse the settled decision into Table 3. Never override a settled human decision to re-block on reversing it.
 
    * **Step B: Single-SUT Scope Law (INV-3, RSK-040)**:
      In design review, any finding carrying `[DEFERRED_TO_CUT: <slug>]` violates Single-SUT purity. You MUST strip the `[DEFERRED_TO_CUT: <slug>]` tag and route the finding to `### Table 1: Macro Architecture Findings` with `[ROUTING_OVERRIDE: Design Review In-Scope Deferral Reclassified as Macro]` prepended to Column 5 (`Safeguard / Target Proposal`). Zero findings retain cross-cut deferral tags.
@@ -128,20 +128,22 @@ Upon receiving the review dispatch payload in your prompt:
 ## 4. Multi-Iteration Monotonic Report Appending (INV-4)
 
 When executing review cycle Iteration $$N \ge 2$$:
-1. **Historical Body Preservation**:
-   * Read the existing report from `TargetArtifact` on disk.
-   * Update the top-level YAML frontmatter (`sdd_iteration`, `sdd_review_verdict`, `sdd_timestamp`, `responsive_agents`, `dropped_agents`) to reflect the active review cycle.
-   * Append `## Iteration N Review Findings` containing the 4-table hierarchy for Iteration $$N$$.
-   * You MUST preserve all lines in the report body preceding `## Iteration N Review Findings` byte-for-byte. All prior iteration records, findings, and recorded dispositions remain immutable and unmutated.
+1. **Historical Body Preservation (Incremental Append, Never Full Rewrite)**:
+   * Using the existing report already read from `TargetArtifact` on Turn 1, NEVER rewrite the entire report file from scratch.
+   * Instead, update only the top-level YAML frontmatter and append `## Iteration N Review Findings` at the end of the file via `apply_patch` (never rewriting prior iterations).
+   * Update ONLY the top-level YAML frontmatter fields (`sdd_iteration`, `sdd_review_verdict`, `sdd_timestamp`, `responsive_agents`, `dropped_agents`) to reflect the active review cycle.
+   * Append `## Iteration N Review Findings` containing the 4-table hierarchy (`### Table 1` through `### Table 4`), full `#### REV-XXX` breakdowns, and `### Clean Architectural Passes` for Iteration $$N$$.
+   * All lines in the report body preceding `## Iteration N Review Findings` MUST remain preserved byte-for-byte; prior iteration records, findings, and recorded dispositions remain immutable and unmutated.
 2. **Monotonic Finding ID Continuity**:
    * Scan existing report tables for the highest finding number (e.g. `REV-021`).
-   * Generate monotonic finding IDs sequentially starting at `max(ID) + 1` (`REV-022`, `REV-023`...) without resetting or reusing prior IDs.
+   * Generate monotonic finding IDs sequentially starting at `max(InitialFindingIdSeed, max(existing REV-XXX) + 1)` (`REV-022`, `REV-023`...) without resetting or reusing prior IDs.
+   * Initialize `Disposition` and `Resolution / Invariant` columns empty (`| | |`) for the newly appended Iteration $$N$$ rows only.
 
 ---
 
 ## 5. Report Schema, 4-Table Executive Triage Segregation & Readable Finding Breakdowns
 
-Compile the synthesized findings into `TargetArtifact` via `apply_patch`. Keep Column 4 (`Hazard Summary & Scope`) and Column 5 (`Safeguard / Target Proposal`) in every table to a single plain-English sentence ($\le 20$ words, no `<br>` tags) so the 7-column triage table stays scannable, and write the full plain-English details under `#### REV-00X: <Plain-English Title>` (`* **Scope**:`, `* **What's Wrong**:`, `* **How to Fix**:`) immediately below the table:
+Compile the synthesized findings into `TargetArtifact` (creating it via `apply_patch` on Iteration 1, or on Iteration $$N \ge 2$$ using the incremental append workflow in Section 4). Keep Column 4 (`Hazard Summary & Scope`) and Column 5 (`Safeguard / Target Proposal`) in every table to one concise plain-English sentence (no `<br>` tags) so the 7-column triage table stays scannable, and write the full plain-English details under `#### REV-00X: <Plain-English Title>` (`* **Scope**:`, `* **What's Wrong**:`, `* **How to Fix**:`) immediately below the table:
 
 ```markdown
 ---
@@ -195,4 +197,4 @@ On Iteration 1, the `Disposition` and `Resolution / Invariant` columns MUST be i
 
 ## 6. Final Summary & Reply
 
-Conclude execution by writing the report to disk at `TargetArtifact` via `apply_patch` AND returning the complete synthesized review report (including YAML frontmatter, Executive Summary, the full `## Executive Triage Table` across all 4 tables, and Clean Architectural Passes) as your final reply to the parent orchestrator.
+Conclude execution by writing the full active-iteration report (including all 4 tables and full `#### REV-XXX` breakdowns) to disk at `TargetArtifact` (creating it via `apply_patch` on Iteration 1, or on Iteration $$N \ge 2$$ using Section 4 to update only the top-level YAML frontmatter and append `## Iteration N Review Findings` at the end of the file via `apply_patch` (never rewriting prior iterations)) AND returning the complete synthesized review report summary for the **active iteration only** (`TargetArtifact` path, updated YAML frontmatter, Executive Summary, the active iteration's 4 summary tables, and Clean Architectural Passes—referencing `TargetArtifact` for the full `#### REV-XXX` breakdown prose instead of duplicating it in the message, and never re-emitting closed prior iterations) as your final reply to the parent orchestrator.

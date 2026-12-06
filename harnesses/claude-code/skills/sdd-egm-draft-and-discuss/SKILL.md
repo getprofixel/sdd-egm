@@ -29,17 +29,25 @@ The `/sdd-egm:sdd-egm-draft-and-discuss` skill unifies interactive Socratic requ
 
 It eliminates intermediate summary artifact friction by chaining Phase 1 Socratic discovery directly into Phase 2 staged technical drafting within `{openspec_root}/specs/<subsystem_id>/.design_draft.md`, promoting to canonical `design.md` upon explicit human sign-off.
 
----
+--------------------------------------------------------------------------------
 
 ## Tone & Critical Rigor
 
-Challenge assumptions, surface edge cases and trade-offs before agreeing, and lead with risks or gaps rather than praise. Never use validating flattery (*"great"*, *"brilliant"*, *"smart"*, *"spot-on"*, *"perfect"*) or polite apologies (*"I apologize"*, *"I am sorry"*); maintain a clinical, matter-of-fact engineering tone.
+Challenge assumptions, surface edge cases and trade-offs before agreeing, and
+lead with risks or gaps rather than praise. Never use validating flattery
+(*"great"*, *"brilliant"*, *"smart"*, *"spot-on"*, *"perfect"*) or polite
+apologies (*"I apologize"*, *"I am sorry"*); maintain a clinical, matter-of-fact
+engineering tone.
 
 ---
 
 ## Non-Autonomous Execution Invariant
 
-Zero autonomous background execution of `docker build`, `pack`, `terraform apply`, or mutating cloud commands is permitted. Stateless, side-effect-free inline checks in memory are permitted during discovery, whereas creating or leaving production, test, or scratch prototype files on disk outside `{openspec_root}/` is prohibited.
+Zero autonomous background execution of `docker build`, `pack`,
+`terraform apply`, or mutating cloud commands is permitted. Stateless,
+side-effect-free inline checks in memory are permitted during discovery, whereas
+creating or leaving production, test, or scratch prototype files on disk outside
+`{openspec_root}/` is prohibited.
 
 ---
 
@@ -49,32 +57,58 @@ The orchestrator dynamically resolves its operational branch based on input para
 
 ### 1. Argument Omission Handling & Turn 1 Prompting
 
-* **Roadmap Context Present (`architecture_brief.md` exists)**:
-  * If invoked without arguments (`None`), inspect Section 5 of `{openspec_root}/architecture_brief.md`.
-  * Automatically infer the earliest unblocked cut lacking `design.md` from the roadmap DAG.
-  * If all roadmap cuts are already drafted, prompt the user on Turn 1 for an ad-hoc cut slug or feature intent.
-* **Standalone Context (`architecture_brief.md` absent)**:
-  * If invoked without arguments (`None`), interactively prompt the user on Turn 1 for feature intent.
+*   **Roadmap Context Present (`architecture_brief.md` exists)**:
+    *   If invoked without arguments (`None`), inspect Section 5 of
+        `{openspec_root}/architecture_brief.md`.
+    * Automatically infer the earliest unblocked cut lacking `design.md` from the roadmap DAG.
+    * If all roadmap cuts are already drafted, prompt the user on Turn 1 for an ad-hoc cut slug or feature intent.
+*   **Standalone Context (`architecture_brief.md` absent)**:
+    * If invoked without arguments (`None`), interactively prompt the user on Turn 1 for feature intent.
 
 ### 2. Execution Modes
 
 1. **Roadmap Cut Mode**:
-   * Activated when `architecture_brief.md` is present and the target matches a declared Section 5 cut slug.
-   * Anchors scope strictly to declared Section 5 capabilities, constraints, and assigned architectural decisions.
-   * Bypasses cut archetype selection prompts (inheriting the declared cut archetype from Section 5 of `architecture_brief.md`).
-   * Resolves every `CINV-` ID on the cut's `Upholds:` line against `### Core Invariants` in Section 1 of `architecture_brief.md`, and carries each rule into the design's System Invariants (Section 2) as an `INV-` entry that cites its `CINV-` ID, so Subsection 4.2 maps it to a verification tier. If an ID is missing from Section 1, report it in chat instead of guessing the rule.
+    *   Activated when `architecture_brief.md` is present and the target matches
+        a declared Section 5 cut slug.
+    * Anchors scope strictly to declared Section 5 capabilities, constraints, and assigned architectural decisions.
+    *   Bypasses cut archetype selection prompts (inheriting the declared cut
+        archetype from Section 5 of `architecture_brief.md`).
+    *   Resolves every `CINV-` ID on the cut's `Upholds:` line against
+        `### Core Invariants` in Section 1 of `architecture_brief.md`, and
+        carries each rule into the design's System Invariants (Section 2) as an
+        `INV-` entry that cites its `CINV-` ID, so Subsection 4.2 maps it to a
+        verification tier. If an ID is missing from Section 1, report it in chat
+        instead of guessing the rule.
 2. **Ad-Hoc Roadmap Cut Mode**:
-   * Activated when `architecture_brief.md` is present but the input is freeform intent or an undeclared slug.
-   * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
-   * Confirms the cut archetype across `{module, container_service, infra}` during Phase 1 Socratic discovery before staging `.design_draft.md` (recommending `module` for code, CLI, or AI/agent modules and reserving `container_service` strictly for containerized server/daemon entrypoints, without hijacking Turn 1).
-   * Conducts discovery in cut isolation.
-   * Upon final `design.md` promotion, atomically appends the new cut block and corresponding Mermaid DAG node to Section 5 of `architecture_brief.md`. Write the block in the `/sdd-egm:sdd-egm-architect` Section 5 format: a `### Cut:` heading followed by the slug in backticks (``### Cut: `<subsystem_id>` ``), then the `* **Label:**` bullets `Target Spec`, `Core Role`, `Archetype`, `Status` (`Proposed`), `Depends on`, `Data Boundaries`, `Key Capabilities`, `Verification Invariant`, and `Upholds` (`None` unless the developer names `CINV-` IDs). Use the slug as its Section 3 Mermaid node ID and draw each edge from prerequisite to dependent.
+    *   Activated when `architecture_brief.md` is present but the input is
+        freeform intent or an undeclared slug.
+    * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
+    *   Confirms the cut archetype across `{module, container_service, infra}`
+        during Phase 1 Socratic discovery before staging `.design_draft.md`
+        (recommending `module` for code, CLI, or AI/agent modules and reserving
+        `container_service` strictly for containerized server/daemon
+        entrypoints, without hijacking Turn 1).
+    * Conducts discovery in cut isolation.
+    *   Upon final `design.md` promotion, atomically appends the new cut block
+        and corresponding Mermaid DAG node to Section 5 of
+        `architecture_brief.md`. Write the block in the `/sdd-egm:sdd-egm-architect`
+        Section 5 format: a `### Cut:` heading followed by the slug in backticks
+        (``### Cut: `<subsystem_id>` ``), then the `* **Label:**` bullets
+        `Target Spec`, `Core Role`, `Archetype`, `Status` (`Proposed`),
+        `Depends on`, `Data Boundaries`, `Key Capabilities`,
+        `Verification Invariant`, and `Upholds` (`None` unless the developer
+        names `CINV-` IDs). Use the slug as its Section 3 Mermaid node ID and
+        draw each edge from prerequisite to dependent.
 3. **Standalone Zero-Brief Mode**:
-   * Activated when `architecture_brief.md` is absent entirely.
-   * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
-   * Confirms the cut archetype across `{module, container_service, infra}` during Phase 1 Socratic discovery before staging `.design_draft.md` (recommending `module` for code, CLI, or AI/agent modules and reserving `container_service` strictly for containerized server/daemon entrypoints, without hijacking Turn 1).
-   * Bootstraps `{openspec_root}` as `docs/openspec/` (or `<subproject>/docs/openspec/` in a monorepo) if missing, creating `{openspec_root}/specs/<subsystem_id>/` without raising missing-brief diagnostics.
-   * Conducts discovery in complete cut isolation and skips roadmap synchronization on promotion.
+    *   Activated when `architecture_brief.md` is absent entirely.
+    * Sanitizes freeform intent into a lowercase snake_case cut slug (`^[a-z0-9]+(_[a-z0-9]+)*$`), asserting non-empty slug length.
+    *   Confirms the cut archetype across `{module, container_service, infra}`
+        during Phase 1 Socratic discovery before staging `.design_draft.md`
+        (recommending `module` for code, CLI, or AI/agent modules and reserving
+        `container_service` strictly for containerized server/daemon
+        entrypoints, without hijacking Turn 1).
+    * Bootstraps `{openspec_root}` as `docs/openspec/` (or `<subproject>/docs/openspec/` in a monorepo) if missing, creating `{openspec_root}/specs/<subsystem_id>/` without raising missing-brief diagnostics.
+    * Conducts discovery in complete cut isolation and skips roadmap synchronization on promotion.
 
 ---
 
@@ -83,8 +117,14 @@ The orchestrator dynamically resolves its operational branch based on input para
 Conduct focused, 1-by-1 single-question Socratic interviews to align requirements, constraints, and operational architecture:
 
 ### 1.1 Single-Question Pacing & Lead Recommendations
+
 1. **Brownfield Codebase Reconnaissance**:
-   * When modifying existing files in a workspace, inspect the target modules, their callers, and existing tests before Turn 1 questioning, treat any referenced audit reports or tickets as symptom inputs rather than pre-approved fixes whenever a proposed fix alters observable behavior, and record non-destructive state/behavior preservation invariants (`INV-X`) for `MODIFY` target files in Stage 2.
+    *   When modifying existing files in a workspace, inspect the target
+        modules, their callers, and existing tests before Turn 1 questioning,
+        treat any referenced audit reports or tickets as symptom inputs rather
+        than pre-approved fixes whenever a proposed fix alters observable
+        behavior, and record non-destructive state/behavior preservation
+        invariants (`INV-X`) for `MODIFY` target files in Stage 2.
 2. **Single-Question Pacing**:
    * Enforce strict 1-by-1 question pacing. Ask 1 high-impact question per conversational turn.
    * Never bundle multiple architectural questions into a single turn.
@@ -94,6 +134,7 @@ Conduct focused, 1-by-1 single-question Socratic interviews to align requirement
    * Present every Socratic question and all trade-off options directly in plain chat Markdown—never invoke `AskUserQuestion` (whose compact terminal picker truncates detailed option explanations and examples). When comparing 2–4 design options, write numbered Markdown options with `(Recommended)` first and explain each option's behavior, concrete examples, and trade-offs in detail.
 
 ### 1.2 Checkbox Confirmation & Direct Drafting Transition
+
 1. **Checkbox Confirmation**:
    * Require explicit confirmation before concluding discussion points.
 2. **Direct Drafting Transition**:
@@ -101,14 +142,20 @@ Conduct focused, 1-by-1 single-question Socratic interviews to align requirement
    * Initialize `{openspec_root}/specs/<subsystem_id>/.design_draft.md`.
 
 ### 1.3 Evaluation Harness Architecture & Invariant Grading Policy Alignment
+
 1. **Workspace Convention Discovery**:
    * Whenever a cut introduces or modifies LLM prompts, skills, agent workflows, or runtime model invocations in a target software project, inspect the target workspace (`tests/eval/`, `pyproject.toml`, `package.json`) to detect existing project evaluation conventions before asking a dedicated Socratic question aligning on:
      1. **Target Project's Evaluation Harness Stack**: `Eval Runner & SDK Stack`, `Tool-Call & Trajectory Interception Mechanism`, and `LLM Judge Framework/Model`.
      2. **Invariant Grading Policy**: Which behavioral invariants and flows are verified via `Deterministic Tool-Call Check` (tool-call trajectory/schema assertions) vs. `LLM-as-a-Judge` vs. `Hybrid` (`Hybrid (Tool-Call Check + Judge)`).
 2. **Zero-Eval Fast-Path**:
-   * For purely deterministic code, CLI scripts, or `infra` cuts with zero runtime LLM/agent behavior (or when the engineer explicitly opts out of LLM evaluations for the cut), skip evaluation questioning and record `Eval Scope: None (Purely Deterministic Cut — Verified 100% via Hermetic Unit Tests and Static Linters)` in Section 4.
+    *   For purely deterministic code, CLI scripts, or `infra` cuts with zero
+        runtime LLM/agent behavior (or when the engineer explicitly opts out of
+        LLM evaluations for the cut), skip evaluation questioning and record
+        `Eval Scope: None (Purely Deterministic Cut — Verified 100% via Hermetic
+        Unit Tests and Static Linters)` in Section 4.
 
 ### 1.4 External Platform Currency & Superseding Features
+
 1. **Current Versions**: Whenever the cut calls external APIs, SDKs, or models, search the provider's official documentation, changelog, and deprecation pages before asking the engineer to confirm the current stable versions to use (model IDs, SDK packages and versions, API versions).
 2. **Superseding Features**: In the same search, look for recently released platform features (e.g. built-in tools, managed services, new API capabilities) that already do part of what the cut plans to build, or would make it simpler.
 3. **Recording**: Raise the findings as one Socratic question with a lead recommendation. Record the agreed versions, each with its source URL, in the External Versions table in Section 2. Record an adopted feature in Section 2 and a rejected one, with its rationale, in the Section 3 Deferred Options table.
@@ -124,6 +171,7 @@ Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<su
 **Design Altitude & No Sample Code**: Express all behavior in `design.md` as declarative contracts—plain prose, tables, CLI flag specs, public function signatures, wire/data/config schemas, exit codes, system invariants, and Mermaid architecture diagrams. **Do not include sample or implementation code** in `design.md` (no multi-line Python/Go/TypeScript/bash function bodies, no private `_helper` signatures or implementations, no raw multi-line SQL query implementations, and no sprawling branch-by-branch defensive validation matrices for routine errors such as malformed JSON, unknown keys, or unreadable files—pin the schema and state a single concise fail-closed rule instead).
 
 ### Stage 1: Problem Statement, Goals & Operational Flows
+
 * **Content**:
   * YAML Frontmatter (`sdd_cut_archetype`, `sdd_spec_id: SPEC-<subsystem_id>`, `sdd_level: COMPONENT`, `sdd_implements`).
   * Section 1: Overview, Problem Statement, Measurable Goals (G-1..G-N).
@@ -131,12 +179,14 @@ Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<su
 * **Stage 1 Approval**: Present Stage 1 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 2, and await approval before proceeding.
 
 ### Stage 2: Architecture, Interface Schemas & Scope Boundaries
+
 * **Content**:
   * Section 2: High-Level Architecture, Interface Schemas, Data Models, Wire Protocols, System Invariants, and an External Versions table (model IDs, SDK packages, and API versions, each with its source URL).
   * Section 3: Scope Boundaries, Non-Goals, and Deferred Options table.
 * **Stage 2 Approval**: Present Stage 2 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 3, and await approval before proceeding.
 
 ### Stage 3: Implementation Delta, Coverage & Verification
+
 * **Content**:
   * Structure `Section 4: Implementation Plan & Verification Strategy` into three subsections (explicitly prohibiting 1-by-1 `EVAL-XX` scenario matrices, exact judge prompt text, and assertion code snippets in `design.md` so 1-by-1 scenario authoring happens once in `/sdd-egm:sdd-egm-spec`):
     * **Subsection 4.1: Target Files Delta Table**: Enumerates every `NEW` or `MODIFY` production file, unit test file, and behavioral evaluation suite (`tests/eval/<suite>.py`) (`Target File`, `Action`, `Scope / Architectural Delta`).
@@ -159,8 +209,12 @@ Upon receiving explicit human approval for final promotion:
    * Promote `{openspec_root}/specs/<subsystem_id>/.design_draft.md` to canonical `{openspec_root}/specs/<subsystem_id>/design.md` on disk.
    * Atomically unlink or rename `.design_draft.md` so that only canonical `design.md` remains on disk.
 2. **Roadmap Append Handling**:
-   * In **Ad-Hoc Roadmap Cut Mode**: Atomically append the new cut block and corresponding Mermaid DAG node to Section 5 of `architecture_brief.md`, in the `/sdd-egm:sdd-egm-architect` cut format described under Ad-Hoc Roadmap Cut Mode.
-   * In **Roadmap Cut Mode** (already declared) or **Standalone Zero-Brief Mode**: Skip modifying `architecture_brief.md` without error.
+    *   In **Ad-Hoc Roadmap Cut Mode**: Atomically append the new cut block and
+        corresponding Mermaid DAG node to Section 5 of `architecture_brief.md`,
+        in the `/sdd-egm:sdd-egm-architect` cut format described under Ad-Hoc Roadmap
+        Cut Mode.
+    *   In **Roadmap Cut Mode** (already declared) or **Standalone Zero-Brief
+        Mode**: Skip modifying `architecture_brief.md` without error.
 3. **Downstream Handoff**:
    * Output a completion summary displaying canonical `design.md` coordinates.
    * Recommend running design review: `/sdd-egm:sdd-egm-review <subsystem_id>`.

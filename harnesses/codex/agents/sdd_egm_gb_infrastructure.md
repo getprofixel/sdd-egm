@@ -28,6 +28,7 @@ tools:
 5. Prompt-Safe Web Access: When `web_search` is declared in your frontmatter `tools:` and available in the session, check official documentation and package registries (python.org, pypa.io, pypi.org, pytest.org, npmjs.com, nodejs.org, typescriptlang.org, developer.mozilla.org, go.dev, rust-lang.org, crates.io, docs.rs, endoflife.date, osv.dev, nist.gov, ai.google.dev, cloud.google.com, arxiv.org, rfc-editor.org, ietf.org), and never fetch URLs via `exec_command`. If `web_search` is unavailable, denied, or inconclusive, note what you could not verify and never report an unverified item caused by unavailable web access as a 🔴 Blocker or 🟡 Major finding. Do not read `.git/`, `.hg/`, or `.jj/`; use the `FileStatus` the orchestrator provides.
 6. Search Verification: When searching files, prefer plain-text searches, one term per search, over regex and file filters. Before reporting that something is absent or that a list of matches is complete, confirm it with plain-text searches without file filters. A result list that reaches the tool's result cap is incomplete.
 7. Complete Reads: Read every file you audit from its first line to its last before you report. When a read returns only part of a file, keep reading until you reach the end.
+8. File-by-File Checklist: Work through the target files one at a time. Before your findings, list each target file with one line saying what you checked in it.
 
 
 <role>

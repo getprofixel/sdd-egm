@@ -302,8 +302,10 @@ def validate_spec_structure(spec_text: str) -> List[str]:
   """Validates deterministic structural invariants on a specification document (spec.md).
 
   Checks:
-  1. Duplicate REQ-XXXX identifiers and sequential gapless numbering across requirements.
-  2. Presence of '* **Target File:**' and valid '* **Test Tier:**' (unit | eval | probe | linter)
+  1. Duplicate REQ-XXXX identifiers and sequential gapless numbering across
+  requirements.
+  2. Presence of '* **Target File:**' and valid '* **Test Tier:**' (unit | eval
+  | probe | linter)
      on every REQ-XXXX block.
   3. Presence of at least one '#### Scenario:' block (or
      '#### Scenario Outline:' with a non-empty 'Examples:' Markdown table on
@@ -328,7 +330,8 @@ def validate_spec_structure(spec_text: str) -> List[str]:
     None.
 
   Thread-Safety Invariant:
-    Pure stateless function; completely thread-safe across concurrent invocations.
+    Pure stateless function; completely thread-safe across concurrent
+    invocations.
   """
   validation_errors: List[str] = []
   allowed_tiers = {"unit", "eval", "probe", "linter"}
@@ -474,6 +477,7 @@ def validate_spec_structure(spec_text: str) -> List[str]:
 SYNTHESIZER_TOOLS: Set[str] = {
     "invoke_subagent",
     "manage_subagents",
+    "replace_file_content",
     "send_message",
     "view_file",
     "write_to_file",
@@ -492,11 +496,13 @@ FORBIDDEN_GOLDFISH_TOOLS: Set[str] = {
 
 
 def validate_agent_frontmatter(agent_text: str, agent_name: str) -> List[str]:
-  """Validates Synthesizer 5-tool perimeter and Goldfish read-only/non-spawning tool bounds.
+  """Validates Synthesizer 6-tool perimeter and Goldfish read-only/non-spawning tool bounds.
 
   Args:
-    agent_text: Raw markdown text of an agent definition file (agents/sdd_egm_*.md).
-    agent_name: Stem name of the agent file (e.g. 'sdd_egm_synthesizer_code_critic').
+    agent_text: Raw markdown text of an agent definition file
+      (agents/sdd_egm_*.md).
+    agent_name: Stem name of the agent file (e.g.
+      'sdd_egm_synthesizer_code_critic').
 
   Returns:
     List of human-readable validation error strings; empty list when valid.
@@ -550,7 +556,7 @@ def validate_agent_frontmatter(agent_text: str, agent_name: str) -> List[str]:
       else:
         errors.append(
             f"{agent_name}: cannot parse tools entry {stripped!r}; use "
-            f"'- <tool_name>' with no quotes or comments."
+            "'- <tool_name>' with no quotes or comments."
         )
 
   is_synthesizer = agent_name.startswith("sdd_egm_synthesizer_")
@@ -592,34 +598,49 @@ def lint_document(
   1. Physical filesystem existence for all relative markdown file links resolved
      against the repository docroot and the target document's parent directory.
   2. Planned specification exemptions for 'Target Spec:' entries declared under
-     uncompleted cuts in Section 5 of architecture_brief.md (cuts not marked 'Status: Completed').
-     Cuts marked 'Status: Completed' are strictly not exempted and must exist on disk.
-  3. Strict Section 4-to-Section 5 cut slug referential concordance on architecture_brief.md,
-     verifying that every '[DEFERRED_TO_CUT: <slug>]' tag corresponds to a cut declared in Section 5.
+     uncompleted cuts in Section 5 of architecture_brief.md (cuts not marked
+     'Status: Completed').
+     Cuts marked 'Status: Completed' are strictly not exempted and must exist on
+     disk.
+  3. Strict Section 4-to-Section 5 cut slug referential concordance on
+  architecture_brief.md,
+     verifying that every '[DEFERRED_TO_CUT: <slug>]' tag corresponds to a cut
+     declared in Section 5.
   4. Bypasses cut slug concordance on component design.md documents.
-  5. Enforces deterministic spec.md structural invariants (sequential REQ-XXXX numbering,
-     Target File & Test Tier metadata, Gherkin GIVEN/WHEN/THEN steps, Test Tier: eval
-     contract metadata, and EVAL_PENDING anti-fabrication rules) on specification documents.
-  6. Rejects Section 5 '### Cut' headings on architecture_brief.md whose slug cannot be
-     extracted (the slug must appear in backticks or parentheses), so a malformed cut
-     declaration fails at lint time instead of silently dropping out of slug concordance.
+  5. Enforces deterministic spec.md structural invariants (sequential REQ-XXXX
+  numbering,
+     Target File & Test Tier metadata, Gherkin GIVEN/WHEN/THEN steps, Test Tier:
+     eval
+     contract metadata, and EVAL_PENDING anti-fabrication rules) on
+     specification documents.
+  6. Rejects Section 5 '### Cut' headings on architecture_brief.md whose slug
+  cannot be
+     extracted (the slug must appear in backticks or parentheses), so a
+     malformed cut
+     declaration fails at lint time instead of silently dropping out of slug
+     concordance.
 
   Args:
     target_path: Path string or Path object to target markdown document.
-    docroot: Optional repository root path. If omitted, dynamically discovered by
-      searching upward for '.git' from target_path, falling back to current working directory.
-    cut_slug: Optional specific cut slug to validate against declared Section 5 cuts.
+    docroot: Optional repository root path. If omitted, dynamically discovered
+      by searching upward for '.git' from target_path, falling back to current
+      working directory.
+    cut_slug: Optional specific cut slug to validate against declared Section 5
+      cuts.
 
   Returns:
-    int: Exit code 0 on clean verification pass; exit code 1 if target file does not exist,
-      cannot be read, or contains broken relative links, undeclared cut slugs, unparseable
+    int: Exit code 0 on clean verification pass; exit code 1 if target file does
+    not exist,
+      cannot be read, or contains broken relative links, undeclared cut slugs,
+      unparseable
       Section 5 cut headings, or spec structure/eval contract errors.
 
   Preconditions:
     target_path is a string or Path pointing to a target markdown file location.
 
   Side Effects:
-    Reads target file from disk and writes diagnostic error lines to sys.stderr on failure.
+    Reads target file from disk and writes diagnostic error lines to sys.stderr
+    on failure.
 
   Raises:
     None. Handles file read errors internally and returns exit code 1.
@@ -646,7 +667,7 @@ def lint_document(
     return 1
 
   lines = content.splitlines()
-  is_architecture_brief = (target.name == "architecture_brief.md")
+  is_architecture_brief = target.name == "architecture_brief.md"
   is_spec_document = (
       target.name == "spec.md"
       or bool(
