@@ -36,7 +36,7 @@ Install the whole folder (not only `skills/`), since the skills dispatch `agents
 
 ### Before Your First Run
 
-* **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm-build` and `/sdd-egm-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
+* **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm-build`, `/sdd-egm-code-audit`, and `/sdd-egm-test-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
 * **Models**: 19 agents run on the model of your session (`model: inherit`). The 18 lighter agents run on `flash`.
 
@@ -63,7 +63,7 @@ Allow specific documentation/registry domains rather than `*`, code forges (`git
 
 ### Audit Reports
 
-`/sdd-egm-audit` writes nothing into your repository. It saves the unified report in the conversation's artifact folder and each sub-report in the artifact folder of the subagent that wrote it, and links them in chat. Where no artifact folder exists (headless or CLI runs), it prints the report in chat instead.
+`/sdd-egm-code-audit` and `/sdd-egm-test-audit` write nothing into your repository. Each saves its report in the conversation's artifact folder and its sub-report in the artifact folder of the subagent that wrote it, and links them in chat. Where no artifact folder exists (headless or CLI runs), it prints the report in chat instead.
 
 ---
 
@@ -76,7 +76,8 @@ Allow specific documentation/registry domains rather than `*`, code forges (`git
 | **2. Per Subsystem** | `/sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
 | **2. Per Subsystem** | `/sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan / `/plan` output) before tests are written. |
 | **2. Per Subsystem** | `/sdd-egm-build <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` deliverables in the Deliverable Status table of `design.md`. |
-| **Standalone (Zero Setup)** | `/sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 4 test goldfish and 7 code goldfish on a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo. |
+| **Standalone (Zero Setup)** | `/sdd-egm-code-audit [path] [--diff] [--focus "<question>"]` | Runs the 7 code goldfish on the code and prompts of a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo. |
+| **Standalone (Zero Setup)** | `/sdd-egm-test-audit [path] [--diff] [--focus "<question>"]` | Runs the 4 test goldfish on the unit tests and AI evals of a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo. |
 | **Standalone (Zero Setup)** | `/sdd-egm-guide [query]` | Explains how the plugin and its skills work, shows a live per-subsystem progress table with the next command to run, looks up flags, or runs `doctor` link checks. |
 
 ---

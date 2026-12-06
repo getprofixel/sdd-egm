@@ -61,13 +61,13 @@ During Stage 1–3 approvals in `/sdd-egm-architect` and `/sdd-egm-draft-and-dis
 
 ---
 
-## 5. `/sdd-egm-audit` Stops on Untested Prototypes or Non-VCS Folders
+## 5. Audit Stops on Untested Prototypes or Non-VCS Folders
 
-* **Zero test files (`NO_TEST_FILES_GENERATED` blocker)**: By default `/sdd-egm-audit` checks both tests and code (`--scope all`). When auditing an early prototype that has no tests yet, pass `--scope code`:
+* **Zero test files (`NO_TEST_FILES_GENERATED` blocker)**: `/sdd-egm-test-audit` raises this blocker when executable code has no tests. When auditing an early prototype that has no tests yet, run the code audit instead:
   ```text
-  /sdd-egm-audit src/ --scope code
+  /sdd-egm-code-audit src/
   ```
-* **`--diff` in a plain folder without `git`, `hg`, or `jj`**: Plain folders have no base commit to diff against—pass a folder path instead (`/sdd-egm-audit src/`).
+* **`--diff` in a plain folder without `git`, `hg`, or `jj`**: Plain folders have no base commit to diff against—pass a folder path instead (`/sdd-egm-code-audit src/`).
 
 ---
 

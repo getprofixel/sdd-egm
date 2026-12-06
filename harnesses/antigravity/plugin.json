@@ -8,7 +8,7 @@
   "suggestedPrompts": [
     "/sdd-egm-guide",
     "/sdd-egm-architect \"Design a multi-service system\"",
-    "/sdd-egm-audit --diff"
+    "/sdd-egm-code-audit --diff"
   ],
   "author": {
     "name": "Google LLC"

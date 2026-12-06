@@ -22,7 +22,7 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 * **Auditing existing code instead of building from scratch?** See the [**Standalone Audit Guide**](audit-guide.md).
 * **Hit an error or stuck state?** Jump to **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)).
 
-> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`. Codex invokes it with `$sdd-egm-audit` (or run `/skills` to pick it from the skills menu).
+> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-code-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-code-audit`. Codex invokes it with `$sdd-egm-code-audit` (or run `/skills` to pick it from the skills menu).
 
 ---
 

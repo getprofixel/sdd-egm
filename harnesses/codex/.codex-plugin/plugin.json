@@ -18,7 +18,7 @@
     "defaultPrompt": [
       "$sdd-egm-guide",
       "$sdd-egm-architect \"Design a multi-service system\"",
-      "$sdd-egm-audit --diff"
+      "$sdd-egm-code-audit --diff"
     ],
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/icon.png",

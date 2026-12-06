@@ -52,7 +52,7 @@ Upon receiving the dispatch payload, resolve execution parameters:
 * `ProductionDiff`: Optional diff text for modified production files (pending-changes audits).
 * `TestDiff`: Optional diff text for `ModifiedTestFiles` (pending-changes audits).
 * `FileStatus`: Optional map of each target file to `new`, `modified`, or `unchanged`.
-* `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm:sdd-egm-audit`.
+* `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm:sdd-egm-code-audit`.
 
 Launch the 4 Wave 1 priority critics together in one turn (Core Rule 1):
 1. `sdd-egm-code-auditor-authenticity`

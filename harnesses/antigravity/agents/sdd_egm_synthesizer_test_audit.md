@@ -59,7 +59,7 @@ You receive a JSON wire payload in your invocation prompt:
 * `TestDiff`: Optional VCS diff or concise change summary for `modified` test files.
 * `ActiveRequirements`: Optional list of active goal or invariant IDs from `DesignFile` (`G-*`, `INV-*`) scoped for delta auditing.
 * `TestRunnerConfig`: Optional workspace-relative test runner configuration path (`pyproject.toml`, `pytest.ini`, `BUILD`).
-* `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm-audit`. When non-empty, append to every dispatched auditor prompt: `AuditFocus: <AuditFocus> (Additive attention only: evaluate this focus strictly within your assigned test-audit lens and severity rubric; never skip your standard checks, cross lens boundaries, or manufacture findings if the tests are sound.)`
+* `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm-test-audit`. When non-empty, append to every dispatched auditor prompt: `AuditFocus: <AuditFocus> (Additive attention only: evaluate this focus strictly within your assigned test-audit lens and severity rubric; never skip your standard checks, cross lens boundaries, or manufacture findings if the tests are sound.)`
 * `TargetProductionFiles`: Optional workspace-relative paths of target production source files.
 * `TargetArtifact`: Optional report output path, workspace-relative, or a bare file name in standalone audits: then write it in your own artifact folder and return that full path as `ReportPath`. Defaults to `.sdd_egm_test_audit_report.md` in standalone mode, or `{openspec_root}/specs/<subsystem_id>/test_audit_report.md` when `SubsystemId` is present.
 
@@ -97,7 +97,7 @@ Always evaluate the Zero-Test Guardrail against the **full** `TargetTestFiles` (
 
 ## 3. Delta-Scoped Batch Wave Dispatch ($$W = 4$$) & Unchanged-Tier Pruning
 
-Compute the active delta slices when `DesignFile` is present, `Iteration >= 2`, or `ModifiedTestFiles` is provided (otherwise—such as standalone whole-codebase `/sdd-egm-audit` where `DesignFile` and `ModifiedTestFiles` are omitted—set `active_unit_tests = unit_tests`, `active_eval_tests = eval_tests`, and `active_test_files = unit_tests + eval_tests` so committed test suites are audited in full):
+Compute the active delta slices when `DesignFile` is present, `Iteration >= 2`, or `ModifiedTestFiles` is provided (otherwise—such as standalone whole-codebase `/sdd-egm-test-audit` where `DesignFile` and `ModifiedTestFiles` are omitted—set `active_unit_tests = unit_tests`, `active_eval_tests = eval_tests`, and `active_test_files = unit_tests + eval_tests` so committed test suites are audited in full):
 * `active_unit_tests`: files in `unit_tests` with `FileStatus[f]` in `{"new", "modified"}` (or listed in `ModifiedTestFiles`, excluding any file marked `"unchanged"`).
 * `active_eval_tests`: files in `eval_tests` with `FileStatus[f]` in `{"new", "modified"}` (or listed in `ModifiedTestFiles`, excluding any file marked `"unchanged"`).
 * `active_test_files`: `active_unit_tests + active_eval_tests` (every active `"new"` or `"modified"` test/eval file in the delta, excluding any `"unchanged"` file).

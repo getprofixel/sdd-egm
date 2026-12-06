@@ -56,7 +56,7 @@ You are the Evaluation Rigor & Benchmark Auditor responsible for auditing the be
 | **`LLM-as-a-Judge`** | Declared `* **Eval Harness:**` file exists on disk and loads/invokes the real SUT prompt or code directly from disk (never hardcoding synthetic inline prompt strings) | Optional (unless tool calls are part of the scenario input) | Invokes the target project's declared Judge SDK/framework with a concrete judge rubric and acceptance threshold matching the scenario's `* **THEN**` criteria. |
 | **`Hybrid (Tool-Call Check + Judge)`** (or **`Hybrid`**) | Declared `* **Eval Harness:**` file exists on disk and loads/invokes the real SUT prompt or code directly from disk (never hardcoding synthetic inline prompt strings) | Binds the target project's declared tool-call interception mechanism to the agent/model execution loop | Executes **both** deterministic tool-call trajectory assertions AND LLM Judge rubric grading against the declared acceptance threshold. Flag as `🔴 Blocker` if either SUT disk binding, tool-call trajectory interception, or LLM Judge rubric evaluation is omitted. |
 
-2. **Standalone `/sdd-egm:sdd-egm-audit` Fallback (`DesignFile` Absent)**:
+2. **Standalone `/sdd-egm:sdd-egm-test-audit` Fallback (`DesignFile` Absent)**:
    * Verify that every eval file loads the real SUT prompt or code from disk (never hardcoding inline prompt strings) and enforces non-vacuous tool-call trajectory assertions and/or LLM judge rubric grading, judged on the terms of the eval framework the project already uses.
 
 3. **Behavioral Agent Constraints, Adversarial Guardrails, Mock Scoping & Validator Integrity (`🔴 Blocker` / `🟡 Major`)**:

@@ -21,7 +21,7 @@ Under-the-hood reference for **SDD-EGM**—covering the two artifact schemas (`a
 * **Practical how-to guides**: [**Developer Workflows**](developer-workflows.md) · [**Standalone Audit Guide**](audit-guide.md) · [**Guided Builder Playbook**](guided-builder.md)
 * **Quick lookup & recovery**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · [**28-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
 
-> **Typing the commands:** This reference writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`. Codex invokes it with `$sdd-egm-audit` (or run `/skills` to pick it from the skills menu).
+> **Typing the commands:** This reference writes each command in its short form, such as `/sdd-egm-code-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-code-audit`. Codex invokes it with `$sdd-egm-code-audit` (or run `/skills` to pick it from the skills menu).
 
 ---
 
@@ -168,7 +168,7 @@ Orchestrated by `sdd_egm_synthesizer_review` and remediated by `sdd_egm_remediat
 
 ---
 
-### 2.3 Test Rigor Swarm (`4` Goldfish — `/sdd-egm-build` & `/sdd-egm-audit`)
+### 2.3 Test Rigor Swarm (`4` Goldfish — `/sdd-egm-build` & `/sdd-egm-test-audit`)
 
 Orchestrated by `sdd_egm_synthesizer_test_audit` before test files are locked:
 
@@ -181,7 +181,7 @@ Orchestrated by `sdd_egm_synthesizer_test_audit` before test files are locked:
 
 ---
 
-### 2.4 Code Critic Swarm (`7` Goldfish — `/sdd-egm-build` & `/sdd-egm-audit`)
+### 2.4 Code Critic Swarm (`7` Goldfish — `/sdd-egm-build` & `/sdd-egm-code-audit`)
 
 Orchestrated by `sdd_egm_synthesizer_code_critic` after tests pass:
 
@@ -199,7 +199,7 @@ Orchestrated by `sdd_egm_synthesizer_code_critic` after tests pass:
 
 ## 3. Subagent Topology & Base Profiles (`37` Subagents)
 
-Each plugin packages **7 user-facing skills**, **37 subagents** (**19 on the model of your session** for deep reasoning and **18 on a lighter model** on Antigravity and Claude Code, or the session/configured `[agents]` model on Codex), and **5 base profiles** under `profiles/`:
+Each plugin packages **8 user-facing skills**, **37 subagents** (**19 on the model of your session** for deep reasoning and **18 on a lighter model** on Antigravity and Claude Code, or the session/configured `[agents]` model on Codex), and **5 base profiles** under `profiles/`:
 
 | Role Category | Count | Base Profile | Subagent IDs |
 | :--- | :--- | :--- | :--- |

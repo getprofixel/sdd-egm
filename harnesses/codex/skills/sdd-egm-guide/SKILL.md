@@ -34,18 +34,19 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 
 ### Foundational Tenets
 
-1.  **Elephant vs. Goldfish Dichotomy (7 Skills & 37 Subagents)**:
+1.  **Elephant vs. Goldfish Dichotomy (8 Skills & 37 Subagents)**:
     *   **Elephant (Root Orchestrator)**: Maintains long-horizon context,
         project memory, user communication, and sequential stage transitions
-        across the entire SDD lifecycle using **7 user-facing skills**
+        across the entire SDD lifecycle using **8 user-facing skills**
         (`$sdd-egm-architect`, `$sdd-egm-architect-review`,
         `$sdd-egm-draft-and-discuss`, `$sdd-egm-review`,
-        `$sdd-egm-build`, `$sdd-egm-audit`, `$sdd-egm-guide`).
+        `$sdd-egm-build`, `$sdd-egm-code-audit`, `$sdd-egm-test-audit`,
+        `$sdd-egm-guide`).
     *   **Goldfish (Ephemeral Subagents)**: Hyper-focused, read-only analytical
         lenses operating in isolated context windows with zero conversational
         history to eliminate context pollution, confirmation bias, and
-        hallucinated compromises. Grounded in the **7-skill, 37-subagent**
-        (`7 skills` and `37 subagents`) SDD-EGM architecture running on the Codex session model by default (with optional subagent model overrides under `[agents]` in `~/.codex/config.toml`).
+        hallucinated compromises. Grounded in the **8-skill, 37-subagent**
+        (`8 skills` and `37 subagents`) SDD-EGM architecture running on the Codex session model by default (with optional subagent model overrides under `[agents]` in `~/.codex/config.toml`).
 2. **Design as the Single Contract**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
    * `$sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Section 4.4 Deliverable Status table.
@@ -223,7 +224,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
     slash command recommendations, format Column 6 as Blocked, output a clinical
     diagnostic identifying the exact cycle or unresolved slugs, and direct the
     engineer to repair `Depends on:` in Section 5 of `architecture_brief.md`.
-* **Terminal Project Completion**: When all declared cuts reach Applied `[DONE]`, display `Complete` in Column 6 across all rows, suppress slash command recommendations, emit a completion banner, and direct the engineer to run the project's full test suite or `$sdd-egm-audit` (or `$sdd-egm-guide doctor` for documentation health). If all declared cuts are in `{"VERIFIED", "EVAL_PENDING"}` with one or more `[EVAL_PEND]` rows, render `Complete (eval pending: $sdd-egm-build <subsystem_id>)` in Column 6 for each `[EVAL_PEND]` row and prompt the engineer to run `$sdd-egm-build <subsystem_id>` with live credentials to promote those cuts to `VERIFIED`.
+* **Terminal Project Completion**: When all declared cuts reach Applied `[DONE]`, display `Complete` in Column 6 across all rows, suppress slash command recommendations, emit a completion banner, and direct the engineer to run the project's full test suite or `$sdd-egm-code-audit` (or `$sdd-egm-guide doctor` for documentation health). If all declared cuts are in `{"VERIFIED", "EVAL_PENDING"}` with one or more `[EVAL_PEND]` rows, render `Complete (eval pending: $sdd-egm-build <subsystem_id>)` in Column 6 for each `[EVAL_PEND]` row and prompt the engineer to run `$sdd-egm-build <subsystem_id>` with live credentials to promote those cuts to `VERIFIED`.
 
 ---
 
@@ -234,7 +235,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 **Execution Steps**:
 
 1.  Answer the developer's conceptual inquiry using the **Foundational Tenets**
-    (Items 1–5 above: Elephant vs. Goldfish 7-skill / 37-subagent partitioning,
+    (Items 1–5 above: Elephant vs. Goldfish 8-skill / 37-subagent partitioning,
     `design.md` as the single contract, 10-lens architecture review,
     8-Goldfish design review, and hermetic Red-Green TDD with SHA-256 test
     locking).
@@ -251,7 +252,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 1. **Render Concise Command Card**:
     *   Provide exact invocation syntax, parameter definitions (`<cut>` /
         `<subsystem_slug>`), input prerequisites, and generated output
-        deliverables across all 7 skills and 37 subagents.
+        deliverables across all 8 skills and 37 subagents.
 2. **Reference Command Matrix**:
     *   Read and refer to `"<plugin_root>/docs/cheatsheet.md"` (and
         `"<plugin_root>/docs/troubleshooting.md"` when troubleshooting an

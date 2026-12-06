@@ -34,18 +34,19 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 
 ### Foundational Tenets
 
-1.  **Elephant vs. Goldfish Dichotomy (7 Skills & 37 Subagents)**:
+1.  **Elephant vs. Goldfish Dichotomy (8 Skills & 37 Subagents)**:
     *   **Elephant (Root Orchestrator)**: Maintains long-horizon context,
         project memory, user communication, and sequential stage transitions
-        across the entire SDD lifecycle using **7 user-facing skills**
+        across the entire SDD lifecycle using **8 user-facing skills**
         (`/sdd-egm-architect`, `/sdd-egm-architect-review`,
         `/sdd-egm-draft-and-discuss`, `/sdd-egm-review`,
-        `/sdd-egm-build`, `/sdd-egm-audit`, `/sdd-egm-guide`).
+        `/sdd-egm-build`, `/sdd-egm-code-audit`, `/sdd-egm-test-audit`,
+        `/sdd-egm-guide`).
     *   **Goldfish (Ephemeral Subagents)**: Hyper-focused, read-only analytical
         lenses operating in isolated context windows with zero conversational
         history to eliminate context pollution, confirmation bias, and
-        hallucinated compromises. Grounded in the **7-skill, 37-subagent**
-        (`7 skills` and `37 subagents`) SDD-EGM architecture with two-tier model
+        hallucinated compromises. Grounded in the **8-skill, 37-subagent**
+        (`8 skills` and `37 subagents`) SDD-EGM architecture with two-tier model
         attribution (`model: inherit` for 19 reasoning-critical agents and
         `model: flash` for 18 focused extraction/formatting agents).
 2. **Design as the Single Contract**:
@@ -243,7 +244,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 **Execution Steps**:
 
 1.  Answer the developer's conceptual inquiry using the **Foundational Tenets**
-    (Items 1–5 above: Elephant vs. Goldfish 7-skill / 37-subagent partitioning,
+    (Items 1–5 above: Elephant vs. Goldfish 8-skill / 37-subagent partitioning,
     `design.md` as the single contract, 10-lens architecture review,
     8-Goldfish design review, and hermetic Red-Green TDD with SHA-256 test
     locking).
@@ -262,7 +263,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 1. **Render Concise Command Card**:
     *   Provide exact invocation syntax, parameter definitions (`<cut>` /
         `<subsystem_slug>`), input prerequisites, and generated output
-        deliverables across all 7 skills and 37 subagents.
+        deliverables across all 8 skills and 37 subagents.
 2. **Reference Command Matrix**:
     *   Read and refer to `"<plugin_root>/docs/cheatsheet.md"` (and
         `"<plugin_root>/docs/troubleshooting.md"` when troubleshooting an

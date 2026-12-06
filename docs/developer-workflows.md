@@ -20,7 +20,7 @@ Practical how-to guide for **developers, FDEs, solo engineers, and small teams**
 
 * **Repo & Diff Audits**: [**Standalone Audit Guide**](audit-guide.md) · **Quick flag lookup**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **29 Goldfish Rubrics & Schemas**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors & Halts**: **Troubleshooting** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · **Slides**: [**28-Slide Deck (PDF)**](assets/sdd-egm-overview.pdf)
 
-> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`. Codex invokes it with `$sdd-egm-audit` (or run `/skills` to pick it from the skills menu).
+> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-code-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-code-audit`. Codex invokes it with `$sdd-egm-code-audit` (or run `/skills` to pick it from the skills menu).
 
 ---
 
@@ -30,8 +30,8 @@ Pick the entry point that matches your starting state and project size:
 
 | Task | Workflow | Steps Skipped |
 | :--- | :--- | :--- |
-| **Pre-PR check on uncommitted changes** (`git`, `hg`, or `jj`) | `/sdd-egm-audit --diff` *(see [**Audit Guide**](audit-guide.md))* | All design steps; edits none of your files |
-| **Audit an unfamiliar repo or ask a targeted risk question** | `/sdd-egm-audit src/agent --focus "can untrusted email content trigger tool calls?"` *(pass `--scope code` if no tests yet; see [**Audit Guide**](audit-guide.md))* | All design steps |
+| **Pre-PR check on uncommitted changes** (`git`, `hg`, or `jj`) | `/sdd-egm-code-audit --diff` *(see [**Audit Guide**](audit-guide.md))* | All design steps; edits none of your files |
+| **Audit an unfamiliar repo or ask a targeted risk question** | `/sdd-egm-code-audit src/agent --focus "can untrusted email content trigger tool calls?"` *(see [**Audit Guide**](audit-guide.md))* | All design steps |
 | **Stress-test an existing RFC or plan Markdown file** | `/sdd-egm-review plans/auth_refactor.md` | `architect`, `architect-review`, `draft-and-discuss` |
 | **Smaller self-contained project or single feature** (e.g., an email bot, a metrics dashboard, or one CLI/API tool) | `/sdd-egm-draft-and-discuss "<idea>"` → `/sdd-egm-review <subsystem>` → `/sdd-egm-build <subsystem>` | `architect`, `architect-review` (no multi-subsystem brief needed) |
 | **Add a new subsystem to an existing `architecture_brief.md`** | `/sdd-egm-draft-and-discuss "<new subsystem>"` *(do **not** re-run `architect`, which replaces the brief)* → `/sdd-egm-review <subsystem>` → `build` | `architect`, `architect-review` |
