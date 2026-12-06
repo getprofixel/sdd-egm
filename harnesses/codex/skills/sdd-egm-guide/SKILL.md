@@ -48,7 +48,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         (`7 skills` and `37 subagents`) SDD-EGM architecture running on the Codex session model by default (with optional subagent model overrides under `[agents]` in `~/.codex/config.toml`).
 2. **Design as the Single Contract**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
-   * There is no separate `spec.md`: `$sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Section 4.4 Deliverable Status table.
+   * `$sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Section 4.4 Deliverable Status table.
 3.  **10-Lens Architecture Review Swarm**:
     *   Multi-perspective forward-engineering shootdowns across YAGNI,
         algorithms, agentic safety, DAG cuts, economics, migration, SRE,
@@ -78,7 +78,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 The skill dynamically activates one of 4 operational modes based on developer input and workspace state:
 
 * **Mode 1 (Ambient Milestone Status & Routing)**: Activated when invoked with no arguments or general status queries (e.g., *"What should I do next?"*, *"status"*, *"next step"*, *"Where are we?"*).
-* **Mode 2 (Conceptual & Architectural Tutoring)**: Activated for architectural or conceptual inquiries regarding SDD-EGM principles (e.g., *"Why is there no separate spec.md?"*, *"Explain Elephant vs Goldfish memory"*, *"How does Red-Green TDD work?"*).
+* **Mode 2 (Conceptual & Architectural Tutoring)**: Activated for architectural or conceptual inquiries regarding SDD-EGM principles (e.g., *"Why does build work straight from the design?"*, *"Explain Elephant vs Goldfish memory"*, *"How does Red-Green TDD work?"*).
 * **Mode 3 (Fast Command Reference & Parameter Guidance)**: Activated for syntax, cheatsheet, or command reference queries (e.g., *"How do I run review?"*, *"What are the flags for draft?"*, *"Command cheatsheet"*).
 * **Mode 4 (Documentation Health & Diagnostic Audit)**: Activated for integrity inspection queries (e.g., *"audit"*, *"doctor"*, *"Check spec health"*, *"broken links"*).
 

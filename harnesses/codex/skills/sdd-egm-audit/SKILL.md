@@ -90,7 +90,7 @@ Discovery is project-agnostic: it follows the target repository's own ignore rul
     * SDD-EGM metadata: `.sdd_egm_audit/`, `.test_lock.json`, `.test_lock.json.backup/`, `.test_lock_quarantine/`, `*ledger.json`.
     *   Normative specification documentation: `docs/openspec/specs/**` and
         `**/docs/openspec/specs/**` (exclude from `TargetProductionFiles`, and
-        pass any discovered or user-referenced `spec.md` / `design.md` files
+        pass any discovered or user-referenced `design.md` files
         under `target_path` in `ContextDocuments`).
     * Review and audit report artifacts: `{*sdd_egm_*_report.md, *goldfish_review_report.md, *code_critic_report.md}`.
 * **Inclusions**:
@@ -159,7 +159,7 @@ Run the Test Rigor audit and Code Critic audit in sequence:
       "TestDiff": "<diff text>",
       "FileStatus": {"<target_file_path>": "new | modified | unchanged"},
       "TargetArtifact": ".sdd_egm_audit/sdd_egm_code_critic_report.md",
-      "ContextDocuments": ["<optional_spec_or_design_context_path>"],
+      "ContextDocuments": ["<optional_design_context_path>"],
       "AuditFocus": "<optional_audit_focus_question_or_hypothesis>"
     }
     ```
@@ -192,7 +192,7 @@ written:
 * **Files Audited**: Audited production and test/eval files, noting if the Test Rigor Audit applied its Zero-Test Guardrail.
 * **Key Findings & Contract Gaps**: Contrast documented/interface promises against actual behavior (`CODE-001`, `TEST-001`), plus verified strengths in the code and tests.
 * **Audit Focus Resolution** *(include when `AuditFocus` was provided)*: Direct answer to the `AuditFocus` question with code evidence.
-* **Open Questions & Unverified Assumptions**: Any unverified product intent (when no spec exists), external schema contracts, or runtime/IAM perimeters affecting finding validity or fixes (`CODE-XXX`, `TEST-XXX`).
+* **Open Questions & Unverified Assumptions**: Any unverified product intent (when no design exists), external schema contracts, or runtime/IAM perimeters affecting finding validity or fixes (`CODE-XXX`, `TEST-XXX`).
 
 | Audit | Verdict | Blocker | Major | Nit | Sub-Report |
 | :--- | :--- | :--- | :--- | :--- | :--- |

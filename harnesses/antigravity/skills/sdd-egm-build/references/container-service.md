@@ -20,8 +20,8 @@
 1. **Unlock Stale Test Lock & Dispatch Red Implementer Subagent (New-File-First Brownfield Scoping)**:
    * Ensure `.test_lock.json` is unlocked before Red compilation: `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.
    * In brownfield repositories with pre-existing passing baseline test files, designate **new cut- or feature-scoped test file paths** (e.g., `test_<module>_<feature>.py` in pytest/unittest, `<module>_<feature>_test.go`, `<module>.<feature>.test.ts`, Rust `#[cfg(test)] mod <feature>_tests`) for net-new cut tests so untouched baseline files remain byte-identical; permit edits to an existing baseline test file only for surgical contract migrations and permit surgical helper extraction to `helpers.py` / `conftest.py` or shared eval validator scripts.
-   * **Follow-Up Amendments for Human-Readable Output**: When amending `design.md` or tests for human-readable CLI, Chat, or log summaries, keep the spec and tests proportional to the behavior change—pin only observable behavioral invariants (item/line caps, counts, deduplication, required/forbidden domain tokens, and side effects), never exact English phrasing, singular/plural grammar, or month-name regex templates; reuse or extract shared CLI stubs/fixtures into a helper module instead of duplicating harnesses; conform to the repository's native style and lint tools; and never bypass delta-scoped Step 3 Test Audit before locking tests and entering Green.
-   * Spawn `sdd_egm_red_implementer` once via `invoke_subagent` (Rule 8 format) passing target `design.md`, active contracts/invariants/Section 4 deliverables, and target test file paths (no `spec.md`), and record `red_worker_id` (`ConversationId`) for single-spawn reuse across subsequent test repair turns via `send_message(Recipient=red_worker_id, Message=...)`. *(Pre-flight hygiene: `sdd_egm_*` workers and synthesizers are pre-registered hidden plugin subagents—invoke them directly via `invoke_subagent` without reading `agents/*.md`, `scripts/sdd_egm_test_lock.py`, or closed review artifacts such as `goldfish_review_report.md`, and never re-declare them via `define_subagent`.)*
+   * **Follow-Up Amendments for Human-Readable Output**: When amending `design.md` or tests for human-readable CLI, Chat, or log summaries, keep the design and tests proportional to the behavior change—pin only observable behavioral invariants (item/line caps, counts, deduplication, required/forbidden domain tokens, and side effects), never exact English phrasing, singular/plural grammar, or month-name regex templates; reuse or extract shared CLI stubs/fixtures into a helper module instead of duplicating harnesses; conform to the repository's native style and lint tools; and never bypass delta-scoped Step 3 Test Audit before locking tests and entering Green.
+   * Spawn `sdd_egm_red_implementer` once via `invoke_subagent` (Rule 8 format) passing target `design.md`, active contracts/invariants/Section 4 deliverables, and target test file paths, and record `red_worker_id` (`ConversationId`) for single-spawn reuse across subsequent test repair turns via `send_message(Recipient=red_worker_id, Message=...)`. *(Pre-flight hygiene: `sdd_egm_*` workers and synthesizers are pre-registered hidden plugin subagents—invoke them directly via `invoke_subagent` without reading `agents/*.md`, `scripts/sdd_egm_test_lock.py`, or closed review artifacts such as `goldfish_review_report.md`, and never re-declare them via `define_subagent`.)*
 2. **Physical Test Execution & True Red Proof**:
    * **Unit Tests**: Physically execute the newly compiled unit test suite directly via the project test runner:
      `pytest <test_file> -v` (or `npm test`, `cargo test`, `go test ./...`).
@@ -53,7 +53,7 @@
        "ModifiedTestFiles": ["<files_edited_in_active_iteration>"],
        "FileStatus": {"<file>": "new | modified | unchanged"},
        "TestDiff": "<vcs_diff_or_summary_for_modified_files>",
-       "ActiveRequirements": ["<REQ-ids_when_iter_ge_2>"],
+       "ActiveRequirements": ["<goal_or_invariant_ids_when_iter_ge_2>"],
        "TestRunnerConfig": "<optional_runner_config_path>"
      }
      ```
@@ -99,7 +99,7 @@
 ## Step 5: Post-Green Code Critic Swarm & Container Hygiene
 1. **Domain Critic Swarm & Asymmetric Repair Scoping**:
    * On Iteration 1: Dispatch `sdd_egm_synthesizer_code_critic` via `invoke_subagent` (Rule 8 format) with Mock Trap operational exemption for external cloud APIs, `SubsystemId: <subsystem_id>`, `DesignFile: {openspec_root}/specs/<subsystem_id>/design.md`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1` (never include closed SDD artifacts such as `goldfish_review_report.md`, `test_audit_report.md`, `code_critic_report.md`, or `architecture_brief.md` in `ContextDocuments`).
-   * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd_egm_synthesizer_code_critic` with the same `SubsystemId`, `DesignFile` (no `SpecFile`), `TargetArtifact`, and Mock Trap operational exemption, and:
+   * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd_egm_synthesizer_code_critic` with the same `SubsystemId`, `DesignFile`, `TargetArtifact`, and Mock Trap operational exemption, and:
      - Compute repair delta from the files modified during the repair turn (or via VCS diff against the Red baseline commit in `git`, `hg`, or `jj`).
      - Scope `TargetProductionFiles` to production files modified in the repair delta.
      - Populate `ModifiedTestFiles` with test files modified during the repair delta.

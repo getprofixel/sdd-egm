@@ -18,7 +18,7 @@
 
 ## Step 2: Red Phase — Track B: Infrastructure Track (`infra`)
 1. **Non-Destructive Red Baseline Evaluation**:
-   * Extract target manifest file paths from the `design.md` Section 4 Deliverable Status table (`design.md` is the sole contract; there is no `spec.md`).
+   * Extract target manifest file paths from the `design.md` Section 4 Deliverable Status table (`design.md` is the sole contract).
    * Extract checklist of required cloud resource blocks from the resources `design.md` declares for those manifests.
    * Never delete, rename, or truncate existing files.
    * Evaluate disk state:

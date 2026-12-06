@@ -419,7 +419,7 @@ def _find_symlinks(
 def _validate_test_dir_boundary(
     test_dir: Path, effective_root: Path, test_globs: Sequence[str] = ()
 ) -> bool:
-  """Enforces REQ-0002 containment and symlink guardrails before any scan.
+  """Enforces containment and symlink guardrails before any scan.
 
   A test directory inside <effective_root>/tests may lock every file in it. A
   test directory elsewhere in the repository (for example tests kept beside the
