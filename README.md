@@ -34,7 +34,7 @@ SDD-EGM counters this by breaking development into a **sequence of narrow goals*
 * 🐟 **The goldfish (goal: find fault, not ship)**: Isolated critic subagents start in fresh conversations with only the written documents or code—never the drafting chat—and are tasked strictly with hunting down hidden assumptions, dangerous workarounds, security gaps, and weak tests.
 * 🔴🟢 **Red, then green (separate the test author from the code author)**: One agent writes failing tests from the approved requirements, and test-auditor goldfish verify those tests would catch broken code. Once you approve, the tests are locked against edits and a separate coding agent must make the implementation pass them—after which **code-auditor goldfish inspect the implementation to make sure the coder didn't take shortcuts just to satisfy the tests** (catching hardcoded returns, hollow stubs, ignored inputs, swallowed errors, or security gaps).
 
-![Red, Green, and Review workflow in /sdd-egm-build](docs/assets/diagrams/spec-apply-red-green.png)
+![Red, Green, and Review workflow in /sdd-egm-build](docs/assets/diagrams/build-red-green.png)
 
 ## Design Philosophy
 
@@ -65,7 +65,7 @@ Because many 0-to-1 builds today are **AI agents and LLM-powered apps**, SDD-EGM
 | **Developers, FDEs & Solo Engineers** building 0-to-1 projects or configuring tests, VCS & AI evals | [**Developer Workflows (`docs/developer-workflows.md`)**](docs/developer-workflows.md) — entry-point matrix, archetypes, `git`/`hg`/`jj` & `.gitignore`, language test layouts, and AI evals |
 | **Auditing an existing repo or PR diff** with zero setup (no specs or briefs required) | [**Standalone Audit Guide (`docs/audit-guide.md`)**](docs/audit-guide.md) — `--diff`, `--scope`, `--focus`, what the 11 goldfish check, and how to read audit verdicts |
 | **Less-technical builders** (PMs, analysts, researchers, or anyone wanting a plain-English walkthrough without dev jargon) | [**Guided Builder Playbook (`docs/guided-builder.md`)**](docs/guided-builder.md) — plain-English glossary, step-by-step walkthrough, and how stage approvals & review triage work |
-| **Visual / Slide Overview** | [**29-Slide Overview Deck (`docs/assets/sdd-egm-overview.pdf`)**](docs/assets/sdd-egm-overview.pdf) |
+| **Visual / Slide Overview** | [**28-Slide Overview Deck (`docs/assets/sdd-egm-overview.pdf`)**](docs/assets/sdd-egm-overview.pdf) |
 | **Lookup & Error Recovery** | [**Schemas & 29-Goldfish Reference (`docs/reference.md`)**](docs/reference.md) · **Command Cheatsheet** ([Antigravity](harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](harnesses/claude-code/docs/cheatsheet.md) · [Codex](harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting** ([Antigravity](harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](harnesses/claude-code/docs/troubleshooting.md) · [Codex](harnesses/codex/docs/troubleshooting.md)) |
 
 ---

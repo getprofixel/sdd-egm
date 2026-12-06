@@ -19,7 +19,7 @@
 Under-the-hood reference for **SDD-EGM**—covering the two artifact schemas (`architecture_brief.md` and `design.md`), what each of the **29 Goldfish critics** checks and rates as a `🔴 Blocker`, and the **37-subagent** topology.
 
 * **Practical how-to guides**: [**Developer Workflows**](developer-workflows.md) · [**Standalone Audit Guide**](audit-guide.md) · [**Guided Builder Playbook**](guided-builder.md)
-* **Quick lookup & recovery**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
+* **Quick lookup & recovery**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · [**28-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
 
 > **Typing the commands:** This reference writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`. Codex invokes it with `$sdd-egm-audit` (or run `/skills` to pick it from the skills menu).
 

@@ -19,7 +19,7 @@
 Single-page command, flag, and side-effect lookup for all **7 skills**. In Codex, invoke any skill with `$sdd-egm-<skill>` in your prompt (or run `/skills` to pick it from the skills menu).
 
 * **Workflow Guides**: [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) (Developers, FDEs & Solo Engineers) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) (`--diff`, `--scope`, `--focus`) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) (Plain-English Walkthrough)
-* **Deep Reference & Recovery**: [**29-Goldfish & Schema Reference (`reference.md`)**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) · [**Troubleshooting**](troubleshooting.md) · [**29-Slide Deck (PDF)**](https://github.com/google/sdd-egm/blob/main/docs/assets/sdd-egm-overview.pdf)
+* **Deep Reference & Recovery**: [**29-Goldfish & Schema Reference (`reference.md`)**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) · [**Troubleshooting**](troubleshooting.md) · [**28-Slide Deck (PDF)**](https://github.com/google/sdd-egm/blob/main/docs/assets/sdd-egm-overview.pdf)
 
 ---
 

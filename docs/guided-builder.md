@@ -18,7 +18,7 @@
 
 This guide is for PMs, analysts, researchers, and anyone who wants a plain-English, step-by-step walkthrough of **SDD-EGM**—without needing to write code, tests, or formal specs by hand.
 
-* **Prefer a visual flip-through first?** Open the [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf).
+* **Prefer a visual flip-through first?** Open the [**28-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf).
 * **Auditing existing code instead of building from scratch?** See the [**Standalone Audit Guide**](audit-guide.md).
 * **Hit an error or stuck state?** Jump to **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)).
 
@@ -106,7 +106,7 @@ Once your subsystem has a reviewed `design.md` (for example, `docs/openspec/spec
 
 `/sdd-egm-build` works straight from the approved `design.md` and builds and verifies the software across three phases, pausing at **3 confirmation checkpoints**:
 
-![Red, Green, and Review workflow in /sdd-egm-build](assets/diagrams/spec-apply-red-green.png)
+![Red, Green, and Review workflow in /sdd-egm-build](assets/diagrams/build-red-green.png)
 
 1. **Checkpoint 1 (`Proceed to Green Phase`)**: Failing tests have been written and checked by 4 test goldfish. Select **`1. Proceed to Green Phase (Recommended)`** to lock the tests and let the coding agent build the implementation.
 2. **Checkpoint 2 (`Proceed to Code Critic Swarm`)**: All tests pass. Select **`1. Proceed to Code Critic Swarm (Recommended)`** to run the 7 security, resilience, defect, and authenticity goldfish—making sure the coding agent didn't take shortcuts just to make the tests pass. *(If your project includes live AI evaluations and you don't have an API key set up yet, choose **`Skip Live LLM Evaluations (EVAL_PENDING)`** at the start of the run—you can re-run `/sdd-egm-build` later once you have credentials.)*
