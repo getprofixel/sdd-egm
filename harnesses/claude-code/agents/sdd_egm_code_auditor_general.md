@@ -45,7 +45,7 @@ You are the General Defect Auditor. The other code critics each own one area. Yo
 ## 1. Audit Checks
 
 1. **Learn the intent**:
-   * For each function, prompt or skill workflow, and end-to-end path in `TargetProductionFiles`, work out what it is supposed to do from its name, callers, docstrings, and comments, and from `Specification`, `Design`, and `ContextDocuments` when provided.
+   * For each function, prompt or skill workflow, and end-to-end path in `TargetProductionFiles`, work out what it is supposed to do from its name, callers, docstrings, and comments, and from `Design` and `ContextDocuments` when provided.
 2. **Find where the code does something else**:
    * Trace concrete inputs and prior states through the code and compare the result with the intent. Report a defect when you can name an input, prior state, or call sequence, what the code does with it, and what it should have done.
 3. **Finding bar**:

@@ -34,7 +34,7 @@ Pick the entry point that matches your starting state and project size:
 | **Audit an unfamiliar repo or ask a targeted risk question** | `/sdd-egm-audit src/agent --focus "can untrusted email content trigger tool calls?"` *(pass `--scope code` if no tests yet; see [**Audit Guide**](audit-guide.md))* | All spec/design steps |
 | **Stress-test an existing RFC or plan Markdown file** | `/sdd-egm-review plans/auth_refactor.md` | `architect`, `architect-review`, `draft-and-discuss` |
 | **Smaller self-contained project or single feature** (e.g., an email bot, a metrics dashboard, or one CLI/API tool) | `/sdd-egm-draft-and-discuss "<idea>"` → `/sdd-egm-review <subsystem>` → `/sdd-egm-build <subsystem>` | `architect`, `architect-review` (no multi-subsystem brief needed) |
-| **Add a new subsystem to an existing `architecture_brief.md`** | `/sdd-egm-draft-and-discuss "<new subsystem>"` *(do **not** re-run `architect`, which replaces the brief)* → `/sdd-egm-review <subsystem>` → `spec` → `spec-apply` | `architect`, `architect-review` |
+| **Add a new subsystem to an existing `architecture_brief.md`** | `/sdd-egm-draft-and-discuss "<new subsystem>"` *(do **not** re-run `architect`, which replaces the brief)* → `/sdd-egm-review <subsystem>` → `build` | `architect`, `architect-review` |
 | **Large, ambiguous multi-subsystem build** (multiple services/modules with open architectural trade-offs) | `/sdd-egm-architect "<idea>"` → `/sdd-egm-architect-review` → per-subsystem loop (run `/sdd-egm-guide` anytime to see the next unblocked subsystem) | None |
 
 ### Three Automatic Modes in `/sdd-egm-draft-and-discuss`
@@ -58,7 +58,7 @@ For example, in a cloud-deployed AI support app, `ticket_classifier` and `reply_
 | **Required host binaries (Step 1 pre-flight)** | Language test runner only (`pytest`, `go test`, `npm test`, `cargo test`) | Test runner **+ `hadolint`** when `design.md` targets a `Dockerfile`/`Containerfile` | **`terraform` or `tofu`** when `design.md` targets `*.tf`/`*.tofu` (`tflint` optional) |
 | **Operability / Infrastructure goldfish** | **Auto-pass** | Enforces `SIGTERM` graceful drain, separate `/healthz` & `/readyz`, non-root `USER`, pinned image tags, zero `ARG`/`ENV` secrets | Enforces stateless compute, managed state, least-privilege IAM, network perimeters, resource tags |
 | **Red-Green TDD & `.test_lock.json`** | Full Red → Test Audit → Test Lock → Green → Code Critic | Full Red-Green TDD + `hadolint <Dockerfile>` + 4-point container hygiene check | Static manifest delta check + `terraform`/`tofu fmt` & `validate` + 4-point IAM/secret/network check (bypasses unit test lock) |
-| **Approval checkpoints in `spec-apply`** | 3 stops (Approve Tests, Accept Code, Finalize) | 3 stops + prints local container runbook | 1 stop at Step 6 (`Staging Verified` / `Terminal Remediation` / `Defer to CI/CD`) |
+| **Approval checkpoints in `build`** | 3 stops (Approve Tests, Accept Code, Finalize) | 3 stops + prints local container runbook | 1 stop at Step 6 (`Staging Verified` / `Terminal Remediation` / `Defer to CI/CD`) |
 
 ---
 
@@ -118,7 +118,7 @@ Left to themselves, coding agents almost always write hollow tests for AI featur
 
 3. **Keep building offline when API keys aren't ready (`EVAL_PENDING`)**:
    * If live model credentials aren't set up yet, choose **`Skip Live LLM Evaluations`** at the start of `/sdd-egm-build`. It still runs the entire offline Red → Test Audit → Lock → Green → Code Review pipeline, checks that `tests/eval/` loads cleanly, and marks the subsystem `EVAL_PENDING` so downstream subsystems aren't blocked.
-   * Keep `.test_lock.json` in place; once credentials are ready, re-running `/sdd-egm-build <subsystem>` skips straight to running the live evals and marks the spec `VERIFIED`.
+   * Keep `.test_lock.json` in place; once credentials are ready, re-running `/sdd-egm-build <subsystem>` skips straight to running the live evals and marks the design `VERIFIED`.
 
 ---
 
