@@ -94,7 +94,7 @@ The orchestrator dynamically resolves its operational branch based on input para
         `architecture_brief.md`. Write the block in the `/sdd-egm-architect`
         Section 5 format: a `### Cut:` heading followed by the slug in backticks
         (``### Cut: `<subsystem_id>` ``), then the `* **Label:**` bullets
-        `Target Spec`, `Core Role`, `Archetype`, `Status` (`Proposed`),
+        `Target Design`, `Core Role`, `Archetype`, `Status` (`Proposed`),
         `Depends on`, `Data Boundaries`, `Key Capabilities`,
         `Verification Invariant`, and `Upholds` (`None` unless the developer
         names `CINV-` IDs). Use the slug as its Section 3 Mermaid node ID and

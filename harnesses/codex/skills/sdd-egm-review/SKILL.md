@@ -169,9 +169,9 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
 
 ---
 
-### Stage 4: Dual-Artifact Remediation & Spec Purity
+### Stage 4: Dual-Artifact Remediation & Design Purity
 
-1. **Design Spec Purity & Triage Log Isolation**:
+1. **Design Purity & Triage Log Isolation**:
    * All review findings, dispositions, and triage decision histories are confined to `goldfish_review_report.md`.
    * The review orchestrator and remediator MUST NOT inject markdown review tables, intermediate JSON ledger references, or paired comment delimiters into `design.md`.
 
@@ -210,12 +210,12 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * If the post-remediation lint exits with code 1, the orchestrator halts and displays the diagnostic errors in chat for engineer remediation.
    * If the post-remediation lint exits with code 0, proceed to handoff options.
 
-2. **Unresolved Blocker Check for Spec Progression**:
+2. **Unresolved Blocker Check for Build Progression**:
    * **Downstream Implementation Check**: The orchestrator MUST NOT offer, grant, or recommend downstream implementation (`$sdd-egm-build <subsystem_id>`) while any 🔴 Blocker finding remains in an unresolved state on disk in `goldfish_review_report.md`.
    * **100% Blocker Disposition Requirement**: All 🔴 Blocker findings must receive an explicit human disposition (`ACCEPTED`, `REJECTED`, or `DEFERRED_TO_IMPLEMENTATION` / `DEFERRED_TO_CUT`) and have their remediations applied before `$sdd-egm-build` can be invoked.
    * **Session Preservation of Partial Work**: If an engineer pauses, halts, or ends a triage session with blockers still open, all partial mutations previously dispatched and applied to `design.md` and `goldfish_review_report.md` remain permanently committed to disk. The orchestrator summarizes the remaining unresolved blockers and prompts for their resolution, but never rolls back or invalidates previously applied partial mutations.
 
-3. **Iterative Swarm Re-Run or Spec Handoff**:
+3. **Iterative Swarm Re-Run or Build Handoff**:
    * Present options to the engineer:
      * **Swarm Re-Run**: Re-run the review swarm (Iteration N >= 2). Existing finding IDs are preserved in `goldfish_review_report.md`, `InitialFindingIdSeed` is calculated as `max(REV-XXX) + 1`, and a new review iteration is dispatched.
      * **Implementation Handoff (Conditioned on Zero Unresolved Blockers)**: If all 🔴 Blockers are resolved and post-remediation concordance passes, print the next command for implementation: `$sdd-egm-build <subsystem_id>`. If any blockers remain unresolved, suppress the `$sdd-egm-build` recommendation and list the blocking IDs requiring resolution.

@@ -597,7 +597,8 @@ def lint_document(
   Validates:
   1. Physical filesystem existence for all relative markdown file links resolved
      against the repository docroot and the target document's parent directory.
-  2. Planned specification exemptions for 'Target Spec:' entries declared under
+  2. Planned document exemptions for 'Target Design:' entries (or the legacy
+     'Target Spec:' label) declared under
      uncompleted cuts in Section 5 of architecture_brief.md (cuts not marked
      'Status: Completed').
      Cuts marked 'Status: Completed' are strictly not exempted and must exist on
@@ -741,7 +742,7 @@ def lint_document(
           current_cut_status = status_match.group(1).strip()
           continue
 
-        spec_match = re.search(r"^\s*\*\s+\*\*Target Spec:\*\*\s*(?:`([^`]+)`|\[(?:[^\]]*)\]\(([^)]+)\)|(\S+))", line)
+        spec_match = re.search(r"^\s*\*\s+\*\*Target (?:Design|Spec):\*\*\s*(?:`([^`]+)`|\[(?:[^\]]*)\]\(([^)]+)\)|(\S+))", line)
         if spec_match:
           raw_spec = spec_match.group(1) or spec_match.group(2) or spec_match.group(3)
           if raw_spec:

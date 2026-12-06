@@ -512,6 +512,29 @@ class _TestLockTests:
       )
       self.assertEqual(concordance_lint.lint_document(brief), 1)
 
+  def test_concordance_lint_target_design_label(self) -> None:
+    """A planned cut's Target Design path is exempt until the cut is completed."""
+    concordance_lint = self.concordance_lint
+
+    with tempfile.TemporaryDirectory() as raw:
+      ws = Path(raw).resolve()
+      (ws / ".git").mkdir()
+      sub = ws / "docs" / "openspec"
+      sub.mkdir(parents=True)
+      brief = sub / "architecture_brief.md"
+      text = (
+          "# Architecture Brief: Demo\n\n"
+          "## 5. Candidate Subsystem Cuts\n"
+          "### Cut: `url_encoder`\n"
+          "* **Target Design:** [design](docs/openspec/specs/url_encoder/design.md)\n"
+          "* **Status:** Proposed\n"
+      )
+      brief.write_text(text, encoding="utf-8")
+      self.assertEqual(concordance_lint.lint_document(brief, cut_slug="url_encoder"), 0)
+
+      brief.write_text(text.replace("Proposed", "Completed"), encoding="utf-8")
+      self.assertEqual(concordance_lint.lint_document(brief, cut_slug="url_encoder"), 1)
+
 
 class AntigravityTestLockTest(_TestLockTests, unittest.TestCase):
   HARNESS = "antigravity"

@@ -114,7 +114,7 @@ The skill dynamically activates one of 4 operational modes based on developer in
     -   If `{openspec_root}/architecture_brief.md` declares
         `sdd_status: HARDENED`, evaluate cut milestones in Section 5 and route
         to the earliest unblocked subsystem cut under
-        `$sdd-egm-draft-and-discuss <cut>` (or downstream review/spec/apply
+        `$sdd-egm-draft-and-discuss <cut>` (or downstream review/build
         commands).
 3. **Misspelled Status Frontmatter Guard**:
     -   If `sdd_status` frontmatter is present in `architecture_brief.md` but is

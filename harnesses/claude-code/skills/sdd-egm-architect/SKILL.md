@@ -115,7 +115,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
 
 1. **Modular Subsystem Cut Formulation (Single-SUT Purity & Per-Cut Archetypes)**:
    * Decompose the architecture into cohesive candidate subsystem cuts where each cut represents a single System Under Test (SUT).
-   * The number and size of cuts is the developer's call. When proposing a decomposition, state the trade-off: each cut gets its own design → review → spec → build cycle, so more cuts mean more cycles, while fewer cuts mean larger designs and reviews.
+   * The number and size of cuts is the developer's call. When proposing a decomposition, state the trade-off: each cut gets its own design → review → build cycle, so more cuts mean more cycles, while fewer cuts mean larger designs and reviews.
    * If the project fits in a single cut, mention that `/sdd-egm:sdd-egm-draft-and-discuss "<intent>"` can skip the brief; continue with the brief unless the developer chooses that route.
    * Assign each cut a specific per-cut archetype (`Archetype:` in Section 5) and confirm all proposed cut archetypes with the developer in the Stage 2 table:
      - `module`: Code modules, libraries, CLIs, web/API handlers without Docker, data pipelines, and AI agent/prompt workflows (most cuts in a project—including internal cuts inside a larger service or cloud app—belong here so they are not forced through `Dockerfile`, `SIGTERM`, or health-probe checks downstream).
@@ -132,7 +132,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * Render every candidate cut in exactly this format. `/sdd-egm:sdd-egm-architect-review`, `scripts/sdd_egm_concordance_lint.py`, and `/sdd-egm:sdd-egm-guide` parse it verbatim, so keep the `### Cut:` heading with the backticked slug, the `* **Label:**` bullets, and the label names unchanged:
      ```markdown
      ### Cut: `<cut_slug>`
-     * **Target Spec:** `{openspec_root}/specs/<cut_slug>/spec.md`
+     * **Target Design:** `{openspec_root}/specs/<cut_slug>/design.md`
      * **Core Role:** <single-sentence functional responsibility>
      * **Archetype:** `<module | container_service | infra>`
      * **Status:** Proposed
@@ -143,7 +143,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
      * **Verification Invariant:** <testable acceptance criteria grounded in Single-SUT Purity>
      * **Upholds:** <Section 1 `CINV-` IDs this cut must satisfy, or None; filled in Stage 3>
      ```
-   * Write `Target Spec:` as a backticked path, not a markdown link: the spec file does not exist yet.
+   * Write `Target Design:` as a backticked path, not a markdown link: the design file does not exist yet.
 4. **Ephemeral Draft Staging**:
    * Write Section 3 (Mermaid DAG) and Section 5 (Candidate Cuts) to the draft, and update Section 2 if the decomposition changed scope.
 5. **Stage 2 Approval (Candidate Cuts, Archetypes & DAG)**:

@@ -48,7 +48,7 @@ Written by `/sdd-egm-architect` (`sdd_status: DRAFT`) and hardened by `/sdd-egm-
 
 ```markdown
 ### Cut: `url_encoder`
-* **Target Spec:** `docs/openspec/specs/url_encoder/spec.md`
+* **Target Design:** `docs/openspec/specs/url_encoder/design.md`
 * **Core Role:** Encodes IDs as 6-char Base62 short codes and back.
 * **Archetype:** `module`
 * **Status:** Proposed
@@ -63,7 +63,7 @@ Written by `/sdd-egm-architect` (`sdd_status: DRAFT`) and hardened by `/sdd-egm-
 
 | Field | How Later Steps Use It |
 | :--- | :--- |
-| **Target Spec** | Names the subsystem folder where `design.md` is written. |
+| **Target Design** | Names the subsystem folder where `design.md` is written. |
 | **Core Role · Data Boundaries · Key Capabilities** | Anchor the scope of `/sdd-egm-draft-and-discuss <subsystem>`. |
 | **Archetype** | Inherited by `draft-and-discuss`; selects downstream review and build tracks (`module`, `container_service`, `infra`). |
 | **Depends on** | Only subsystems listed above it; used by `draft-and-discuss` and `guide` to pick the next unblocked subsystem. |

@@ -18,8 +18,8 @@
 
 ## Step 2: Red Phase — Track B: Infrastructure Track (`infra`)
 1. **Non-Destructive Red Baseline Evaluation**:
-   * Extract target manifest file paths from `* **Target File:** [<path>]` metadata bullets in `spec.md`.
-   * Extract checklist of required cloud resource blocks from specification scenarios.
+   * Extract target manifest file paths from the `design.md` Section 4 Deliverable Status table (`design.md` is the sole contract; there is no `spec.md`).
+   * Extract checklist of required cloud resource blocks from the resources `design.md` declares for those manifests.
    * Never delete, rename, or truncate existing files.
    * Evaluate disk state:
      - `VERIFIED_ABSENT`: Target manifest files do not exist on disk (greenfield True Red baseline).
@@ -42,7 +42,7 @@
    * Tier 3 (Conditional): `<iac_cli> validate` (run strictly if `.terraform/` exists). If uninitialized providers detected (`Validation requires initialized providers`), autonomously degrade to Tier 1 (`<iac_cli> fmt -check`) and report `Status: PROVIDER_DEFERRED` in chat without halting.
 3. **Two-Factor Semantic Directive Containment**:
    * Verify static validation exit code 0.
-   * Inspect manifest: physically verify all specification cloud resource blocks are present as active, functional code. Empty manifests or commented stubs fail with `SEMANTIC_DIRECTIVE_MISSING: <missing_resources>`.
+   * Inspect manifest: physically verify all cloud resource blocks required by `design.md` are present as active, functional code. Empty manifests or commented stubs fail with `SEMANTIC_DIRECTIVE_MISSING: <missing_resources>`.
 4. **Confirmation Bypass**:
    * Confirmation 2 is bypassed for `infra`, flowing directly to Step 5.
 
