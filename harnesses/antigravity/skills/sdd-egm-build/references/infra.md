@@ -14,7 +14,7 @@
  limitations under the License.
 -->
 
-# `$sdd-egm-spec-apply` Reference: Infrastructure Track (`infra`)
+# `/sdd-egm-build` Reference: Infrastructure Track (`infra`)
 
 ## Step 2: Red Phase — Track B: Infrastructure Track (`infra`)
 1. **Non-Destructive Red Baseline Evaluation**:

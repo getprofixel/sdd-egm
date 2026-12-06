@@ -22,7 +22,7 @@ description: >-
   conformance, or prompt/plugin audit on) a file, folder, package, codebase, or
   diff instead of auditing files ad-hoc in the main thread. Don't use for
   reviewing architecture_brief.md (/sdd-egm:sdd-egm-architect-review), reviewing
-  design.md (/sdd-egm:sdd-egm-review), or inside an active /sdd-egm:sdd-egm-spec-apply run.
+  design.md (/sdd-egm:sdd-egm-review), or inside an active /sdd-egm:sdd-egm-build run.
 ---
 
 # /sdd-egm:sdd-egm-audit: Standalone Code, Test, Prompt & Diff Audit Engine

@@ -41,7 +41,7 @@ Validate a local clone with `claude plugin validate /path/to/sdd-egm/harnesses/c
 
 ### Before Your First Run
 
-* **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm:sdd-egm-spec-apply` and `/sdd-egm:sdd-egm-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
+* **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm:sdd-egm-build` and `/sdd-egm:sdd-egm-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
 * **Models**: 20 agents run on the model of your session (`model: inherit`). The 18 lighter agents run on `sonnet`.
 
@@ -51,7 +51,7 @@ Claude Code asks before it runs a tool that you have not allowed. SDD-EGM uses t
 
 | What runs | Who runs it | Tool |
 | :--- | :--- | :--- |
-| Test, lint, and build commands | Your main conversation, the test writer, and the coder in `/sdd-egm:sdd-egm-spec-apply` | `Bash` |
+| Test, lint, and build commands | Your main conversation, the test writer, and the coder in `/sdd-egm:sdd-egm-build` | `Bash` |
 | Plugin scripts (`python3 <plugin folder>/scripts/...`) and version control commands | Your main conversation | `Bash` |
 | Web searches and page fetches | Your main conversation, review and audit agents, the test writer, and the coder | `WebSearch`, `WebFetch` |
 | Reads of the plugin's own reference files and docs | Your main conversation | `Read` |
@@ -114,8 +114,7 @@ Claude Code puts the plugin name in front of each skill name, so every command s
 | **1. Architecture (Once per Project)** | `/sdd-egm:sdd-egm-architect-review` | 10 goldfish agents stress-test the architectural brief in parallel; after you triage findings in chat, the brief is marked `HARDENED`. |
 | **2. Per Subsystem** | `/sdd-egm:sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
 | **2. Per Subsystem** | `/sdd-egm:sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan) before specs or tests are written. |
-| **2. Per Subsystem** | `/sdd-egm:sdd-egm-spec <subsystem>` | Translates `design.md` into numbered, testable requirements and concrete scenarios (`specs/<subsystem>/spec.md`). |
-| **2. Per Subsystem** | `/sdd-egm:sdd-egm-spec-apply <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` requirements in `spec.md`. |
+| **2. Per Subsystem** | `/sdd-egm:sdd-egm-build <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` deliverables in the Deliverable Status table of `design.md`. |
 | **Standalone (Zero Setup)** | `/sdd-egm:sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 4 test goldfish and 7 code goldfish on a repo, folder, or uncommitted `git`/`hg`/`jj` diff, and saves its reports in `.sdd_egm_audit/`. |
 | **Standalone (Zero Setup)** | `/sdd-egm:sdd-egm-guide [query]` | Explains how the plugin and its skills work, shows a live per-subsystem progress table with the next command to run, looks up flags, or runs `doctor` link checks. |
 

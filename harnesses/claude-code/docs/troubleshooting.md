@@ -29,7 +29,7 @@ Quick fixes for common workspace states and stops.
 
 SDD-EGM writes drafts to disk at every stage so closing a chat window never loses progress:
 * **Closed mid-`architect`**: Re-run `/sdd-egm:sdd-egm-architect`—it detects `.architecture_brief_draft.md` and offers to resume from your last completed stage.
-* **Closed mid-`draft-and-discuss` (or `/sdd-egm:sdd-egm-review` / `/sdd-egm:sdd-egm-spec` reports `design.md` not found)**: `.design_draft.md` only becomes `design.md` once Stage 3 is approved. Re-run `/sdd-egm:sdd-egm-draft-and-discuss <subsystem>`, resume from `.design_draft.md`, and reply **`Approved`** at Stage 3.
+* **Closed mid-`draft-and-discuss` (or `/sdd-egm:sdd-egm-review` / `/sdd-egm:sdd-egm-build` reports `design.md` not found)**: `.design_draft.md` only becomes `design.md` once Stage 3 is approved. Re-run `/sdd-egm:sdd-egm-draft-and-discuss <subsystem>`, resume from `.design_draft.md`, and reply **`Approved`** at Stage 3.
 * **Unsure where each subsystem stands**: Run `/sdd-egm:sdd-egm-guide` (no arguments) for a live progress table and the next command to run.
 
 ---
@@ -43,7 +43,7 @@ During Stage 1–3 approvals in `/sdd-egm:sdd-egm-architect` and `/sdd-egm:sdd-e
 ## 3. Missing `hadolint`, `terraform`, or `tofu` (`HOST_TOOLCHAIN_MISSING`)
 
 * `container_service` subsystems targeting a `Dockerfile`/`Containerfile` check for **`hadolint`**, and `infra` subsystems targeting `*.tf`/`*.tofu` check for **`terraform`** or **`tofu`**.
-* **Fix**: Either install the tool (`brew install hadolint` / `apt-get install hadolint`, or `terraform` / `tofu`), **or**—if the subsystem is application/domain code without a `Dockerfile`—set `sdd_cut_archetype: module` in `design.md` and `spec.md`.
+* **Fix**: Either install the tool (`brew install hadolint` / `apt-get install hadolint`, or `terraform` / `tofu`), **or**—if the subsystem is application/domain code without a `Dockerfile`—set `sdd_cut_archetype: module` in `design.md`.
 
 ---
 
@@ -51,13 +51,13 @@ During Stage 1–3 approvals in `/sdd-egm:sdd-egm-architect` and `/sdd-egm:sdd-e
 
 * **Coding agent tried to edit locked tests (`TAMPERING_DETECTED`)**:
   * Your locked test files were **already restored automatically** from `.test_lock.json.backup/`, and the attempted edits were saved under `.test_lock_quarantine/` for inspection.
-  * Inspect `.test_lock_quarantine/` if you want to check whether a test had a real bug, delete `.test_lock_quarantine/`, and re-run `/sdd-egm:sdd-egm-spec-apply <subsystem>`.
+  * Inspect `.test_lock_quarantine/` if you want to check whether a test had a real bug, delete `.test_lock_quarantine/`, and re-run `/sdd-egm:sdd-egm-build <subsystem>`.
 * **Snapshot refused a symlink (`TEST_LOCK_SYMLINK_REJECTED`)**:
   * The test lock does not hash symlinks, so it refuses to lock a test tree that contains one; a symlink added later is reported as tampering.
-  * Replace each listed symlink with a regular file (or move it out of the test tree) and re-run `/sdd-egm:sdd-egm-spec-apply <subsystem>`.
+  * Replace each listed symlink with a regular file (or move it out of the test tree) and re-run `/sdd-egm:sdd-egm-build <subsystem>`.
 * **`.test_lock.json` is still in the repo after a run**:
-  * **If `spec.md` has `sdd_status: EVAL_PENDING`**: **Leave `.test_lock.json` and `.test_lock.json.backup/` in place**—they allow `/sdd-egm:sdd-egm-spec-apply <subsystem>` to jump straight to live evaluations once API keys are ready.
-  * **Otherwise (left over from an interrupted run)**: Re-running `/sdd-egm:sdd-egm-spec-apply <subsystem>` on a `DRAFT` subsystem clears stale locks automatically, or run `/sdd-egm:sdd-egm-guide doctor` for the exact unlock command.
+  * **If `design.md` has `sdd_impl_status: EVAL_PENDING`**: **Leave `.test_lock.json` and `.test_lock.json.backup/` in place**—they allow `/sdd-egm:sdd-egm-build <subsystem>` to jump straight to live evaluations once API keys are ready.
+  * **Otherwise (left over from an interrupted run)**: Re-running `/sdd-egm:sdd-egm-build <subsystem>` on a `DRAFT` subsystem clears stale locks automatically, or run `/sdd-egm:sdd-egm-guide doctor` for the exact unlock command.
 
 ---
 
@@ -73,4 +73,4 @@ During Stage 1–3 approvals in `/sdd-egm:sdd-egm-architect` and `/sdd-egm:sdd-e
 
 ## 6. Format or Link Error After Editing Specs by Hand (`CONCORDANCE_ERROR`)
 
-If manual edits to `architecture_brief.md` or `spec.md` broke a relative file link, changed a ``### Cut: `<slug>` `` heading, or left `REQ-XXXX` IDs out of sequence, run `/sdd-egm:sdd-egm-guide doctor` to print the exact line to fix.
+If manual edits to `architecture_brief.md` or `design.md` broke a relative file link or changed a ``### Cut: `<slug>` `` heading, run `/sdd-egm:sdd-egm-guide doctor` to print the exact line to fix.

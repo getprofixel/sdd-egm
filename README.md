@@ -34,7 +34,7 @@ SDD-EGM counters this by breaking development into a **sequence of narrow goals*
 * 🐟 **The goldfish (goal: find fault, not ship)**: Isolated critic subagents start in fresh conversations with only the written documents or code—never the drafting chat—and are tasked strictly with hunting down hidden assumptions, dangerous workarounds, security gaps, and weak tests.
 * 🔴🟢 **Red, then green (separate the test author from the code author)**: One agent writes failing tests from the approved requirements, and test-auditor goldfish verify those tests would catch broken code. Once you approve, the tests are locked against edits and a separate coding agent must make the implementation pass them—after which **code-auditor goldfish inspect the implementation to make sure the coder didn't take shortcuts just to satisfy the tests** (catching hardcoded returns, hollow stubs, ignored inputs, swallowed errors, or security gaps).
 
-![Red, Green, and Review workflow in /sdd-egm-spec-apply](docs/assets/diagrams/spec-apply-red-green.png)
+![Red, Green, and Review workflow in /sdd-egm-build](docs/assets/diagrams/spec-apply-red-green.png)
 
 ## Design Philosophy
 
@@ -70,7 +70,7 @@ Because many 0-to-1 builds today are **AI agents and LLM-powered apps**, SDD-EGM
 
 ---
 
-## Quick Overview: The 8 Skills
+## Quick Overview: The 7 Skills
 
 > **Start at `/sdd-egm-draft-and-discuss` for smaller projects:** For self-contained builds—like creating an email bot or a dashboard to display key metrics—starting directly at `/sdd-egm-draft-and-discuss "<idea>"` (followed by `review` → `spec` → `spec-apply`) is likely enough. Reserve `/sdd-egm-architect` for larger, ambiguous projects with multiple subsystems and lots of undetermined parameters.
 
@@ -79,7 +79,7 @@ Because many 0-to-1 builds today are **AI agents and LLM-powered apps**, SDD-EGM
 Pick the entry point that matches your starting state—`/sdd-egm-architect` for a large multi-subsystem build (decomposing the system into ordered, independently testable **subsystems**, called **cuts** in `architecture_brief.md`), `/sdd-egm-draft-and-discuss` for a single project or feature, `/sdd-egm-review <plan.md>` for an existing design doc, or `/sdd-egm-audit` on existing code:
 
 * **1. Architecture Phase (Once per Project)**: `/sdd-egm-architect` → `/sdd-egm-architect-review`
-* **2. Subsystem Loop (Repeat for Each Subsystem)**: `/sdd-egm-draft-and-discuss` → `/sdd-egm-review` → `/sdd-egm-spec` → `/sdd-egm-spec-apply`
+* **2. Subsystem Loop (Repeat for Each Subsystem)**: `/sdd-egm-draft-and-discuss` → `/sdd-egm-review` → `/sdd-egm-build`
 * **Standalone (Run Any Time, Zero Setup)**: `/sdd-egm-audit`, `/sdd-egm-guide`
 
 ![SDD-EGM full pipeline: architecture phase, per-cut design-to-code loop, and standalone repo & diff audit](docs/assets/diagrams/pipeline-overview.png)
@@ -90,8 +90,7 @@ Pick the entry point that matches your starting state—`/sdd-egm-architect` for
 | **1. Architecture (Once per Project)** | `/sdd-egm-architect-review` | 10 goldfish agents stress-test the architectural brief in parallel; after you triage findings in chat, the brief is marked `HARDENED`. |
 | **2. Per Subsystem** | `/sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
 | **2. Per Subsystem** | `/sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan) before specs or tests are written. |
-| **2. Per Subsystem** | `/sdd-egm-spec <subsystem>` | Translates `design.md` into numbered, testable requirements and concrete scenarios (`specs/<subsystem>/spec.md`). |
-| **2. Per Subsystem** | `/sdd-egm-spec-apply <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` requirements in `spec.md`. |
+| **2. Per Subsystem** | `/sdd-egm-build <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` deliverables in the Deliverable Status table of `design.md`. |
 | **Standalone (Zero Setup)** | `/sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 4 test goldfish and 7 code goldfish on a repo, folder, or uncommitted `git`/`hg`/`jj` diff without editing your files ([Audit Guide](docs/audit-guide.md)). |
 | **Standalone (Zero Setup)** | `/sdd-egm-guide [query]` | Explains how the plugin and its skills work, shows a live per-subsystem progress table with the next command to run, looks up flags, or runs `doctor` link checks. |
 
@@ -99,7 +98,7 @@ Pick the entry point that matches your starting state—`/sdd-egm-architect` for
 
 ## Install & Setup
 
-SDD-EGM ships as one plugin per harness. Each plugin folder is complete on its own, and all three provide the same 8 skills and 38 agents.
+SDD-EGM ships as one plugin per harness. Each plugin folder is complete on its own, and all three provide the same 7 skills and 37 agents.
 
 | Harness | Install | Setup Guide |
 | :--- | :--- | :--- |

@@ -14,7 +14,7 @@
  limitations under the License.
 -->
 
-# `/sdd-egm:sdd-egm-spec-apply` Reference: Infrastructure Track (`infra`)
+# `$sdd-egm-build` Reference: Infrastructure Track (`infra`)
 
 ## Step 2: Red Phase — Track B: Infrastructure Track (`infra`)
 1. **Non-Destructive Red Baseline Evaluation**:
@@ -32,8 +32,8 @@
 1. **Manifest Authoring**:
    * If `red_phase_status` is `NOT_APPLICABLE (PRESERVED_EXISTING)` and not in Option 2 remediation, manifest authoring is bypassed to protect custom configurations.
    * If entering from Step 6 Option 2 (`operational_status: REMEDIATION_PENDING`), bypass guard is explicitly overridden, allowing targeted adjustments.
-   * If `red_phase_status` is `VERIFIED_UNSATISFIED_DELTA`, `sdd-egm-green-implementer` performs additive non-destructive delta merging preserving existing resource blocks.
-   * Otherwise `sdd-egm-green-implementer` authors manifests (`main.tf`, `variables.tf`, `outputs.tf`).
+   * If `red_phase_status` is `VERIFIED_UNSATISFIED_DELTA`, `sdd_egm_green_implementer` performs additive non-destructive delta merging preserving existing resource blocks.
+   * Otherwise `sdd_egm_green_implementer` authors manifests (`main.tf`, `variables.tf`, `outputs.tf`).
 2. **Tiered Static Validation (`<iac_cli>` = `terraform` or `tofu`)**:
    * Scope commands to `<manifest_dir>`.
    * On Iteration 1: if `<iac_cli>` (`terraform` or fallback `tofu`) fails to spawn (exit 127/126), halt immediately with `HOST_TOOLCHAIN_MISSING`.
@@ -48,7 +48,7 @@
 
 ## Step 5: Post-Green Hygiene — Track C: Infrastructure Track (`infra`)
 1. **Critic Bypass & Inline 4-Point Manifest Hygiene Audit**:
-   * Procedural code critics (`sdd-egm-synthesizer-code-critic`) and Confirmation 3 are bypassed on `infra` cuts.
+   * Procedural code critics (`sdd_egm_synthesizer_code_critic`) and Confirmation 3 are bypassed on `infra` cuts.
    * Orchestrator conducts active inline 4-point manifest hygiene audit:
      - Point 1 (Zero Plaintext Secrets): Scan for hardcoded API keys, tokens, or credentials.
      - Point 2 (Least-Privilege IAM): Verify IAM roles avoid wildcard administrative grants (`roles/owner`, `*`).

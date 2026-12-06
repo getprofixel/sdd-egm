@@ -131,7 +131,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
 
 2. **Executive Blocker Visibility & Non-Blocking Triage**:
    * **Highlight Blockers**: Prominently display unresolved 🔴 Blocker findings in chat to ensure executive awareness and prioritize attention.
-   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern milestone completion and downstream `$sdd-egm-spec` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; immediately process and dispatch every received disposition (including non-blockers while blockers remain open) to `sdd_egm_remediator_design` without buffering or waiting for blocker resolution.
+   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern milestone completion and downstream `$sdd-egm-build` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; immediately process and dispatch every received disposition (including non-blockers while blockers remain open) to `sdd_egm_remediator_design` without buffering or waiting for blocker resolution.
 
 3. **Display Consolidated Triage Breakdown**:
    * Present finding counts categorized by severity in chat:
@@ -211,11 +211,11 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * If the post-remediation lint exits with code 0, proceed to handoff options.
 
 2. **Unresolved Blocker Check for Spec Progression**:
-   * **Downstream Spec Check**: The orchestrator MUST NOT offer, grant, or recommend downstream spec compilation (`$sdd-egm-spec <subsystem_id>`) while any 🔴 Blocker finding remains in an unresolved state on disk in `goldfish_review_report.md`.
-   * **100% Blocker Disposition Requirement**: All 🔴 Blocker findings must receive an explicit human disposition (`ACCEPTED`, `REJECTED`, or `DEFERRED_TO_IMPLEMENTATION` / `DEFERRED_TO_CUT`) and have their remediations applied before `$sdd-egm-spec` can be invoked.
+   * **Downstream Implementation Check**: The orchestrator MUST NOT offer, grant, or recommend downstream implementation (`$sdd-egm-build <subsystem_id>`) while any 🔴 Blocker finding remains in an unresolved state on disk in `goldfish_review_report.md`.
+   * **100% Blocker Disposition Requirement**: All 🔴 Blocker findings must receive an explicit human disposition (`ACCEPTED`, `REJECTED`, or `DEFERRED_TO_IMPLEMENTATION` / `DEFERRED_TO_CUT`) and have their remediations applied before `$sdd-egm-build` can be invoked.
    * **Session Preservation of Partial Work**: If an engineer pauses, halts, or ends a triage session with blockers still open, all partial mutations previously dispatched and applied to `design.md` and `goldfish_review_report.md` remain permanently committed to disk. The orchestrator summarizes the remaining unresolved blockers and prompts for their resolution, but never rolls back or invalidates previously applied partial mutations.
 
 3. **Iterative Swarm Re-Run or Spec Handoff**:
    * Present options to the engineer:
      * **Swarm Re-Run**: Re-run the review swarm (Iteration N >= 2). Existing finding IDs are preserved in `goldfish_review_report.md`, `InitialFindingIdSeed` is calculated as `max(REV-XXX) + 1`, and a new review iteration is dispatched.
-     * **Spec Handoff (Conditioned on Zero Unresolved Blockers)**: If all 🔴 Blockers are resolved and post-remediation concordance passes, print the next command for the spec compiler: `$sdd-egm-spec <subsystem_id>`. If any blockers remain unresolved, suppress the `$sdd-egm-spec` recommendation and list the blocking IDs requiring resolution.
+     * **Implementation Handoff (Conditioned on Zero Unresolved Blockers)**: If all 🔴 Blockers are resolved and post-remediation concordance passes, print the next command for implementation: `$sdd-egm-build <subsystem_id>`. If any blockers remain unresolved, suppress the `$sdd-egm-build` recommendation and list the blocking IDs requiring resolution.

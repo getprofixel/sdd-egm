@@ -172,7 +172,7 @@ Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<su
 ### Stage 1: Problem Statement, Goals & Operational Flows
 
 * **Content**:
-  * YAML Frontmatter (`sdd_cut_archetype`, `sdd_spec_id: SPEC-<subsystem_id>`, `sdd_level: COMPONENT`, `sdd_implements`).
+  * YAML Frontmatter (`sdd_cut_archetype`, `sdd_spec_id: SPEC-<subsystem_id>`, `sdd_level: COMPONENT`, `sdd_implements`, `sdd_impl_status: NOT_STARTED`). Only `$sdd-egm-build` changes `sdd_impl_status`; design drafting and review leave it at `NOT_STARTED`.
   * Section 1: Overview, Problem Statement, Measurable Goals (G-1..G-N).
   * Critical User Journey (CUJ) Operational Matrix table (`CUJ ID / Flow`, `CLI Invocation`, `Disk State Transition`, `Exit / Error Behavior`).
 * **Stage 1 Approval**: Present Stage 1 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 2, and await approval before proceeding.
@@ -187,7 +187,7 @@ Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<su
 ### Stage 3: Implementation Delta, Coverage & Verification
 
 * **Content**:
-  * Structure `Section 4: Implementation Plan & Verification Strategy` into three subsections (explicitly prohibiting 1-by-1 `EVAL-XX` scenario matrices, exact judge prompt text, and assertion code snippets in `design.md` so 1-by-1 scenario authoring happens once in `$sdd-egm-spec`):
+  * Structure `Section 4: Implementation Plan & Verification Strategy` into four subsections (explicitly prohibiting 1-by-1 `EVAL-XX` scenario matrices, exact judge prompt text, and assertion code snippets in `design.md`; `$sdd-egm-build` authors the individual test and evaluation scenarios from these contracts):
     * **Subsection 4.1: Target Files Delta Table**: Enumerates every `NEW` or `MODIFY` production file, unit test file, and behavioral evaluation suite (`tests/eval/<suite>.py`) (`Target File`, `Action`, `Scope / Architectural Delta`).
     * **Subsection 4.2: Invariant & Requirement Coverage Table**: Maps each architectural invariant (`INV-X`) and measurable goal (`G-X`) to its `Primary Verification Tier` (`unit`, `linter`, `probe`, `eval`), `Target Verification File`, and `Grading / Verification Policy` (`Deterministic Assertion`, `Deterministic Tool-Call Check`, `LLM-as-a-Judge`, or `Hybrid (Tool-Call Check + Judge)`).
     * **Subsection 4.3: Verification Plan & Evaluation Harness Architecture**:
@@ -196,6 +196,7 @@ Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<su
         1. `Eval Runner & SDK Stack`: Exact CLI/framework command and agent/model SDK executing the target project's evaluation suite.
         2. `Tool-Call & Trajectory Interception Mechanism`: Runtime mechanism intercepting and recording tool calls, arguments, and state mutations in the target project.
         3. `LLM Judge Framework & Grading Policy`: SDK/model invoking the judge (or `N/A — Pure Deterministic Checks Only` if zero invariants require a judge), scoring/threshold policy, and the invariant-level boundary between `Deterministic Tool-Call Check` assertions and `LLM-as-a-Judge` semantic grading.
+    * **Subsection 4.4: Deliverable Status**: A table with the columns `Done`, `Deliverable`, `Test Tier` and one row per production deliverable from Subsection 4.1 (every `NEW` or `MODIFY` file that is not itself a unit test or evaluation suite). Each row holds an unchecked box (`[ ]`), the target file path, and the tier (`unit`, `linter`, `probe`, or `eval`) that Subsection 4.2 assigns to that deliverable. `$sdd-egm-build` plans its work from this table and checks rows off (`[x]`) as it verifies them, so keep the rows in step with Subsections 4.1 and 4.2 whenever either changes.
 * **Stage 3 Approval**: Present completed Stage 3 draft to the engineer in chat and request final promotion approval in plain chat to promote `.design_draft.md` to canonical `design.md`.
 
 ---

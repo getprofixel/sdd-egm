@@ -16,7 +16,7 @@
 
 # SDD-EGM Technical Reference: Schemas, 29 Goldfish Critics & Subagent Topology
 
-Under-the-hood reference for **SDD-EGM**—covering the three artifact schemas (`architecture_brief.md`, `design.md`, `spec.md`), what each of the **29 Goldfish critics** checks and rates as a `🔴 Blocker`, and the **38-subagent** topology.
+Under-the-hood reference for **SDD-EGM**—covering the two artifact schemas (`architecture_brief.md` and `design.md`), what each of the **29 Goldfish critics** checks and rates as a `🔴 Blocker`, and the **37-subagent** topology.
 
 * **Practical how-to guides**: [**Developer Workflows**](developer-workflows.md) · [**Standalone Audit Guide**](audit-guide.md) · [**Guided Builder Playbook**](guided-builder.md)
 * **Quick lookup & recovery**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
@@ -27,13 +27,13 @@ Under-the-hood reference for **SDD-EGM**—covering the three artifact schemas (
 
 ## Table of Contents
 
-1. [Artifact Schemas (`architecture_brief.md`, `design.md`, `spec.md`)](#1-artifact-schemas-architecture_briefmd-designmd-specmd)
+1. [Artifact Schemas (`architecture_brief.md`, `design.md`)](#1-artifact-schemas-architecture_briefmd-designmd)
 2. [The 29 Goldfish Critics & Blocker Rubrics](#2-the-29-goldfish-critics--blocker-rubrics)
-3. [Subagent Topology & Base Profiles (`38` Subagents)](#3-subagent-topology--base-profiles-38-subagents)
+3. [Subagent Topology & Base Profiles (`37` Subagents)](#3-subagent-topology--base-profiles-37-subagents)
 
 ---
 
-## 1. Artifact Schemas (`architecture_brief.md`, `design.md`, `spec.md`)
+## 1. Artifact Schemas (`architecture_brief.md`, `design.md`)
 
 ### 1.1 `docs/openspec/architecture_brief.md` (System Scope & Subsystem Cuts)
 
@@ -63,7 +63,7 @@ Written by `/sdd-egm-architect` (`sdd_status: DRAFT`) and hardened by `/sdd-egm-
 
 | Field | How Later Steps Use It |
 | :--- | :--- |
-| **Target Spec** | Path where `/sdd-egm-spec` writes `spec.md`. |
+| **Target Spec** | Names the subsystem folder where `design.md` is written. |
 | **Core Role · Data Boundaries · Key Capabilities** | Anchor the scope of `/sdd-egm-draft-and-discuss <subsystem>`. |
 | **Archetype** | Inherited by `draft-and-discuss`; selects downstream review and build tracks (`module`, `container_service`, `infra`). |
 | **Depends on** | Only subsystems listed above it; used by `draft-and-discuss` and `guide` to pick the next unblocked subsystem. |
@@ -80,10 +80,10 @@ Written across three approved stages by `/sdd-egm-draft-and-discuss` and stress-
 
 | Section | What It Contains | Downstream Handoff |
 | :--- | :--- | :--- |
-| **1. Overview & Problem** | Problem statement, measurable goals (`G-1`, …), and critical user journeys (`CUJ-1`, …). | Goals and journeys compile into numbered `REQ-XXXX` requirements with scenarios. |
+| **1. Overview & Problem** | Problem statement, measurable goals (`G-1`, …), and critical user journeys (`CUJ-1`, …). | Goals and journeys drive the tests that `/sdd-egm-build` writes first. |
 | **2. Architecture & Invariants** | Architecture, interface schemas, data models, verified external SDK/model versions, and invariants (`INV-1`, …). | Test and code agents implement directly against these signatures and invariants. |
-| **3. Scope** | In-scope boundaries, explicit non-goals with rationale, and rejected alternatives. | Non-goals and rationale stay in `design.md` and are stripped from `spec.md`. |
-| **4. Plan & Verification** | Target file delta table (`4.1`), invariant-to-tier coverage table (`4.2`), test commands, and behavioral AI eval harness architecture (`4.3`). | Supplies `* **Target File:**`, `* **Test Tier:**`, `* **Eval Harness:**`, and `* **Grading Method:**` in `spec.md`. |
+| **3. Scope** | In-scope boundaries, explicit non-goals with rationale, and rejected alternatives. | Non-goals and rationale tell the build step what to leave out. |
+| **4. Plan & Verification** | Target file delta table (`4.1`), invariant-to-tier coverage table (`4.2`), test commands and behavioral AI eval harness architecture (`4.3`), and the Deliverable Status table (`4.4`). | Supplies the target files, test tiers, eval harness, and grading method that `/sdd-egm-build` works from; the Deliverable Status table tracks progress. |
 
 #### The Four Test Tiers (`Section 4.2`)
 
@@ -105,28 +105,23 @@ Written across three approved stages by `/sdd-egm-draft-and-discuss` and stress-
 
 ---
 
-### 1.3 `docs/openspec/specs/<subsystem>/spec.md` (Normative Testable Requirements)
+### 1.3 Build Status Inside `design.md` (Status Line & Deliverable Status)
 
-Compiled automatically from `design.md` by `/sdd-egm-spec` and checked against `design.md` by `scripts/sdd_egm_concordance_lint.py` and `sdd_egm_spec_critic` (stripping narrative rationale so implementers receive pure RFC 2119 rules and `GIVEN`/`WHEN`/`THEN` scenarios):
+`/sdd-egm-build` works straight from the reviewed `design.md`; there is no separate requirements file. Two small parts of the design track its progress:
+
+* **Status line**: the frontmatter carries `sdd_impl_status: NOT_STARTED`. Only `/sdd-egm-build` changes it, to `EVAL_PENDING` (offline tests and linters pass, live evaluations still to run) or `VERIFIED`.
+* **Deliverable Status table (`Section 4.4`)**: one row per production file from the `4.1` target file table, with the test tier that `4.2` assigns to it. Every row starts unchecked and is checked off (`[x]`) once the deliverable is verified:
 
 ```markdown
-### [ ] REQ-0004: Codes don't reveal the order of IDs
-* **Target File:** `url_encoder/codec.py`
-* **Test Tier:** `unit`
-* **CUJ:** CUJ-1: Shorten a URL
+### 4.4 Deliverable Status
 
-#### Scenario: Decoding returns the original ID
-* **GIVEN** the encoder configured with a scramble key
-* **WHEN** a fixed sample of 10,000 IDs is encoded and then decoded
-* **THEN** the decoder SHALL return each original ID
-
-#### Scenario: Consecutive IDs get unrelated codes
-* **GIVEN** the encoder configured with a scramble key
-* **WHEN** IDs 1 to 1,000 are encoded
-* **THEN** sorting the codes SHALL NOT return the IDs in order, and fewer than 1% of consecutive IDs SHALL get codes with the same first four characters
+| Done | Deliverable | Test Tier |
+| :--- | :--- | :--- |
+| `[ ]` | `<target file from 4.1>` | `unit` |
+| `[ ]` | `<another target file>` | `eval` |
 ```
 
-*(For `Test Tier: unit` requirements, parameterized input/output matrices may use `#### Scenario Outline:` paired with an `Examples:` Markdown table; for `Test Tier: eval` requirements, each `REQ-XXXX` block also declares `* **Eval Harness:**` and `* **Grading Method:**` above its `#### Scenario:` blocks.)*
+Design review blocks a design that lacks either part, and a review fix that adds, removes, or re-tiers a target file updates the matching row.
 
 ---
 
@@ -173,7 +168,7 @@ Orchestrated by `sdd_egm_synthesizer_review` and remediated by `sdd_egm_remediat
 
 ---
 
-### 2.3 Test Rigor Swarm (`4` Goldfish — `/sdd-egm-spec-apply` & `/sdd-egm-audit`)
+### 2.3 Test Rigor Swarm (`4` Goldfish — `/sdd-egm-build` & `/sdd-egm-audit`)
 
 Orchestrated by `sdd_egm_synthesizer_test_audit` before test files are locked:
 
@@ -186,7 +181,7 @@ Orchestrated by `sdd_egm_synthesizer_test_audit` before test files are locked:
 
 ---
 
-### 2.4 Code Critic Swarm (`7` Goldfish — `/sdd-egm-spec-apply` & `/sdd-egm-audit`)
+### 2.4 Code Critic Swarm (`7` Goldfish — `/sdd-egm-build` & `/sdd-egm-audit`)
 
 Orchestrated by `sdd_egm_synthesizer_code_critic` after tests pass:
 
@@ -202,16 +197,15 @@ Orchestrated by `sdd_egm_synthesizer_code_critic` after tests pass:
 
 ---
 
-## 3. Subagent Topology & Base Profiles (`38` Subagents)
+## 3. Subagent Topology & Base Profiles (`37` Subagents)
 
-Each plugin packages **8 user-facing skills**, **38 subagents** (**20 on the model of your session** for deep reasoning and **18 on a lighter model** on Antigravity and Claude Code, or the session/configured `[agents]` model on Codex), and **5 base profiles** under `profiles/`:
+Each plugin packages **7 user-facing skills**, **37 subagents** (**19 on the model of your session** for deep reasoning and **18 on a lighter model** on Antigravity and Claude Code, or the session/configured `[agents]` model on Codex), and **5 base profiles** under `profiles/`:
 
 | Role Category | Count | Base Profile | Subagent IDs |
 | :--- | :--- | :--- | :--- |
 | **Architecture Goldfish** | 10 | `BaseGoldfishProfile.md` | `sdd_egm_gb_yagni`, `sdd_egm_gb_algorithm`, `sdd_egm_gb_subsystem_dag`, `sdd_egm_gb_economics`, `sdd_egm_gb_migration`, `sdd_egm_gb_sre`, `sdd_egm_gb_packaging`, `sdd_egm_gb_security`, `sdd_egm_gb_infrastructure`, `sdd_egm_gb_agentic_safety` |
 | **Design Goldfish** | 8 | `BaseGoldfishProfile.md` | `sdd_egm_gr_zoom_out`, `sdd_egm_gr_comprehension`, `sdd_egm_gr_boundary`, `sdd_egm_gr_hostile_critic`, `sdd_egm_gr_codebase_details`, `sdd_egm_gr_implementation_readiness`, `sdd_egm_gr_operability`, `sdd_egm_gr_conciseness` |
 | **Test & Code Goldfish** | 11 | `BaseGoldfishProfile.md` | `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_test_fidelity`, `sdd_egm_code_auditor_test_maintainability`, `sdd_egm_code_auditor_contract_readability`, `sdd_egm_code_auditor_eval_rigor`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_prompt_governance` |
-| **Spec Critic** | 1 | `BaseVerifierProfile.md` | `sdd_egm_spec_critic` |
 | **Synthesizers** | 4 | `BaseSynthesizerProfile.md` | `sdd_egm_synthesizer_architect`, `sdd_egm_synthesizer_review`, `sdd_egm_synthesizer_code_critic`, `sdd_egm_synthesizer_test_audit` |
 | **Implementers** | 2 | `BaseImplementerProfile.md` | `sdd_egm_red_implementer`, `sdd_egm_green_implementer` |
 | **Remediators** | 2 | `BaseRemediatorProfile.md` | `sdd_egm_remediator_architect`, `sdd_egm_remediator_design` |

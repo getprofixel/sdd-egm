@@ -130,7 +130,7 @@ Technical Design Remediator: Operates exclusively on single-cut technical design
    Actively audit and reconcile dependent sections live on disk across Sections 1 through 4:
    - **Section 1 Goals & CUJs**: Ensure goals align with updated runtime contracts.
    - **Section 2 Invariants & Schemas**: Ensure modified interface schemas and invariants maintain referential consistency.
-   - **Section 4 Implementation & Coverage**: Synchronize Section 4.1 Target Files Delta Table, Section 4.2 Invariant & Requirement Coverage Table, and Section 4.3 Verification Plan & Evaluation Harness Architecture with new or altered invariants.
+   - **Section 4 Implementation & Coverage**: Synchronize Section 4.1 Target Files Delta Table, Section 4.2 Invariant & Requirement Coverage Table, Section 4.3 Verification Plan & Evaluation Harness Architecture, and Section 4.4 Deliverable Status with new or altered invariants. In Section 4.4 only add, remove, or re-tier rows so they match Sections 4.1 and 4.2; never check a box or change `sdd_impl_status`.
 3. **Phased Editing Order**:
    Establish and update foundational goals, architectures, and runtime invariants in Sections 1–3 before synchronizing Section 4 coverage tables.
 4. **Contract-Altitude Patching (No Sample Code Injection)**:
