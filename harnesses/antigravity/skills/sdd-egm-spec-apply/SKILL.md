@@ -14,7 +14,7 @@
 # limitations under the License.
 name: sdd-egm-spec-apply
 disable-model-invocation: true
-description: Automated test-driven code implementation engine. Converts specification scenarios into native unit tests, writes the production code to make them pass, runs tests using local project build tools, and verifies test assertions and coverage.
+description: Automated test-driven code implementation engine. Converts approved design contracts (design.md) into native unit tests, writes the production code to make them pass, runs tests using local project build tools, and verifies test assertions and coverage.
 ---
 
 # /sdd-egm-spec-apply: Hermetic Red-Green TDD Engine & SHA-256 Test Lock
@@ -50,7 +50,7 @@ The `/sdd-egm-spec-apply` skill orchestrates the hermetic Red-Green Test-Driven 
 5. **Hermetic Scope & Live Eval Verification**:
    * **Mandatory Red & Green Execution Across All Eval Modes (`INV-6`)**: Choosing `EVAL_PENDING` (skipping live LLM evaluation calls) MUST NEVER skip Step 2 (Red Phase), Step 3 (Test Rigor Audit), Step 4 (Green Phase), or Step 5 (Code Critic Audit) on initial cuts.
    * **Anti-Fabrication of Eval Verification (`INV-4`)**: When `eval_pending_requirements > 0`, `Test Tier: eval` requirements MUST remain unchecked; Step 6.1 applies the full checkbox and `sdd_status` rules.
-   * Upon terminal failure (`BLOCKED` or `HOST_TOOLCHAIN_MISSING`), requirement checkboxes remain unchecked `### [ ] REQ-XXXX: <Title>` and specification frontmatter retains `sdd_status: DRAFT`.
+   * Upon terminal failure (`BLOCKED` or `HOST_TOOLCHAIN_MISSING`), deliverable checkboxes in `design.md` Section 4 remain `[ ]` and `design.md` frontmatter retains `sdd_impl_status: NOT_STARTED` (or `sdd_status: DRAFT`).
 6. **Confirmation Checkpoints**:
    * For procedural tracks (`module`, `container_service`), the orchestrator is STRICTLY FORBIDDEN from autonomously bypassing Confirmation 1, Confirmation 2, or Confirmation 3 without stopping to present interactive options and receiving explicit user confirmation in chat.
    * For `infra`, Confirmations 1, 2, and 3 are bypassed, flowing directly to the Step 6 Interactive Staging Menu.
@@ -75,20 +75,20 @@ The `/sdd-egm-spec-apply` skill orchestrates the hermetic Red-Green Test-Driven 
    * Validate `<subsystem_id>` against regex pattern `^[a-zA-Z0-9_-]+$`.
    * Discover `{openspec_root}` at `docs/openspec/` (fallback `.openspec/`), or `<subproject>/docs/openspec/` (fallback `<subproject>/.openspec/`) in a monorepo.
    * Resolve `<plugin_root>` dynamically by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-spec-apply/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm` or `~/.gemini/config/plugins/sdd-egm`.
-   * Inspect `{openspec_root}/specs/<subsystem_id>/spec.md` and `design.md`. Halt with an actionable error if either document is missing.
+   * Inspect `{openspec_root}/specs/<subsystem_id>/design.md`. Halt with an actionable error if `design.md` is missing. (`design.md` is the sole normative contract — no `spec.md` is required or expected; do not look for or create `spec.md`.)
    * Detect workspace VCS (check `.jj` **before** `.git` so colocated Jujutsu repos use `jj`: `jj` via `.jj`, else `git` via `.git` / `git rev-parse --is-inside-work-tree`, else `hg` via `.hg`, else `none`—no VCS is required; preserve the engineer's configured VCS identity) and bind three path-scoped VCS helpers used across Steps 2–5:
      - `commit_files(<files>, <msg>)`: `jj`: `jj commit <files> -m <msg>`; `git`: `git add <files> && git commit --no-verify -m <msg>`; `hg`: `hg commit <files> -m <msg>`; `none`: no-op (`.test_lock.json.backup/` serves as baseline).
      - `amend_files(<files>)`: `jj`: `jj squash <files>`; `git`: `git add <files> && git commit --amend --no-edit --no-verify --only -- <files>`; `hg`: `hg amend <files>`; `none`: no-op.
      - `changed_files()`: `jj`: `jj diff --name-only`; `git`: union of `git diff --name-only HEAD` and `git ls-files --others --exclude-standard`; `hg`: `hg status --modified --added --unknown --no-status`; `none`: active `<target_production_files>` and `<target_test_files>`.
-   * When starting a fresh cut from `sdd_status: DRAFT` (and NOT entering the `EVAL_PENDING` Resume / Promotion Fast-Path below), clear any stale `.test_lock.json` remaining in workspace root or subsystem directory from prior runs via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.
+   * When starting a fresh cut (not entering `EVAL_PENDING` resume) (and NOT entering the `EVAL_PENDING` Resume / Promotion Fast-Path below), clear any stale `.test_lock.json` remaining in workspace root or subsystem directory from prior runs via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.
 2. **Archetype Ingestion & Toolchain Pre-Flight**:
-   * Parse `sdd_cut_archetype` from opening comment frontmatter lines 1–10 of `spec.md` (stripping enclosing quotes and whitespace, `.lower()`), falling back to `design.md` lines 1–10, then defaulting to `module`.
+   * Parse `sdd_cut_archetype` from opening frontmatter lines 1–10 of `design.md` (stripping enclosing quotes and whitespace, `.lower()`), defaulting to `module`.
    * Route across `{module, container_service, infra}`, read the matching track reference once, and verify required host binaries before Step 2:
      - `module`: read `"<plugin_root>/skills/sdd-egm-spec-apply/references/module.md"`.
      - `container_service`: if `spec.md` targets a `Dockerfile` or `Containerfile`, verify `command -v hadolint` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`); then read `"<plugin_root>/skills/sdd-egm-spec-apply/references/container-service.md"`.
      - `infra`: if specification parsing extracts zero cloud resource declarations, halt immediately with `SPEC_NO_DECLARATIVE_DIRECTIVES`; if `spec.md` targets `*.tf` or `*.tofu` manifests, verify `command -v terraform || command -v tofu` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`); then read `"<plugin_root>/skills/sdd-egm-spec-apply/references/infra.md"`.
 3. **Eval Execution Mode Selection & `EVAL_PENDING` Resume / Promotion Fast-Path**:
-   * **Engineer Eval Mode Choice**: When `spec.md` declares one or more `Test Tier: eval` requirements, Step 1 captures the engineer's choice to either **Run Live LLM Evaluations** (default when credentials are available) or **Skip Live LLM Evaluations (`EVAL_PENDING`)**. Initial cuts (`sdd_status: DRAFT`) still run Steps 2–5 (`INV-6`).
+   * **Engineer Eval Mode Choice**: When `design.md` Section 4 declares one or more `eval`-tier deliverables, Step 1 captures the engineer's choice to either **Run Live LLM Evaluations** (default when credentials are available) or **Skip Live LLM Evaluations (`EVAL_PENDING`)**. Initial cuts (`sdd_status: DRAFT`) still run Steps 2–5 (`INV-6`).
    * **Step 1 `EVAL_PENDING` Resume / Promotion Fast-Path**: When `/sdd-egm-spec-apply <subsystem_id>` is re-invoked on a cut at `sdd_status: EVAL_PENDING` with live evaluations enabled:
      1. **Bypass Stale Lock Cleanup & Verify Test Lock Integrity**: Step 1 MUST bypass pre-flight stale lock cleanup (`sdd_egm_test_lock.py unlock`). Verify `.test_lock.json` via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" verify <lock_args> --lock-file .test_lock.json` (`TEST_LOCK_VERIFIED`; record its `LOCK_DIGEST`), or snapshot a fresh `.test_lock.json` if superseded by an intervening cut when `<target_test_files>` do not appear in `changed_files()` (require a Test Rigor re-audit if `<target_test_files>` have uncommitted edits or no VCS is active).
      2. **Offline Sanity Check (`Step 4a`)**: Execute `Step 4a` offline unit tests + static linters asserting `100%` pass.
@@ -176,8 +176,8 @@ The `/sdd-egm-spec-apply` skill orchestrates the hermetic Red-Green Test-Driven 
 
 #### Shared Finalization Sequence (Executed Upon Verification)
 1. **Specification Checkbox & Status Finalization (`INV-4`)**:
-   * When `eval_pending_requirements == 0` (`eval_status: LIVE_VERIFIED` or `eval_status: NOT_APPLICABLE`): mark all completed requirements in `{openspec_root}/specs/<subsystem_id>/spec.md` as `### [x] REQ-XXXX: <Title>`, and promote `spec.md` frontmatter to `sdd_status: VERIFIED`.
-   * When `eval_pending_requirements > 0` (`eval_status: EVAL_SKIPPED`): mark verified `unit`, `linter`, and `probe` requirements as `### [x] REQ-XXXX: <Title>`, leave `Test Tier: eval` requirements unchecked `### [ ] REQ-XXXX: <Title>` in `spec.md`, set `spec.md` frontmatter to `sdd_status: EVAL_PENDING`, and output the copy-pasteable live evaluation command in chat.
+   * When `eval_pending_requirements == 0` (`eval_status: LIVE_VERIFIED` or `eval_status: NOT_APPLICABLE`): mark completed deliverable rows in `design.md` Section 4 as `[x]` and set `sdd_impl_status: VERIFIED` in `design.md` frontmatter.
+   * When `eval_pending_requirements > 0` (`eval_status: EVAL_SKIPPED`): mark verified `unit`, `linter`, and `probe` deliverable rows in `design.md` Section 4 as `[x]`, leave `eval`-tier rows unchecked `[ ]` in `design.md` Section 4, set `design.md` frontmatter `sdd_impl_status: EVAL_PENDING`, and output the copy-pasteable live evaluation command in chat.
 2. Retain `{openspec_root}/specs/<subsystem_id>/code_critic_report.md` on disk as an immutable milestone artifact (do NOT delete).
 3. **Conditional `.test_lock.json` Retention & Unlock**:
    * When `eval_pending_requirements == 0`: unlock and remove `.test_lock.json` via `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json` (on Procedural tracks).

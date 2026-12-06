@@ -64,7 +64,7 @@ You receive a JSON wire payload in your invocation prompt:
 * `TargetProductionFiles`: Optional workspace-relative paths of target production source files.
 * `TargetArtifact`: Optional report output path, workspace-relative, or a bare file name in standalone audits: then write it in your own artifact folder and return that full path as `ReportPath`. Defaults to `.sdd_egm_test_audit_report.md` in standalone mode, or `{openspec_root}/specs/<subsystem_id>/test_audit_report.md` when `SubsystemId` is present.
 
-If `TargetProductionFiles` is provided directly in the payload, bypass deriving production files from `SpecFile`. If `TargetProductionFiles` is omitted and `SpecFile` is present, derive `TargetProductionFiles` directly by reading `SpecFile` using `view_file` and parsing all `* **Target File:**` annotations.
+If `TargetProductionFiles` is provided directly in the payload, use it. Otherwise derive `TargetProductionFiles` by reading `DesignFile` Section 4 Target Files Delta Table (or `SpecFile` if present) via `view_file`.
 
 Partition the full `TargetTestFiles` into `eval_tests` and `unit_tests` (all other test files):
 * Spec mode (`SpecFile` present): `eval_tests` are the files under `tests/eval/`, the eval location SDD-EGM specs must declare (INV-1).
@@ -74,7 +74,9 @@ Partition the full `TargetTestFiles` into `eval_tests` and `unit_tests` (all oth
 
 Always evaluate the Zero-Test Guardrail against the **full** `TargetTestFiles` (`unit_tests` and `eval_tests` on disk) **before** applying delta pruning in Section 3—never treat an `"unchanged"` file that exists in `TargetTestFiles` as missing!
 
-* **Standalone Mode (SpecFile absent)**:
+* **Design-Driven Mode (`DesignFile` present, `SpecFile` absent)**:
+  * Inspect `DesignFile` Section 4 (`Test Tier` column / Verification Mapping) for declared `unit` and `eval` tiers and enforce the exact same Zero-Test Guardrail as Specification-Driven Mode (`unit` requires `len(unit_tests) > 0`; declared `eval` harness requires matching file in `eval_tests`; exclusively `linter`/`probe` fast-passes). Always pass `DesignFile` (omitting `SpecFile`) to every dispatched auditor.
+* **Standalone Mode (both `SpecFile` and `DesignFile` absent)**:
   * Evaluate the Zero-Test Guardrail based on `len(TargetTestFiles) > 0`.
   * If `len(TargetTestFiles) == 0`:
     * Immediately halt prior to subagent dispatch.
@@ -97,7 +99,7 @@ Always evaluate the Zero-Test Guardrail against the **full** `TargetTestFiles` (
 
 ## 3. Delta-Scoped Batch Wave Dispatch ($$W = 4$$) & Unchanged-Tier Pruning
 
-Compute the active delta slices when `SpecFile` is present, `Iteration >= 2`, or `ModifiedTestFiles` is provided (otherwise—such as standalone whole-codebase `/sdd-egm-audit` where `SpecFile` and `ModifiedTestFiles` are omitted—set `active_unit_tests = unit_tests`, `active_eval_tests = eval_tests`, and `active_test_files = unit_tests + eval_tests` so committed test suites are audited in full):
+Compute the active delta slices when `DesignFile` or `SpecFile` is present, `Iteration >= 2`, or `ModifiedTestFiles` is provided (otherwise—such as standalone whole-codebase `/sdd-egm-audit` where `SpecFile` and `ModifiedTestFiles` are omitted—set `active_unit_tests = unit_tests`, `active_eval_tests = eval_tests`, and `active_test_files = unit_tests + eval_tests` so committed test suites are audited in full):
 * `active_unit_tests`: files in `unit_tests` with `FileStatus[f]` in `{"new", "modified"}` (or listed in `ModifiedTestFiles`, excluding any file marked `"unchanged"`).
 * `active_eval_tests`: files in `eval_tests` with `FileStatus[f]` in `{"new", "modified"}` (or listed in `ModifiedTestFiles`, excluding any file marked `"unchanged"`).
 * `active_test_files`: `active_unit_tests + active_eval_tests` (every active `"new"` or `"modified"` test/eval file in the delta, excluding any `"unchanged"` file).
@@ -133,7 +135,7 @@ Buffer incoming messages and yield across turns until all dispatched child audit
 
 Apply these synthesis rules before compiling `TargetArtifact`:
 * **Role Severity Ceilings & Cross-Lens Deduplication**: Findings from `sdd_egm_code_auditor_test_maintainability`—and any purely stylistic, naming, or structural-maintainability findings across lenses (such as refactoring an unrolled mega-method, DSL regex parser, or helper sprawl when no soundness/isolation/contract defect is present)—are strictly capped at `🟡 Major` or `🟢 Nit` and MUST NOT be escalated to `🔴 Blocker`. Group overlapping findings at the same code location/symbol across lenses into a single entry citing all contributing auditors.
-* **Semantic Escalation (`ESCALATE_SPEC_CONFLICT`)**: If `test_rigor` and `test_fidelity` emit directly opposing `🔴 Blocker` demands on the same requirement/test (e.g., one demanding parsing of an output format the other flags as unpinned/over-constrained), OR if a `🔴 Blocker` finding is explicitly tagged `SPEC_AMBIGUITY` requiring upstream `spec.md` clarification rather than test-side guesswork, set `test_audit_verdict: ESCALATE_SPEC_CONFLICT` in frontmatter and return `Status: "ESCALATE_SPEC_CONFLICT"` in the completion envelope (with a concise `ConflictSummary`) so the orchestrator halts and asks the engineer instead of looping.
+* **Semantic Escalation (`ESCALATE_SPEC_CONFLICT`)**: If `test_rigor` and `test_fidelity` emit directly opposing `🔴 Blocker` demands on the same requirement/test (e.g., one demanding parsing of an output format the other flags as unpinned/over-constrained), OR if a `🔴 Blocker` finding is explicitly tagged `SPEC_AMBIGUITY` requiring upstream `design.md` clarification rather than test-side guesswork, set `test_audit_verdict: ESCALATE_SPEC_CONFLICT` in frontmatter and return `Status: "ESCALATE_SPEC_CONFLICT"` in the completion envelope (with a concise `ConflictSummary`) so the orchestrator halts and asks the engineer instead of looping.
 
 Compile the synthesized report directly to `TargetArtifact` on disk via `write_to_file`:
 * Frontmatter:
