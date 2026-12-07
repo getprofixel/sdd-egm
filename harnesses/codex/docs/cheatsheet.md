@@ -18,8 +18,8 @@
 
 Single-page command, flag, and side-effect lookup for all **8 skills**. In Codex, invoke any skill with `$sdd-egm-<skill>` in your prompt (or run `/skills` to pick it from the skills menu).
 
-* **Workflow Guides**: [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) (Developers, FDEs & Solo Engineers) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) (`--diff`, `--scope`, `--focus`) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) (Plain-English Walkthrough)
-* **Deep Reference & Recovery**: [**28-Goldfish & Schema Reference (`reference.md`)**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) · [**Troubleshooting**](troubleshooting.md) · [**29-Slide Deck (PDF)**](https://github.com/google/sdd-egm/blob/main/docs/assets/sdd-egm-overview.pdf)
+* **Workflow Guides**: [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) (Developers, FDEs & Solo Engineers) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) (`--diff`, `--focus`) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) (Plain-English Walkthrough)
+* **Deep Reference & Recovery**: [**29-Goldfish & Schema Reference (`reference.md`)**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) · [**Troubleshooting**](troubleshooting.md) · [**28-Slide Deck (PDF)**](https://github.com/google/sdd-egm/blob/main/docs/assets/sdd-egm-overview.pdf)
 
 ---
 
@@ -27,13 +27,13 @@ Single-page command, flag, and side-effect lookup for all **8 skills**. In Codex
 
 | Skill Invocation | Input Prerequisite | Persisted Output (`{openspec_root}` defaults to `docs/openspec/`) | Disk & VCS Side Effects |
 | :--- | :--- | :--- | :--- |
-| `$sdd-egm-architect "<idea>"` | Large, ambiguous multi-subsystem project idea | `{openspec_root}/architecture_brief.md` (`sdd_status: DRAFT`) | Writes `.architecture_brief_draft.md` per stage, promotes to `architecture_brief.md`; no VCS commits |
-| `$sdd-egm-architect-review` | `{openspec_root}/architecture_brief.md` (`DRAFT`) | `architecture_brief.md` (`HARDENED`) + `goldfish_architect_report.md` | Updates brief & report after triage, deletes `.architecture_brief_draft.md`; no VCS commits |
+| `$sdd-egm-architect "<idea>"` | Large, ambiguous multi-subsystem project idea | `{openspec_root}/architecture_brief.md` (`sdd_status: DRAFT`) + empty `architecture_triage_log.md` | Writes `.architecture_brief_draft.md` per stage, promotes to `architecture_brief.md`; no VCS commits |
+| `$sdd-egm-architect-review` | `{openspec_root}/architecture_brief.md` (`DRAFT`) | `architecture_brief.md` (`HARDENED`) + `architecture_triage_log.md` + `goldfish_architect_report.md` | Updates brief, triage log & report after triage, deletes `.architecture_brief_draft.md`; no VCS commits |
 | `$sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Subsystem slug in `architecture_brief.md`, new subsystem intent, or standalone `<intent>` | `{openspec_root}/specs/<subsystem>/design.md` | Writes `.design_draft.md` across 3 stages, promotes to `design.md` (and appends to `architecture_brief.md` when adding to an existing brief); no VCS commits |
 | `$sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | `{openspec_root}/specs/<subsystem>/design.md` or any Markdown plan `<path>` | Updated `design.md` (or `<path>`) + `goldfish_review_report.md` | Applies accepted triage edits to target doc + logs dispositions in report; no VCS commits |
-| `$sdd-egm-spec <subsystem> [--spec-root <path>]` | Reviewed `{openspec_root}/specs/<subsystem>/design.md` | `{openspec_root}/specs/<subsystem>/spec.md` (`sdd_status: DRAFT`) | Creates `spec.md` (read-only on `design.md`); no VCS commits |
-| `$sdd-egm-spec-apply <subsystem>` | `{openspec_root}/specs/<subsystem>/spec.md` & `design.md` | Passing tests & code + `[x]` in `spec.md` (`VERIFIED` or `EVAL_PENDING`) + `test_audit_report.md` & `code_critic_report.md` | In `jj`/`git`/`hg`, commits Red test baseline (and amends test-only fixes and regression tests); leaves Green production code uncommitted; manages `.test_lock.json` |
-| `$sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<q>"]` | Existing code/tests (`--diff` supports `jj`, `git`, `hg`) | `sdd_egm_audit_report.md` + sub-reports in `.sdd_egm_audit/` in the repo | **Reports only** (writes `.sdd_egm_audit/`, edits no other file) |
+| `$sdd-egm-build <subsystem>` | Reviewed `{openspec_root}/specs/<subsystem>/design.md` | Passing tests & code + `[x]` rows in the Deliverable Status table and `sdd_impl_status` in `design.md` (`VERIFIED` or `EVAL_PENDING`) + `test_audit_report.md` & `code_critic_report.md` | In `jj`/`git`/`hg`, commits Red test baseline (and amends test-only fixes and regression tests); leaves Green production code uncommitted; manages `.test_lock.json` |
+| `$sdd-egm-code-audit [path] [--diff] [--focus "<q>"]` | Existing code and prompt/plugin files (`--diff` supports `jj`, `git`, `hg`) | `sdd_egm_code_audit_report.md` + sub-report in `.sdd_egm_audit/` in the repo | **Reports only** (writes `.sdd_egm_audit/`, edits no other file) |
+| `$sdd-egm-test-audit [path] [--diff] [--focus "<q>"]` | Existing unit tests and AI evals (`--diff` supports `jj`, `git`, `hg`) | `sdd_egm_test_audit_report.md` + sub-report in `.sdd_egm_audit/` in the repo | **Reports only** (writes `.sdd_egm_audit/`, edits no other file) |
 | `$sdd-egm-guide [query]` | Optional natural-language `[query]` or `doctor` | Explains how the plugin & skills work, renders a live 7-column progress table, shows command syntax, or runs `doctor` link/DAG checks | **Zero repo writes** (read-only) |
 
 ---
@@ -46,8 +46,8 @@ Single-page command, flag, and side-effect lookup for all **8 skills**. In Codex
   3. **Smaller standalone project or single feature (no brief)**: `$sdd-egm-draft-and-discuss "email triage bot for support inbox"` (skips architecture phase; writes `docs/openspec/specs/<subsystem>/design.md`).
 * **Review Any Markdown Plan**: `$sdd-egm-review plans/my_plan.md` runs the 8 design goldfish directly on a saved plan or RFC file outside `docs/openspec/`.
 * **Standalone Audit Variations** *(see [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md))*:
-  * `$sdd-egm-audit` — full repository (tests + code)
-  * `$sdd-egm-audit --diff` — uncommitted changes (`jj`, `git`, or `hg`), including untracked files
-  * `$sdd-egm-audit src/ --scope code` — production code only (use `--scope code` on prototypes that have no test files yet)
-  * `$sdd-egm-audit src/agent --focus "can untrusted email content trigger tool calls?"` — targeted risk/contract check
-* **Monorepo & Docroot Discovery**: Skills resolve `{openspec_root}` in order: `docs/openspec/` → `.openspec/` → default `docs/openspec/` (or `<subproject>/docs/openspec/` inside a monorepo subproject; `--spec-root <path>` on `$sdd-egm-spec`).
+  * `$sdd-egm-code-audit` — code and prompt files of the full repository
+  * `$sdd-egm-test-audit` — unit tests and AI evals of the full repository
+  * `$sdd-egm-code-audit --diff` — uncommitted changes (`jj`, `git`, or `hg`), including untracked files
+  * `$sdd-egm-code-audit src/agent --focus "can untrusted email content trigger tool calls?"` — targeted risk/contract check
+* **Monorepo & Docroot Discovery**: Skills resolve `{openspec_root}` in order: `docs/openspec/` → `.openspec/` → default `docs/openspec/` (or `<subproject>/docs/openspec/` inside a monorepo subproject).

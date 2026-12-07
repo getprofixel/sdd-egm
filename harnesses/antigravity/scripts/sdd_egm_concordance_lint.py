@@ -19,7 +19,9 @@ import argparse
 from pathlib import Path
 import re
 import sys
-from typing import List, Optional, Set, Tuple, Union
+from typing import List, Optional, Set, Union
+
+TRIAGE_LOG_NAME = "architecture_triage_log.md"
 
 
 def _find_repo_root(start_path: Path) -> Path:
@@ -118,362 +120,10 @@ def _is_external_or_anchor(link_path: str) -> bool:
   )
 
 
-def validate_spec_eval_contracts(spec_text: str) -> List[str]:
-  """Validates Test Tier: eval contract metadata and EVAL_PENDING anti-fabrication rules.
-
-  Args:
-    spec_text: Raw markdown text of a specification document (spec.md).
-
-  Returns:
-    List of human-readable validation error strings; empty list when valid.
-
-  Preconditions:
-    spec_text is a string containing markdown specification text.
-
-  Side Effects:
-    None. Performs pure in-memory regular expression parsing.
-
-  Raises:
-    None.
-
-  Thread-Safety Invariant:
-    Pure stateless function; completely thread-safe across concurrent invocations.
-  """
-  validation_errors: List[str] = []
-  allowed_grading_methods = {
-      "Deterministic Tool-Call Check",
-      "LLM-as-a-Judge",
-      "Hybrid (Tool-Call Check + Judge)",
-      "Hybrid",
-  }
-
-  raw_status_line = re.search(r"^\s*sdd_status:.*$", spec_text, re.MULTILINE)
-  status_match = re.search(
-      r"""^\s*sdd_status:\s*['"]?([A-Za-z0-9_-]+)['"]?\s*$""",
-      spec_text,
-      re.MULTILINE,
-  )
-  if raw_status_line and not status_match:
-    validation_errors.append(
-        "Invalid or unparseable 'sdd_status:' frontmatter value."
-    )
-  sdd_status = status_match.group(1).strip() if status_match else ""
-
-  requirement_blocks = re.split(
-      r"(?=^###\s+(?:Requirement:\s*|\[[ xX]\]\s*)?REQ-\d+)",
-      spec_text,
-      flags=re.MULTILINE,
-  )
-
-  for requirement_block in requirement_blocks:
-    header_match = re.match(
-        r"^###\s+(?:Requirement:\s*|\[([ xX])\]\s*)?(REQ-\d+)",
-        requirement_block,
-    )
-    if not header_match:
-      continue
-
-    header_checkbox = (header_match.group(1) or "").strip().lower()
-    requirement_id = header_match.group(2)
-
-    tier_match = re.search(
-        r"^\s*\*\s*\*\*Test Tier:\*\*\s*(\S+)",
-        requirement_block,
-        re.MULTILINE | re.IGNORECASE,
-    )
-    if not tier_match or tier_match.group(1).strip().strip("`").lower() != "eval":
-      continue
-
-    harness_match = re.search(
-        r"^\s*\*\s*\*\*Eval Harness:\*\*\s*(.+)$",
-        requirement_block,
-        re.MULTILINE,
-    )
-    has_valid_harness_path = False
-    if harness_match:
-      harness_value = harness_match.group(1).strip()
-      has_valid_harness_path = bool(
-          re.search(r"(?:^|[\s`\[(])tests/eval/[^\s`\]\)]+", harness_value)
-      )
-    if not has_valid_harness_path:
-      validation_errors.append(
-          f"{requirement_id}: Missing or invalid '* **Eval Harness:**' metadata; "
-          "Test Tier: eval requirements must declare a harness path under tests/eval/ (INV-1)."
-      )
-
-    grading_match = re.search(
-        r"^\s*\*\s*\*\*Grading Method:\*\*\s*(.+)$",
-        requirement_block,
-        re.MULTILINE,
-    )
-    grading_value = (
-        grading_match.group(1).strip().strip("`").strip()
-        if grading_match
-        else ""
-    )
-    if grading_value not in allowed_grading_methods:
-      validation_errors.append(
-          f"{requirement_id}: Missing or invalid '* **Grading Method:**' metadata; "
-          "must be one of Deterministic Tool-Call Check, LLM-as-a-Judge, or Hybrid (Tool-Call Check + Judge) (INV-1)."
-      )
-
-    has_checked_scenario = bool(
-        re.search(
-            r"(?:^\s*[-*]\s*\[[xX]\]\s*\*\*Scenario(?:\s+Outline)?:|"
-            r"^####\s+\[[xX]\]\s*Scenario(?:\s+Outline)?:)",
-            requirement_block,
-            re.MULTILINE,
-        )
-    )
-    if sdd_status == "EVAL_PENDING" and (
-        header_checkbox == "x" or has_checked_scenario
-    ):
-      validation_errors.append(
-          f"{requirement_id}: Anti-fabrication violation (INV-4 / EVAL_PENDING): "
-          "Test Tier: eval requirement cannot be marked [x] while sdd_status is EVAL_PENDING."
-      )
-
-  return validation_errors
-
-
-_SCENARIO_HEADING_RE = re.compile(
-    r"^####\s+(?:\[[ xX]\]\s*)?Scenario(?:\s+Outline)?:",
-    re.MULTILINE,
-)
-_SCENARIO_OUTLINE_HEADING_RE = re.compile(
-    r"^####\s+(?:\[[ xX]\]\s*)?Scenario\s+Outline:",
-    re.MULTILINE,
-)
-_EXAMPLES_LABEL_RE = re.compile(
-    r"^\s*(?:(?:#{5,6}\s+)(?:\*\*)?Examples(?::\*\*|\*\*\s*:?|:)?|"
-    r"[-*]?\s*(?:\*\*)?Examples(?::\*\*|\*\*\s*:|:))\s*$",
-    re.IGNORECASE,
-)
-_MARKDOWN_TABLE_ROW_RE = re.compile(r"^\s*\|.+\|\s*$")
-_MARKDOWN_TABLE_SEP_RE = re.compile(r"^\s*\|(?:\s*:?-+?:?\s*\|)+\s*$")
-
-
-def _has_examples_table(outline_block: str) -> bool:
-  """Checks if a Scenario Outline block contains a non-empty Examples table.
-
-  Args:
-    outline_block: Markdown slice starting at a '#### Scenario Outline:' line.
-
-  Returns:
-    True if an 'Examples:' label is followed by a Markdown header row,
-    separator row, and at least one data row; otherwise False.
-
-  Preconditions:
-    outline_block is a string.
-
-  Side Effects:
-    None.
-
-  Raises:
-    None.
-
-  Thread-Safety Invariant:
-    Pure stateless function; completely thread-safe.
-  """
-  lines = outline_block.splitlines()
-  for idx, line in enumerate(lines):
-    if not _EXAMPLES_LABEL_RE.match(line):
-      continue
-    cursor = idx + 1
-    while cursor < len(lines) and not lines[cursor].strip():
-      cursor += 1
-    if cursor + 2 >= len(lines):
-      continue
-    header_row = lines[cursor]
-    sep_row = lines[cursor + 1]
-    data_row = lines[cursor + 2]
-    if (
-        _MARKDOWN_TABLE_ROW_RE.match(header_row)
-        and not _MARKDOWN_TABLE_SEP_RE.match(header_row)
-        and _MARKDOWN_TABLE_SEP_RE.match(sep_row)
-        and _MARKDOWN_TABLE_ROW_RE.match(data_row)
-        and not _MARKDOWN_TABLE_SEP_RE.match(data_row)
-    ):
-      return True
-  return False
-
-
-def validate_spec_structure(spec_text: str) -> List[str]:
-  """Validates deterministic structural invariants on a specification document (spec.md).
-
-  Checks:
-  1. Duplicate REQ-XXXX identifiers and sequential gapless numbering across requirements.
-  2. Presence of '* **Target File:**' and valid '* **Test Tier:**' (unit | eval | probe | linter)
-     on every REQ-XXXX block.
-  3. Presence of at least one '#### Scenario:' block (or
-     '#### Scenario Outline:' with a non-empty 'Examples:' Markdown table on
-     'Test Tier: unit' requirements) with '* **GIVEN**', '* **WHEN**', and
-     '* **THEN**' steps on every REQ-XXXX block.
-  4. All Test Tier: eval contract and EVAL_PENDING anti-fabrication rules via
-     validate_spec_eval_contracts(spec_text).
-
-  Args:
-    spec_text: Raw markdown text of a specification document (spec.md).
-
-  Returns:
-    List of human-readable validation error strings; empty list when valid.
-
-  Preconditions:
-    spec_text is a string containing markdown specification text.
-
-  Side Effects:
-    None. Performs pure in-memory regular expression parsing.
-
-  Raises:
-    None.
-
-  Thread-Safety Invariant:
-    Pure stateless function; completely thread-safe across concurrent invocations.
-  """
-  validation_errors: List[str] = []
-  allowed_tiers = {"unit", "eval", "probe", "linter"}
-  canonical_req_header = re.compile(
-      r"^###\s+(?:Requirement:\s*|\[[ xX]\]\s*)?REQ-\d+\b"
-  )
-
-  for heading_match in re.finditer(
-      r"^(#{2,6}\s+.*\bREQ-\d+.*)$", spec_text, re.MULTILINE
-  ):
-    heading_line = heading_match.group(1).strip()
-    if not canonical_req_header.match(heading_line):
-      validation_errors.append(
-          f"Malformed requirement heading '{heading_line}'; expected "
-          "'### [ ] REQ-XXXX: <Title>' or '### Requirement: REQ-XXXX'."
-      )
-
-  requirement_blocks = re.split(
-      r"(?=^###\s+(?:Requirement:\s*|\[[ xX]\]\s*)?REQ-\d+)",
-      spec_text,
-      flags=re.MULTILINE,
-  )
-
-  seen_req_numbers: List[Tuple[str, int]] = []
-  for requirement_block in requirement_blocks:
-    header_match = re.match(
-        r"^###\s+(?:Requirement:\s*|\[([ xX])\]\s*)?(REQ-(\d+))",
-        requirement_block,
-    )
-    if not header_match:
-      continue
-
-    requirement_id = header_match.group(2)
-    req_num = int(header_match.group(3))
-    seen_req_numbers.append((requirement_id, req_num))
-
-    if not re.search(
-        r"^\s*\*\s*\*\*Target File:\*\*\s*\S+",
-        requirement_block,
-        re.MULTILINE,
-    ):
-      validation_errors.append(
-          f"{requirement_id}: Missing required '* **Target File:**' metadata bullet."
-      )
-
-    tier_val = ""
-    tier_match = re.search(
-        r"^\s*\*\s*\*\*Test Tier:\*\*\s*(\S+)",
-        requirement_block,
-        re.MULTILINE | re.IGNORECASE,
-    )
-    if not tier_match:
-      validation_errors.append(
-          f"{requirement_id}: Missing required '* **Test Tier:**' metadata bullet "
-          "(expected unit, eval, probe, or linter)."
-      )
-    else:
-      tier_val = tier_match.group(1).strip().strip("`").lower()
-      if tier_val not in allowed_tiers:
-        validation_errors.append(
-            f"{requirement_id}: Invalid '* **Test Tier:**' value '{tier_val}'; "
-            "must be one of unit, eval, probe, or linter."
-        )
-
-    scenario_parts = re.split(
-        r"(?=^####\s+(?:\[[ xX]\]\s*)?Scenario(?:\s+Outline)?:)",
-        requirement_block,
-        flags=re.MULTILINE,
-    )
-    scenario_blocks = [
-        part for part in scenario_parts if _SCENARIO_HEADING_RE.match(part)
-    ]
-    if not scenario_blocks:
-      validation_errors.append(
-          f"{requirement_id}: Missing required '#### Scenario:' block."
-      )
-    else:
-      missing_steps: Set[str] = set()
-      reported_outline_tier = False
-      reported_outline_examples = False
-      for scenario_block in scenario_blocks:
-        for step_kw in ("GIVEN", "WHEN", "THEN"):
-          if step_kw not in missing_steps and not re.search(
-              rf"^\s*[-*]\s*\*\*{step_kw}\*\*",
-              scenario_block,
-              re.MULTILINE,
-          ):
-            missing_steps.add(step_kw)
-            validation_errors.append(
-                f"{requirement_id}: Scenario missing required "
-                f"'* **{step_kw}**' step."
-            )
-        if _SCENARIO_OUTLINE_HEADING_RE.match(scenario_block):
-          if (
-              tier_val in allowed_tiers
-              and tier_val != "unit"
-              and not reported_outline_tier
-          ):
-            reported_outline_tier = True
-            validation_errors.append(
-                f"{requirement_id}: '#### Scenario Outline:' is only permitted "
-                f"on 'Test Tier: unit' requirements (found '{tier_val}')."
-            )
-          if (
-              not _has_examples_table(scenario_block)
-              and not reported_outline_examples
-          ):
-            reported_outline_examples = True
-            validation_errors.append(
-                f"{requirement_id}: '#### Scenario Outline:' block must "
-                "include an 'Examples:' Markdown table with at least one data "
-                "row."
-            )
-
-  if not seen_req_numbers:
-    validation_errors.append(
-        "Specification contains zero recognized '### REQ-XXXX' requirement blocks."
-    )
-
-  seen_ids: Set[str] = set()
-  for idx, (req_id, req_num) in enumerate(seen_req_numbers):
-    if req_id in seen_ids:
-      validation_errors.append(
-          f"{req_id}: Duplicate requirement identifier '{req_id}'."
-      )
-    seen_ids.add(req_id)
-    if idx > 0:
-      prev_id, prev_num = seen_req_numbers[idx - 1]
-      if req_num != prev_num + 1:
-        expected_id = f"REQ-{prev_num + 1:04d}"
-        validation_errors.append(
-            f"{req_id}: Non-sequential requirement numbering after {prev_id} "
-            f"(expected {expected_id}, found {req_id})."
-        )
-
-  for eval_err in validate_spec_eval_contracts(spec_text):
-    if eval_err not in validation_errors:
-      validation_errors.append(eval_err)
-
-  return validation_errors
-
-
 SYNTHESIZER_TOOLS: Set[str] = {
     "invoke_subagent",
     "manage_subagents",
+    "replace_file_content",
     "send_message",
     "view_file",
     "write_to_file",
@@ -492,11 +142,13 @@ FORBIDDEN_GOLDFISH_TOOLS: Set[str] = {
 
 
 def validate_agent_frontmatter(agent_text: str, agent_name: str) -> List[str]:
-  """Validates Synthesizer 5-tool perimeter and Goldfish read-only/non-spawning tool bounds.
+  """Validates Synthesizer 6-tool perimeter and Goldfish read-only/non-spawning tool bounds.
 
   Args:
-    agent_text: Raw markdown text of an agent definition file (agents/sdd_egm_*.md).
-    agent_name: Stem name of the agent file (e.g. 'sdd_egm_synthesizer_code_critic').
+    agent_text: Raw markdown text of an agent definition file
+      (agents/sdd_egm_*.md).
+    agent_name: Stem name of the agent file (e.g.
+      'sdd_egm_synthesizer_code_critic').
 
   Returns:
     List of human-readable validation error strings; empty list when valid.
@@ -550,7 +202,7 @@ def validate_agent_frontmatter(agent_text: str, agent_name: str) -> List[str]:
       else:
         errors.append(
             f"{agent_name}: cannot parse tools entry {stripped!r}; use "
-            f"'- <tool_name>' with no quotes or comments."
+            "'- <tool_name>' with no quotes or comments."
         )
 
   is_synthesizer = agent_name.startswith("sdd_egm_synthesizer_")
@@ -586,40 +238,49 @@ def lint_document(
     docroot: Optional[Union[str, Path]] = None,
     cut_slug: Optional[str] = None,
 ) -> int:
-  """Lints target specification document for referential integrity and cut slug concordance.
+  """Lints a target document for referential integrity and cut slug concordance.
 
   Validates:
   1. Physical filesystem existence for all relative markdown file links resolved
      against the repository docroot and the target document's parent directory.
-  2. Planned specification exemptions for 'Target Spec:' entries declared under
-     uncompleted cuts in Section 5 of architecture_brief.md (cuts not marked 'Status: Completed').
-     Cuts marked 'Status: Completed' are strictly not exempted and must exist on disk.
-  3. Strict Section 4-to-Section 5 cut slug referential concordance on architecture_brief.md,
-     verifying that every '[DEFERRED_TO_CUT: <slug>]' tag corresponds to a cut declared in Section 5.
+  2. Planned document exemptions for 'Target Design:' entries (or the legacy
+     'Target Spec:' label) declared under
+     uncompleted cuts in Section 5 of architecture_brief.md (cuts not marked
+     'Status: Completed').
+     Cuts marked 'Status: Completed' are strictly not exempted and must exist on
+     disk.
+  3. Strict triage-log-to-Section 5 cut slug referential concordance on
+     architecture_brief.md, verifying that every '[DEFERRED_TO_CUT: <slug>]'
+     tag in architecture_triage_log.md next to the brief (or in the Section 4
+     table of an older brief) corresponds to a cut declared in Section 5.
   4. Bypasses cut slug concordance on component design.md documents.
-  5. Enforces deterministic spec.md structural invariants (sequential REQ-XXXX numbering,
-     Target File & Test Tier metadata, Gherkin GIVEN/WHEN/THEN steps, Test Tier: eval
-     contract metadata, and EVAL_PENDING anti-fabrication rules) on specification documents.
-  6. Rejects Section 5 '### Cut' headings on architecture_brief.md whose slug cannot be
-     extracted (the slug must appear in backticks or parentheses), so a malformed cut
-     declaration fails at lint time instead of silently dropping out of slug concordance.
+  5. Rejects Section 5 '### Cut' headings on architecture_brief.md whose slug
+  cannot be
+     extracted (the slug must appear in backticks or parentheses), so a
+     malformed cut
+     declaration fails at lint time instead of silently dropping out of slug
+     concordance.
 
   Args:
     target_path: Path string or Path object to target markdown document.
-    docroot: Optional repository root path. If omitted, dynamically discovered by
-      searching upward for '.git' from target_path, falling back to current working directory.
-    cut_slug: Optional specific cut slug to validate against declared Section 5 cuts.
+    docroot: Optional repository root path. If omitted, dynamically discovered
+      by searching upward for '.git' from target_path, falling back to current
+      working directory.
+    cut_slug: Optional specific cut slug to validate against declared Section 5
+      cuts.
 
   Returns:
-    int: Exit code 0 on clean verification pass; exit code 1 if target file does not exist,
-      cannot be read, or contains broken relative links, undeclared cut slugs, unparseable
-      Section 5 cut headings, or spec structure/eval contract errors.
+    int: Exit code 0 on clean verification pass; exit code 1 if target file does
+    not exist,
+      cannot be read, or contains broken relative links, undeclared cut slugs,
+      or unparseable Section 5 cut headings.
 
   Preconditions:
     target_path is a string or Path pointing to a target markdown file location.
 
   Side Effects:
-    Reads target file from disk and writes diagnostic error lines to sys.stderr on failure.
+    Reads target file from disk and writes diagnostic error lines to sys.stderr
+    on failure.
 
   Raises:
     None. Handles file read errors internally and returns exit code 1.
@@ -646,17 +307,7 @@ def lint_document(
     return 1
 
   lines = content.splitlines()
-  is_architecture_brief = (target.name == "architecture_brief.md")
-  is_spec_document = (
-      target.name == "spec.md"
-      or bool(
-          re.search(
-              r"^#{2,6}\s+.*\bREQ-\d+",
-              content,
-              re.MULTILINE,
-          )
-      )
-  )
+  is_architecture_brief = target.name == "architecture_brief.md"
 
   if target.name.startswith("sdd_egm_") and target.suffix == ".md":
     agent_errors = validate_agent_frontmatter(content, target.stem)
@@ -665,33 +316,24 @@ def lint_document(
         sys.stderr.write(f"[CONCORDANCE_ERROR: {target}:1: {agent_err}]\n")
       return 1
 
-  if is_spec_document and not is_architecture_brief:
-    spec_errors = validate_spec_structure(content)
-    if spec_errors:
-      for contract_error in spec_errors:
-        sys.stderr.write(
-            f"[CONCORDANCE_ERROR: {target}:1: {contract_error}]\n"
-        )
-      return 1
-
   declared_cut_slugs: Set[str] = set()
-  exempt_spec_paths: Set[str] = set()
+  exempt_planned_paths: Set[str] = set()
 
   if is_architecture_brief:
     in_section_5 = False
     current_cut_slug: Optional[str] = None
     current_cut_status: Optional[str] = None
-    current_target_spec: Optional[str] = None
+    current_target_doc: Optional[str] = None
 
     def commit_cut():
-      nonlocal current_cut_slug, current_cut_status, current_target_spec
+      nonlocal current_cut_slug, current_cut_status, current_target_doc
       if current_cut_slug:
         declared_cut_slugs.add(current_cut_slug)
-        if current_cut_status and current_cut_status != "Completed" and current_target_spec:
-          exempt_spec_paths.add(current_target_spec)
+        if current_cut_status and current_cut_status != "Completed" and current_target_doc:
+          exempt_planned_paths.add(current_target_doc)
       current_cut_slug = None
       current_cut_status = None
-      current_target_spec = None
+      current_target_doc = None
 
     for line_number, line in enumerate(lines, start=1):
       if re.match(r"^##\s+5(?:\.|\s)", line):
@@ -720,11 +362,11 @@ def lint_document(
           current_cut_status = status_match.group(1).strip()
           continue
 
-        spec_match = re.search(r"^\s*\*\s+\*\*Target Spec:\*\*\s*(?:`([^`]+)`|\[(?:[^\]]*)\]\(([^)]+)\)|(\S+))", line)
-        if spec_match:
-          raw_spec = spec_match.group(1) or spec_match.group(2) or spec_match.group(3)
-          if raw_spec:
-            current_target_spec = raw_spec.strip()
+        target_match = re.search(r"^\s*\*\s+\*\*Target (?:Design|Spec):\*\*\s*(?:`([^`]+)`|\[(?:[^\]]*)\]\(([^)]+)\)|(\S+))", line)
+        if target_match:
+          raw_target = target_match.group(1) or target_match.group(2) or target_match.group(3)
+          if raw_target:
+            current_target_doc = raw_target.strip()
 
     commit_cut()
 
@@ -751,11 +393,6 @@ def lint_document(
             )
             return 1
 
-    if is_spec_document and re.match(
-        r"^\s*\*\s*\*\*(?:Target File|Eval Harness):\*\*", line, re.IGNORECASE
-    ):
-      continue
-
     md_links = re.findall(r"\[([^\]]*)\]\(([^)]+)\)", line)
     for _, raw_link in md_links:
       link = raw_link.strip()
@@ -766,7 +403,7 @@ def lint_document(
       if not clean_link:
         continue
 
-      if clean_link in exempt_spec_paths:
+      if clean_link in exempt_planned_paths:
         continue
 
       if clean_link.startswith("/"):
@@ -791,6 +428,22 @@ def lint_document(
             f"[CONCORDANCE_ERROR: {target}:{line_number}: Broken or out-of-docroot relative link '{link}']\n"
         )
         return 1
+
+  if is_architecture_brief:
+    triage_log = target.parent / TRIAGE_LOG_NAME
+    if triage_log.is_file():
+      try:
+        log_lines = triage_log.read_text(encoding="utf-8").splitlines()
+      except Exception as read_error:
+        sys.stderr.write(f"[CONCORDANCE_ERROR: {triage_log}:1: Failed to read file: {read_error}]\n")
+        return 1
+      for line_number, line in enumerate(log_lines, start=1):
+        for slug in re.findall(r"\[DEFERRED_TO_CUT:\s*([a-zA-Z0-9_-]+)\]", line):
+          if slug not in declared_cut_slugs:
+            sys.stderr.write(
+                f"[CONCORDANCE_ERROR: {triage_log}:{line_number}: Cut slug '{slug}' in the triage log not declared in Section 5 of {target.name}]\n"
+            )
+            return 1
 
   return 0
 
@@ -823,7 +476,7 @@ def main(argv: Optional[List[str]] = None) -> int:
   parser = argparse.ArgumentParser(
       description="Offline pre-flight referential integrity and cross-cut slug concordance linter."
   )
-  parser.add_argument("--target", required=True, help="Target specification markdown file to lint.")
+  parser.add_argument("--target", required=True, help="Target markdown document to lint.")
   parser.add_argument("--docroot", default=None, help="Root repository directory.")
   parser.add_argument("--cut-slug", default=None, help="Optional cut slug to verify against Section 5.")
 

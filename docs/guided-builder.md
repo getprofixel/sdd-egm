@@ -16,13 +16,13 @@
 
 # Guided Builder Playbook (Plain-English Walkthrough)
 
-This guide is for PMs, analysts, researchers, and anyone who wants a plain-English, step-by-step walkthrough of **SDD-EGM**—without needing to write code, tests, or formal specs by hand.
+This guide is for PMs, analysts, researchers, and anyone who wants a plain-English, step-by-step walkthrough of **SDD-EGM**—without needing to write code or tests by hand.
 
-* **Prefer a visual flip-through first?** Open the [**29-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf).
+* **Prefer a visual flip-through first?** Open the [**28-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf).
 * **Auditing existing code instead of building from scratch?** See the [**Standalone Audit Guide**](audit-guide.md).
 * **Hit an error or stuck state?** Jump to **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)).
 
-> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-audit`. Codex invokes it with `$sdd-egm-audit` (or run `/skills` to pick it from the skills menu).
+> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-code-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-code-audit`. Codex invokes it with `$sdd-egm-code-audit` (or run `/skills` to pick it from the skills menu).
 
 ---
 
@@ -32,7 +32,7 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 | :--- | :--- |
 | Describe the problem, who uses it, and what is **in** and **out** of scope. | Turns your answers into structured architectural briefs (`architecture_brief.md`) and subsystem designs (`design.md`). |
 | Pick between concrete trade-off options (each comes with a `(Recommended)` default). | Stress-tests the plan with independent **goldfish** critic agents that never saw the chat, catching missing edge cases early. |
-| Approve each drafting stage before moving on, and decide which goldfish findings to accept. | Writes numbered requirements (`spec.md`), writes failing tests first, locks the tests, writes the code to pass them, and runs a 7-goldfish code & security check. |
+| Approve each drafting stage before moving on, and decide which goldfish findings to accept. | Writes failing tests first from the approved design, locks the tests, writes the code to pass them, and runs a 7-goldfish code & security check. |
 
 > [!TIP]
 > **Unsure where you are, what to run next, or how a skill works?** Run `/sdd-egm-guide` (with no arguments) at any time to see a progress table and the exact next command to copy and paste—or pass any plain-English question (for example, `/sdd-egm-guide "how does the plugin work?"` or `/sdd-egm-guide "when do I use review?"`) for an interactive explanation of the plugin and its skills.
@@ -96,22 +96,21 @@ When the goldfish finish, you are offered 3 ways to review their findings:
   * For each **`🔴 Blocker`**, the main Elephant agent explains the issue in plain language and gives its recommended fix (including when `"Accept, modified"` is simpler than what the goldfish asked for). You can reply in plain English: *"Accept your recommended fix for RSK-001."*
   * For previously settled questions or minor wording nits, confirm the suggested batch defaults in one message.
 
-### Step 4: Compile Requirements & Build Code (`/sdd-egm-spec` → `/sdd-egm-spec-apply`)
+### Step 4: Build Code (`/sdd-egm-build`)
 
-Once your subsystem has a reviewed `design.md` (for example, `docs/openspec/specs/support_dashboard/design.md`), run two commands:
+Once your subsystem has a reviewed `design.md` (for example, `docs/openspec/specs/support_dashboard/design.md`), run one command:
 
 ```text
-/sdd-egm-spec support_dashboard
-/sdd-egm-spec-apply support_dashboard
+/sdd-egm-build support_dashboard
 ```
 
-`/sdd-egm-spec` creates the numbered checklist (`spec.md`) automatically. Then `/sdd-egm-spec-apply` builds and verifies the software across three phases, pausing at **3 confirmation checkpoints**:
+`/sdd-egm-build` works straight from the approved `design.md` and builds and verifies the software across three phases, pausing at **3 confirmation checkpoints**:
 
-![Red, Green, and Review workflow in /sdd-egm-spec-apply](assets/diagrams/spec-apply-red-green.png)
+![Red, Green, and Review workflow in /sdd-egm-build](assets/diagrams/build-red-green.png)
 
-1. **Checkpoint 1 (`Proceed to Green Phase`)**: Failing tests have been written and checked by 3 test goldfish. Select **`1. Proceed to Green Phase (Recommended)`** to lock the tests and let the coding agent build the implementation.
-2. **Checkpoint 2 (`Proceed to Code Critic Swarm`)**: All tests pass. Select **`1. Proceed to Code Critic Swarm (Recommended)`** to run the 7 security, resilience, defect, and authenticity goldfish—making sure the coding agent didn't take shortcuts just to make the tests pass. *(If your project includes live AI evaluations and you don't have an API key set up yet, choose **`Skip Live LLM Evaluations (EVAL_PENDING)`** at the start of the run—you can re-run `/sdd-egm-spec-apply` later once you have credentials.)*
-3. **Checkpoint 3 (`Proceed to Finalization`)**: After triaging any code review findings, select **`1. Proceed to Finalization (Recommended)`**. Verified `[x]` boxes are checked off in `spec.md`.
+1. **Checkpoint 1 (`Proceed to Green Phase`)**: Failing tests have been written and checked by 4 test goldfish. Select **`1. Proceed to Green Phase (Recommended)`** to lock the tests and let the coding agent build the implementation.
+2. **Checkpoint 2 (`Proceed to Code Critic Swarm`)**: All tests pass. Select **`1. Proceed to Code Critic Swarm (Recommended)`** to run the 7 security, resilience, defect, and authenticity goldfish—making sure the coding agent didn't take shortcuts just to make the tests pass. *(If your project includes live AI evaluations and you don't have an API key set up yet, choose **`Skip Live LLM Evaluations (EVAL_PENDING)`** at the start of the run—you can re-run `/sdd-egm-build` later once you have credentials.)*
+3. **Checkpoint 3 (`Proceed to Finalization`)**: After triaging any code review findings, select **`1. Proceed to Finalization (Recommended)`**. Verified deliverables are checked off (`[x]`) in the Deliverable Status table of `design.md`.
 
 ### Step 5: Move to the Next Subsystem
 If your project has multiple subsystems, run `/sdd-egm-guide` to see the updated progress table and copy the command for the next unblocked subsystem.

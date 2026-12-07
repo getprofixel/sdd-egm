@@ -134,7 +134,7 @@ class _ValidateAgentFrontmatterTests:
 
   def test_other_agents_need_no_tools_key(self) -> None:
     errors = self.lint.validate_agent_frontmatter(
-        _agent(""), "sdd_egm_spec_critic"
+        _agent(""), "sdd_egm_green_implementer"
     )
     self.assertEqual(errors, [])
 
@@ -147,94 +147,6 @@ class _ValidateAgentFrontmatterTests:
         text = agent_file.read_text(encoding="utf-8")
         self.assertEqual(
             self.lint.validate_agent_frontmatter(text, agent_file.stem), []
-        )
-
-  def test_spec_structure_accepts_unit_scenario_outline_with_examples(
-      self,
-  ) -> None:
-    for examples_heading in ("Examples:", "* **Examples:**", "##### Examples:"):
-      with self.subTest(examples_heading=examples_heading):
-        spec = (
-            "<!--\n"
-            "sdd_cut_archetype: module\n"
-            "sdd_spec_id: SPEC-slugify\n"
-            "sdd_status: DRAFT\n"
-            "-->\n\n"
-            "# SPEC-slugify: Slugify\n\n"
-            "### [ ] REQ-0001: Parameterized normalization\n"
-            "* **Target File:** [slugify.py](file:///slugify.py)\n"
-            "* **Test Tier:** unit\n"
-            "* **CUJ:** CUJ-1\n\n"
-            "#### Scenario Outline: Normalizes inputs\n"
-            "* **GIVEN** the input string `<raw>`\n"
-            "* **WHEN** `slugify(<raw>)` is called\n"
-            "* **THEN** the call SHALL return `<expected>`\n\n"
-            f"{examples_heading}\n\n"
-            "| raw | expected |\n"
-            "| :--- | :--- |\n"
-            '| `"Hello World"` | `"hello-world"` |\n'
-        )
-        self.assertEqual(self.lint.validate_spec_structure(spec), [])
-
-  def test_spec_structure_rejects_scenario_outline_without_examples_rows(
-      self,
-  ) -> None:
-    missing_examples = (
-        "### [ ] REQ-0001: Missing examples\n"
-        "* **Target File:** [slugify.py](file:///slugify.py)\n"
-        "* **Test Tier:** unit\n\n"
-        "#### Scenario: Plain case\n"
-        "* **GIVEN** an empty string\n"
-        "* **WHEN** `slugify` is called\n"
-        "* **THEN** it SHALL return `\"\"`\n\n"
-        "#### Scenario Outline: Outline without table\n"
-        "* **GIVEN** `<raw>`\n"
-        "* **WHEN** `slugify` is called\n"
-        "* **THEN** it SHALL return `<expected>`\n"
-    )
-    errors = self.lint.validate_spec_structure(missing_examples)
-    self.assertTrue(any("Examples:" in err for err in errors), errors)
-
-    empty_table = (
-        missing_examples
-        + "\nExamples:\n| raw | expected |\n| --- | --- |\n"
-    )
-    empty_errors = self.lint.validate_spec_structure(empty_table)
-    self.assertTrue(
-        any("at least one data row" in err for err in empty_errors),
-        empty_errors,
-    )
-
-  def test_spec_structure_rejects_scenario_outline_on_non_unit_tiers(
-      self,
-  ) -> None:
-    for tier in ("eval", "probe", "linter"):
-      with self.subTest(tier=tier):
-        extra = ""
-        if tier == "eval":
-          extra = (
-              "* **Eval Harness:** [tests/eval/eval_s.py]"
-              "(file:///tests/eval/eval_s.py)\n"
-              "* **Grading Method:** Deterministic Tool-Call Check\n"
-          )
-        spec = (
-            "### [ ] REQ-0001: Non-unit outline\n"
-            "* **Target File:** [slugify.py](file:///slugify.py)\n"
-            f"* **Test Tier:** {tier}\n"
-            f"{extra}\n"
-            "#### Scenario Outline: Disallowed outline\n"
-            "* **GIVEN** `<raw>`\n"
-            "* **WHEN** evaluated\n"
-            "* **THEN** it SHALL return `<expected>`\n\n"
-            "Examples:\n"
-            "| raw | expected |\n"
-            "| --- | --- |\n"
-            "| a | b |\n"
-        )
-        errors = self.lint.validate_spec_structure(spec)
-        self.assertTrue(
-            any("only permitted on 'Test Tier: unit'" in err for err in errors),
-            errors,
         )
 
 

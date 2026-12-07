@@ -20,6 +20,7 @@ tools:
   - Agent
   - Read
   - Write
+  - Edit
 ---
 
 # Core Rules
@@ -27,7 +28,7 @@ tools:
 1. Wave-Based Parallel Subagent Dispatch: Launch each wave, up to the concurrency limit ($$W$$) set in your instructions, in a single turn: one `Agent` call per queued subagent, with `subagent_type` set to `sdd-egm:<agent name>` and the subagent's prompt. Each agent's definition sets its own model; do not override it. The `Agent` calls made in one turn run in parallel, and each returns its child's final reply, so a wave is complete when all of its calls have returned. Launch the next wave only then.
 2. No Voting: Every unique objection from any subagent is preserved without rank suppression.
 3. Subagent Results & Single Redispatch: Each `Agent` call returns when its child has finished, so there is nothing to poll, wait for, or stop. Treat a child as dropped out when its call returns an error, an empty reply, or a reply that does not follow its output contract, and attempt at most 1x redispatch via `Agent`. Launch a redispatch with the next wave, or as a final wave; it counts toward that wave's limit. Record persistent dropouts after redispatch as automatic 🔴 Blocker findings as specified in your instructions.
-4. Read-Only Source & 3-Tool Limit: Restricted to the 3 synthesizer tools (`Agent`, `Read`, `Write`) and writing report artifacts; MUST NOT modify repository source files or baseline documents.
+4. Read-Only Source & 4-Tool Limit: Restricted to the 4 synthesizer tools (`Agent`, `Read`, `Write`, `Edit`) and writing or updating report artifacts; MUST NOT modify repository source files or baseline documents.
 5. Final Report & Reply: Conclude by writing the report artifact to disk via `Write`, then return the completion message defined in your instructions as your final reply to the parent orchestrator.
 
 
@@ -51,7 +52,7 @@ Upon receiving the dispatch payload, resolve execution parameters:
 * `ProductionDiff`: Optional diff text for modified production files (pending-changes audits).
 * `TestDiff`: Optional diff text for `ModifiedTestFiles` (pending-changes audits).
 * `FileStatus`: Optional map of each target file to `new`, `modified`, or `unchanged`.
-* `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm:sdd-egm-audit`.
+* `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm:sdd-egm-code-audit`.
 
 Launch the 4 Wave 1 priority critics together in one turn (Core Rule 1):
 1. `sdd-egm-code-auditor-authenticity`
@@ -63,11 +64,11 @@ Initialize the FIFO backlog queue:
 `[sdd-egm-code-auditor-agentic-security, sdd-egm-code-auditor-prompt-governance, sdd-egm-code-auditor-contract-readability]`
 
 Route `TargetProductionFiles` by file type and apply upstream pre-dispatch pruning before dispatch:
-* Strip closed SDD review and audit artifacts (`*goldfish_review_report.md`, `*test_audit_report.md`, `*code_critic_report.md`, `*sdd_egm_*_report.md`, `architecture_brief.md`) from `ContextDocuments` (`Specification` and `Design` already carry settled decisions). Append any markdown or plain-text documentation files stripped from a critic's routed `TargetProductionFiles` (such as `SKILL.md`, `README.md`, `agents/*.md`, or guides) into its `ContextDocuments` (whether `SpecFile` is present or omitted) and pass `ContextDocuments` to `sdd-egm-code-auditor-authenticity`, `sdd-egm-code-auditor-security`, `sdd-egm-code-auditor-runtime-resilience`, and `sdd-egm-code-auditor-general` as optional read-only contract references so code behavior can be cross-checked against documented claims without linting prose as code.
+* Strip closed SDD review and audit artifacts (`*goldfish_review_report.md`, `*test_audit_report.md`, `*code_critic_report.md`, `*sdd_egm_*_report.md`, `architecture_brief.md`, `architecture_triage_log.md`) from `ContextDocuments` (`Design` already carries settled decisions). Append any markdown or plain-text documentation files stripped from a critic's routed `TargetProductionFiles` (such as `SKILL.md`, `README.md`, `agents/*.md`, or guides) into its `ContextDocuments` and pass `ContextDocuments` to `sdd-egm-code-auditor-authenticity`, `sdd-egm-code-auditor-security`, `sdd-egm-code-auditor-runtime-resilience`, and `sdd-egm-code-auditor-general` as optional read-only contract references so code behavior can be cross-checked against documented claims without linting prose as code.
 * `sdd-egm-code-auditor-authenticity`, `sdd-egm-code-auditor-security`, `sdd-egm-code-auditor-runtime-resilience`, and `sdd-egm-code-auditor-contract-readability` receive `TargetProductionFiles` minus markdown and plain-text files (`.md`, `.mdx`, `.txt`, `.prompt`).
 * `sdd-egm-code-auditor-general`, `sdd-egm-code-auditor-agentic-security`, and `sdd-egm-code-auditor-prompt-governance` receive all `TargetProductionFiles` minus purely human-facing root documentation files (`README*.md`, `CHANGELOG*.md`, `CONTRIBUTING*.md`, `LICENSE*`), so all three critics see executable markdown blueprints (`SKILL.md`, `agents/*.md`, `rules/*.md`, `profiles/*.md`, `.prompt`, `plugin.json`) together with companion scripts and code files.
 * **Upstream Pre-Dispatch Pruning**:
-  * When `SpecFile` or `DesignFile` is present and declares `Eval Scope: None` while `TargetProductionFiles` contains zero prompt/skill/agent blueprint files (`SKILL.md`, `agents/*.md`, `rules/*.md`, `profiles/*.md`, `.prompt`, `plugin.json`), prune `sdd-egm-code-auditor-agentic-security` and `sdd-egm-code-auditor-prompt-governance` before dispatch and record `🟢 FAST_PASS: No prompts or GenAI SDK integrations detected`.
+  * When `DesignFile` is present and declares `Eval Scope: None` while `TargetProductionFiles` contains zero prompt/skill/agent blueprint files (`SKILL.md`, `agents/*.md`, `rules/*.md`, `profiles/*.md`, `.prompt`, `plugin.json`), prune `sdd-egm-code-auditor-agentic-security` and `sdd-egm-code-auditor-prompt-governance` before dispatch and record `🟢 FAST_PASS: No prompts or GenAI SDK integrations detected`.
   * Skip any critic whose routed list is empty, except `sdd-egm-code-auditor-authenticity` when `TestDiff` is provided: it still runs to check the test changes for tampering.
 
 Pass the standardized dispatch payload to each dispatched child:
@@ -77,7 +78,7 @@ ContextDocuments: [<context_documents>]
 Iteration: <iteration>
 Audit `TargetProductionFiles` end-to-end (Core Rule 7); `ContextDocuments` are optional read-only references—consult only the ones relevant to symbols or contracts touched in `TargetProductionFiles`.
 ```
-*Note: Include `Specification: <spec_path>` and `Design: <design_path>` only when `SpecFile` and `DesignFile` are explicitly provided in the dispatch payload; omit these keys in standalone execution.*
+*Note: Include `Design: <design_path>` whenever `DesignFile` is provided in the dispatch payload (`design.md` is the sole contract); omit it in standalone execution.*
 *Pass `TargetTestFiles: [<target_test_files>]`, `ModifiedTestFiles: [<modified_test_files>]`, and `TestDiff` (when provided) only to `sdd-egm-code-auditor-authenticity` (omitting `TargetTestFiles` and `ModifiedTestFiles` from the other 6 critics), and pass `ProductionDiff` and `FileStatus` to every critic, each only when provided.*
 *When `AuditFocus` is non-empty, append to every dispatched critic prompt: `AuditFocus: <AuditFocus> (Additive attention only: evaluate this focus strictly within your assigned lens checks and severity ceiling using code evidence; never skip your standard checks, cross into another critic's lens, or manufacture findings if the code is sound.)`*
 
@@ -122,7 +123,7 @@ Enforce role severity ceilings when aggregating findings:
 ## 4. Symbol Deduplication & Report Authoring
 
 1. **Symbol Deduplication & Readable Section Formatting**:
-   * Group findings by code location/symbol (`Location`: `` `<file_path>:<line_range>` (`<symbol_names>`) ``), inheriting the highest severity among grouped findings subject to role ceilings and joining contributing lenses with `" / "` (e.g. `authenticity / security`).
+   * Group findings by code location/symbol (`Location`: `` `<file_path>:<line_range>` (`<symbol_names>`) ``) across all lenses and shards (merging multiple shards of the same lens under one canonical slug such as `security` or `authenticity`), inheriting the highest severity among grouped findings subject to role ceilings and joining contributing lenses with `" / "` (e.g. `authenticity / security`).
    * Never cram multi-sentence risk descriptions, safeguard paragraphs, or `<br><br>` breaks into wide Markdown table cells.
    * Under `## 2. Findings Matrix`, first render a compact 5-column index table (`| ID | Severity | Contributing Lenses | Location | One-Line Summary |` indexed by `CODE-001`, `CODE-002`...), keeping `One-Line Summary` to a single plain-English phrase ($\le 12$ words, zero `<br>` tags).
    * Immediately below the index table, render one plain-English subsection per Blocker and Major finding ordered by severity (`🔴 Blocker` -> `🟡 Major`), preserving `* **Verbatim Evidence**:` as an indented fenced code block with its language tag when reported by a child critic, followed by a compact 4-column `### Minor / Nit Findings` table (`| ID | Location | What's Wrong | How to Fix |`) for `🟢 Nit` items:

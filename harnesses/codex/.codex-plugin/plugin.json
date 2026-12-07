@@ -1,24 +1,24 @@
 {
   "name": "sdd-egm",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Elephant-Goldfish Spec-Driven Development (SDD) Plugin for Codex",
   "skills": "./skills/",
   "requires_local_executor": true,
   "interface": {
     "displayName": "SDD-EGM",
     "shortDescription": "Spec-driven AI dev workflows",
-    "longDescription": "Spec-driven development workflows that take software projects from architectural scoping and multi-stage design reviews through Gherkin specifications, SHA-256 test-locked Red-Green TDD, and 28 fresh-context Goldfish review lenses.",
+    "longDescription": "Spec-driven development workflows that take software projects from architectural scoping and multi-stage design reviews through SHA-256 test-locked Red-Green TDD and 29 fresh-context Goldfish review lenses.",
     "developerName": "Google LLC",
     "category": "Productivity",
     "capabilities": [
       "Scope multi-subsystem architectures and designs",
       "Stress-test plans and code with fresh-context reviewers",
-      "Build tested code from specs with locked Red-Green TDD"
+      "Build tested code from reviewed designs with locked Red-Green TDD"
     ],
     "defaultPrompt": [
       "$sdd-egm-guide",
       "$sdd-egm-architect \"Design a multi-service system\"",
-      "$sdd-egm-audit --diff"
+      "$sdd-egm-code-audit --diff"
     ],
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/icon.png",

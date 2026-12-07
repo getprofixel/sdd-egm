@@ -58,7 +58,7 @@ Start a **new `codex` session** after installing so Codex discovers the plugin's
 
 ### How Fresh-Context Subagents Work in Codex
 
-* **Bundled role personas (`agents/*.md`)**: All 37 specialist agents (4 synthesizers, 28 read-only goldfish reviewers, 2 document remediators, 1 spec critic, and 2 TDD implementers) live inside `agents/` in the installed plugin bundle.
+* **Bundled role personas (`agents/*.md`)**: All 37 specialist agents (4 synthesizers, 29 read-only goldfish reviewers, 2 document remediators, and 2 TDD implementers) live inside `agents/` in the installed plugin bundle.
 * **Fresh-context `spawn_agent` dispatch**: When a skill or synthesizer launches a subagent, it calls `spawn_agent` with fresh-context isolation (`fork_context: false` or `fork_turns: "none"`, matching whichever parameter your Codex version exposes, plus a unique `task_name` per spawn on V2) so parent conversation history is never inherited, and instructs the spawned agent to read `<plugin_root>/agents/<role>.md` first before inspecting target files.
 * **`AGENTS.md` caveat**: Setting `fork_context: false` or `fork_turns: "none"` excludes parent conversation turns, though some Codex CLI versions still load user or repository `AGENTS.md` files in child threads. Keep project-wide spoilers out of `AGENTS.md` when testing blind review isolation.
 
@@ -73,12 +73,12 @@ default_subagent_reasoning_effort = "medium"
 ```
 
 * **Applies to all 37 subagents**: Codex uses these defaults for every subagent that a skill or synthesizer spawns, including the synthesizers, the test writer, and the coder. SDD-EGM spawns each role as a general-purpose subagent, so Codex cannot give one role a different model from another.
-* **No lighter tier on Codex**: The SDD-EGM plugins for other harnesses run 17 of the 37 agents on a lighter model and keep the other 20 on the model of your session. The Codex plugin has no such split. A lighter default here also moves the 20 reasoning-heavy agents to that model, so leave both keys unset unless you want that trade.
+* **No lighter tier on Codex**: The SDD-EGM plugins for other harnesses run 18 of the 37 agents on a lighter model and keep the other 19 on the model of your session. The Codex plugin has no such split. A lighter default here also moves the 19 reasoning-heavy agents to that model, so leave both keys unset unless you want that trade.
 
 ### Before Your First Run
 
 * **Local execution required**: `.codex-plugin/plugin.json` sets `"requires_local_executor": true` because SDD-EGM executes local Python concordance/test-lock scripts, VCS commands, and project test runners.
-* **Works with `git`, `hg`, `jj`, or plain folders**: `$sdd-egm-spec-apply` and `$sdd-egm-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
+* **Works with `git`, `hg`, `jj`, or plain folders**: `$sdd-egm-build`, `$sdd-egm-code-audit`, and `$sdd-egm-test-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` and `rg` (`ripgrep`), plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
 
 ### Sandbox, Approvals & Tools
@@ -89,35 +89,35 @@ SDD-EGM maps its roles onto Codex's built-in tools:
 | :--- | :--- | :--- |
 | Read-only file reads and plain-text searches (`cat`, `sed`, `rg`, `ls`) | Main thread and all subagents | `exec_command` |
 | Plugin scripts (`python3 "<plugin_root>/scripts/..."`), VCS commands, and test/lint runners | Main thread, test writer, and coder (never goldfish reviewers or synthesizers) | `exec_command` |
-| Creating and editing briefs, designs, specs, reports, tests, and production code | Main thread, synthesizers (reports only), remediators, test writer, and coder | `apply_patch` |
+| Creating and editing briefs, designs, reports, tests, and production code | Main thread, synthesizers (reports only), remediators, test writer, and coder | `apply_patch` |
 | Checking current SDK, package, and model documentation | Main thread, web-enabled goldfish reviewers, test writer, and coder | `web_search` |
 | Structured 2–3 choice trade-off prompts (falls back to a single plain-text question in chat when unavailable in the current mode) | Main thread | `request_user_input` |
 
-* **Prompt-enforced subagent perimeters in `workspace-write`**: Because Codex general-purpose subagents inherit the parent session's sandbox and runtime toolset, per-role `tools:` lists in `agents/*.md` act as prompt-enforced allowlists during `workspace-write` sessions (backed by deterministic SHA-256 `.test_lock.json` checks on locked test files in `$sdd-egm-spec-apply`). Run pure standalone reviews (`$sdd-egm-review`) in `read-only` mode when you want OS-level write blocking until remediation, and use `workspace-write` (or interactive approval prompts) when writing specs, `.sdd_egm_audit/` reports, or code.
+* **Prompt-enforced subagent perimeters in `workspace-write`**: Because Codex general-purpose subagents inherit the parent session's sandbox and runtime toolset, per-role `tools:` lists in `agents/*.md` act as prompt-enforced allowlists during `workspace-write` sessions (backed by deterministic SHA-256 `.test_lock.json` checks on locked test files in `$sdd-egm-build`). Run pure standalone reviews (`$sdd-egm-review`) in `read-only` mode when you want OS-level write blocking until remediation, and use `workspace-write` (or interactive approval prompts) when writing designs, `.sdd_egm_audit/` reports, or code.
 * **Optional structured trade-off prompts in Default mode**: `request_user_input` is available in Plan mode by default and in Default mode when `features.default_mode_request_user_input = true` is set in `~/.codex/config.toml`. When `request_user_input` is unavailable, skills automatically ask one plain-text question in chat and wait for your reply.
 
 ### Audit Reports
 
-`$sdd-egm-audit` saves its reports in `.sdd_egm_audit/` at the root of your repository and edits no other file. Add `.sdd_egm_audit/` to your `.gitignore` to keep the reports out of version control.
+`$sdd-egm-code-audit` and `$sdd-egm-test-audit` save their reports in `.sdd_egm_audit/` at the root of your repository and edit no other file. Add `.sdd_egm_audit/` to your `.gitignore` to keep the reports out of version control.
 
 ---
 
 ## Commands
 
-In Codex, invoke any skill by mentioning `$sdd-egm-<skill>` in your prompt (for example, `$sdd-egm-audit --diff`), or press `$` / run `/skills` to pick it from the skills menu:
+In Codex, invoke any skill by mentioning `$sdd-egm-<skill>` in your prompt (for example, `$sdd-egm-code-audit --diff`), or press `$` / run `/skills` to pick it from the skills menu:
 
 | Phase | Command | Purpose |
 | :--- | :--- | :--- |
 | **1. Architecture (Once per Project)** | `$sdd-egm-architect "<idea>"` | One-at-a-time interview + 3 approved stages producing `docs/openspec/architecture_brief.md` (`DRAFT`) with scope boundaries and ordered subsystem cuts. |
 | **1. Architecture (Once per Project)** | `$sdd-egm-architect-review` | 10 goldfish agents stress-test the architectural brief in parallel waves; after you triage findings in chat, the brief is marked `HARDENED`. |
 | **2. Per Subsystem** | `$sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
-| **2. Per Subsystem** | `$sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan) before specs or tests are written. |
-| **2. Per Subsystem** | `$sdd-egm-spec <subsystem>` | Translates `design.md` into numbered, testable requirements and concrete scenarios (`specs/<subsystem>/spec.md`). |
-| **2. Per Subsystem** | `$sdd-egm-spec-apply <subsystem>` | Writes failing tests first → 3 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` requirements in `spec.md`. |
-| **Standalone (Zero Setup)** | `$sdd-egm-audit [path] [--diff] [--scope {all,tests,code}] [--focus "<question>"]` | Runs the 3 test goldfish and 7 code goldfish on a repo, folder, or uncommitted `git`/`hg`/`jj` diff, and saves its reports in `.sdd_egm_audit/`. |
+| **2. Per Subsystem** | `$sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan) before tests are written. |
+| **2. Per Subsystem** | `$sdd-egm-build <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` deliverables in the Deliverable Status table of `design.md`. |
+| **Standalone (Zero Setup)** | `$sdd-egm-code-audit [path] [--diff] [--focus "<question>"]` | Runs the 7 code goldfish on the code and prompts of a repo, folder, or uncommitted `git`/`hg`/`jj` diff, and saves its reports in `.sdd_egm_audit/`. |
+| **Standalone (Zero Setup)** | `$sdd-egm-test-audit [path] [--diff] [--focus "<question>"]` | Runs the 4 test goldfish on the unit tests and AI evals of a repo, folder, or uncommitted `git`/`hg`/`jj` diff, and saves its reports in `.sdd_egm_audit/`. |
 | **Standalone (Zero Setup)** | `$sdd-egm-guide [query]` | Explains how the plugin and its skills work, shows a live per-subsystem progress table with the next command to run, looks up flags, or runs `doctor` link checks. |
 
-The guides in the main folder write each command in its short form, such as `/sdd-egm-audit`. In Codex, type `$sdd-egm-audit`.
+The guides in the main folder write each command in its short form, such as `/sdd-egm-code-audit`. In Codex, type `$sdd-egm-code-audit`.
 
 ---
 
@@ -128,8 +128,8 @@ The guides in the main folder write each command in its short form, such as `/sd
 | **Command lookup** | [**Command Cheatsheet**](docs/cheatsheet.md) |
 | **Error recovery** | [**Troubleshooting**](docs/troubleshooting.md) |
 | **Workflow guides** | [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) |
-| **Schemas and the 28 goldfish** | [**Technical Reference**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) |
-| **Slide overview** | [**29-Slide Overview Deck**](https://github.com/google/sdd-egm/blob/main/docs/assets/sdd-egm-overview.pdf) |
+| **Schemas and the 29 goldfish** | [**Technical Reference**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) |
+| **Slide overview** | [**28-Slide Overview Deck**](https://github.com/google/sdd-egm/blob/main/docs/assets/sdd-egm-overview.pdf) |
 
 ---
 
