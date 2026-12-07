@@ -43,7 +43,7 @@ Written by `/sdd-egm-architect` (`sdd_status: DRAFT`) and hardened by `/sdd-egm-
 2. **Section 1 — Problem & Invariants**: Problem statement, core tenets, and confirmed cross-subsystem rules (`CINV-n`).
 3. **Section 2 — Scope**: Functional goals, explicit non-goals (treated as settled by downstream reviews), and constraints (`TBD` when unknown rather than invented numbers).
 4. **Section 3 — Dependency Diagram**: Build-order table and Mermaid flowchart showing which subsystem depends on which.
-5. **Section 4 — Review Decisions**: Records your triage decisions on `/sdd-egm-architect-review` findings, including items deferred to specific cuts (`[DEFERRED_TO_CUT: <slug>]`).
+5. **Section 4 — Review Decisions**: One line that links to `architecture_triage_log.md`, the file next to the brief where `/sdd-egm-architect-review` records your triage decisions, one row per finding, including items deferred to specific cuts (`[DEFERRED_TO_CUT: <slug>]`). A brief written by an earlier plugin version keeps these rows in a Section 4 table; the next `/sdd-egm-architect-review` run moves them into the log. `/sdd-egm-draft-and-discuss` reads the log before it designs a cut and writes the decisions that constrain the cut into `design.md`, citing their finding IDs.
 6. **Section 5 — Candidate Subsystem Cuts**: One contract block per subsystem in topological build order (if editing manually, preserve the heading and field labels):
 
 ```markdown
@@ -134,7 +134,7 @@ Goldfish subagents run in isolated conversations with read-only access to the wr
 
 ### 2.1 Architecture Review Swarm (`10` Goldfish — `/sdd-egm-architect-review`)
 
-Orchestrated by `sdd_egm_synthesizer_architect` and remediated by `sdd_egm_remediator_architect`:
+Orchestrated by `sdd_egm_synthesizer_architect` and remediated by `sdd_egm_remediator_architect`. Each goldfish is given the brief and `architecture_triage_log.md`: it does not re-argue a decision the log records, and still reports every other problem it finds:
 
 | Goldfish | Model | Checks | Rates as a `🔴 Blocker` |
 | :--- | :--- | :--- | :--- |
@@ -153,7 +153,7 @@ Orchestrated by `sdd_egm_synthesizer_architect` and remediated by `sdd_egm_remed
 
 ### 2.2 Design Review Swarm (`8` Goldfish — `/sdd-egm-review`)
 
-Orchestrated by `sdd_egm_synthesizer_review` and remediated by `sdd_egm_remediator_design`:
+Orchestrated by `sdd_egm_synthesizer_review` and remediated by `sdd_egm_remediator_design`. When a brief exists, each goldfish is also given the brief and `architecture_triage_log.md`, under the same rule:
 
 | Goldfish | Model | Checks | Rates as a `🔴 Blocker` |
 | :--- | :--- | :--- | :--- |

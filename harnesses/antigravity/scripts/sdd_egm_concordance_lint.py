@@ -21,6 +21,8 @@ import re
 import sys
 from typing import List, Optional, Set, Union
 
+TRIAGE_LOG_NAME = "architecture_triage_log.md"
+
 
 def _find_repo_root(start_path: Path) -> Path:
   """Finds repository root by searching upward for .git marker, defaulting to cwd.
@@ -247,10 +249,10 @@ def lint_document(
      'Status: Completed').
      Cuts marked 'Status: Completed' are strictly not exempted and must exist on
      disk.
-  3. Strict Section 4-to-Section 5 cut slug referential concordance on
-  architecture_brief.md,
-     verifying that every '[DEFERRED_TO_CUT: <slug>]' tag corresponds to a cut
-     declared in Section 5.
+  3. Strict triage-log-to-Section 5 cut slug referential concordance on
+     architecture_brief.md, verifying that every '[DEFERRED_TO_CUT: <slug>]'
+     tag in architecture_triage_log.md next to the brief (or in the Section 4
+     table of an older brief) corresponds to a cut declared in Section 5.
   4. Bypasses cut slug concordance on component design.md documents.
   5. Rejects Section 5 '### Cut' headings on architecture_brief.md whose slug
   cannot be
@@ -426,6 +428,22 @@ def lint_document(
             f"[CONCORDANCE_ERROR: {target}:{line_number}: Broken or out-of-docroot relative link '{link}']\n"
         )
         return 1
+
+  if is_architecture_brief:
+    triage_log = target.parent / TRIAGE_LOG_NAME
+    if triage_log.is_file():
+      try:
+        log_lines = triage_log.read_text(encoding="utf-8").splitlines()
+      except Exception as read_error:
+        sys.stderr.write(f"[CONCORDANCE_ERROR: {triage_log}:1: Failed to read file: {read_error}]\n")
+        return 1
+      for line_number, line in enumerate(log_lines, start=1):
+        for slug in re.findall(r"\[DEFERRED_TO_CUT:\s*([a-zA-Z0-9_-]+)\]", line):
+          if slug not in declared_cut_slugs:
+            sys.stderr.write(
+                f"[CONCORDANCE_ERROR: {triage_log}:{line_number}: Cut slug '{slug}' in the triage log not declared in Section 5 of {target.name}]\n"
+            )
+            return 1
 
   return 0
 

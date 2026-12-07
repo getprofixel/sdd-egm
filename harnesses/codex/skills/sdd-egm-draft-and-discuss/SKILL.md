@@ -110,6 +110,15 @@ The orchestrator dynamically resolves its operational branch based on input para
     * Bootstraps `{openspec_root}` as `docs/openspec/` (or `<subproject>/docs/openspec/` in a monorepo) if missing, creating `{openspec_root}/specs/<subsystem_id>/` without raising missing-brief diagnostics.
     * Conducts discovery in complete cut isolation and skips roadmap synchronization on promotion.
 
+### 3. Earlier Architecture Decisions
+
+When `architecture_brief.md` exists, read `{openspec_root}/architecture_triage_log.md` (and anything an older brief still records in its Section 4) before the first Phase 1 question. Each row is a decision the developer made in `$sdd-egm-architect-review`. If the file is missing, continue without it.
+
+*   **Use the rows that touch this cut**: rows that name the cut or one of its interfaces, rows marked `[DEFERRED_TO_CUT: <this cut>]`, and system-wide rows.
+*   **Treat them as settled**: do not ask about them again and do not design against them. A `[DEFERRED_TO_CUT: <this cut>]` row is work this design must cover, in the terms of its Resolution / Invariant cell.
+*   **Write them into the design once**: state each one that constrains the cut as a System Invariant, an interface rule, or a Non-Goal in Section 3, and cite its finding ID there, for example `(RSK-014)`. Do not repeat the ID elsewhere in the design. Reviewers and the build agents read `design.md`, not the triage log.
+*   **Ask before overturning one**: if a developer request contradicts a row, name the row and ask whether to replace that decision. If the developer confirms, record the new decision in Section 3 with `Supersedes <finding_id>`. Never edit the triage log.
+
 ---
 
 ## Phase 1: Socratic Requirements Discovery

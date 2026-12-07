@@ -73,4 +73,4 @@ During Stage 1–3 approvals in `$sdd-egm-architect` and `$sdd-egm-draft-and-dis
 
 ## 6. Format or Link Error After Editing Design Docs by Hand (`CONCORDANCE_ERROR`)
 
-If manual edits to `architecture_brief.md` or `design.md` broke a relative file link or changed a ``### Cut: `<slug>` `` heading, run `$sdd-egm-guide doctor` to print the exact line to fix.
+If manual edits to `architecture_brief.md` or `design.md` broke a relative file link or changed a ``### Cut: `<slug>` `` heading, run `$sdd-egm-guide doctor` to print the exact line to fix. If the missing link target is `architecture_triage_log.md` (Section 4 of the brief links to it), re-run `$sdd-egm-architect-review`: its first step creates the file.

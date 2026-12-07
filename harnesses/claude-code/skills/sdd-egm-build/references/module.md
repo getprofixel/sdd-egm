@@ -97,7 +97,7 @@
 
 ## Step 5: Post-Green Code Critic Swarm
 1. **Dispatch Synthesizer Critic Swarm & Asymmetric Repair Scoping**:
-   * On Iteration 1: Dispatch `sdd-egm-synthesizer-code-critic` via `Agent` with `SubsystemId: <subsystem_id>`, `DesignFile: {openspec_root}/specs/<subsystem_id>/design.md`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1` (never include closed SDD artifacts such as `goldfish_review_report.md`, `test_audit_report.md`, `code_critic_report.md`, or `architecture_brief.md` in `ContextDocuments`).
+   * On Iteration 1: Dispatch `sdd-egm-synthesizer-code-critic` via `Agent` with `SubsystemId: <subsystem_id>`, `DesignFile: {openspec_root}/specs/<subsystem_id>/design.md`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1` (never include closed SDD artifacts such as `goldfish_review_report.md`, `test_audit_report.md`, `code_critic_report.md`, `architecture_brief.md`, or `architecture_triage_log.md` in `ContextDocuments`).
    * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd-egm-synthesizer-code-critic` with the same `SubsystemId`, `DesignFile`, and `TargetArtifact`, and:
      - Compute repair delta from the files modified during the repair turn (or via VCS diff against the Red baseline commit in `git`, `hg`, or `jj`).
      - Scope `TargetProductionFiles` to production files modified in the repair delta.

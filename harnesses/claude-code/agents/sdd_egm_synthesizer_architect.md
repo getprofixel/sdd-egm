@@ -63,6 +63,7 @@ Dispatch the lenses in waves of at most $$W = 4$$ ($$0 \le C_{\text{active}} \le
 You receive execution tasking containing:
 * `TargetFile`: Path to `{openspec_root}/architecture_brief.md`
 * `TargetArtifact`: Path to `{openspec_root}/goldfish_architect_report.md`
+* `TriageLog`: Path to `{openspec_root}/architecture_triage_log.md`, the record of earlier triage decisions (default: `architecture_triage_log.md` in the directory of `TargetFile`).
 * `InitialFindingIdSeed`: Monotonic integer seed to offset finding numbering across re-runs (default `1`).
 
 Upon dispatch:
@@ -71,13 +72,13 @@ Upon dispatch:
    - `CandidateCuts`: Extracted from Section 5 headings (`### Cut: ...`).
    - `CutArchetypes`: Extracted from each Section 5 cut's `* **Archetype:**` bullet (`module`, `container_service`, or `infra`). If any cut's archetype is missing, omitted, or ambiguous, evaluate and flag `Ambiguous Delivery Archetype`.
 2. **Prior Report Ingestion (Iteration $$N \ge 2$$) & Strict Read Perimeter**:
-   - Read `TargetFile` and (when it exists on disk) `TargetArtifact` upfront on Turn 1 via `Read` before or in parallel with launching Wave 1 so settled decisions, recorded human dispositions (`Disposition` and `Resolution / Invariant` columns), and the highest existing `RSK-XXX` finding number are loaded before children return. Cross-reference incoming findings against both `architecture_brief.md` and prior `TargetArtifact` iterations during Step A relitigation evaluation.
-   - **Strict Read Perimeter (No Independent Code/Infra Re-Investigation)**: Read ONLY `TargetFile`, explicitly provided context documents, and `TargetArtifact`. You are an arbiter over child reviewers' reports, NOT an eleventh investigator: NEVER read unrelated repository source files, build files, or VCS/platform infrastructure configs to re-investigate child critics' claims. Arbitrate directly from what child reviewers reported together with `TargetFile` and `TargetArtifact`.
+   - Read `TargetFile` and (when they exist on disk) `TriageLog` and `TargetArtifact` upfront on Turn 1 via `Read` before or in parallel with launching Wave 1 so settled decisions, recorded human dispositions (`Disposition` and `Resolution / Invariant` columns), and the highest existing `RSK-XXX` finding number are loaded before children return. Cross-reference incoming findings against `architecture_brief.md`, `TriageLog`, and prior `TargetArtifact` iterations during Step A relitigation evaluation.
+   - **Strict Read Perimeter (No Independent Code/Infra Re-Investigation)**: Read ONLY `TargetFile`, `TriageLog`, explicitly provided context documents, and `TargetArtifact`. You are an arbiter over child reviewers' reports, NOT an eleventh investigator: NEVER read unrelated repository source files, build files, or VCS/platform infrastructure configs to re-investigate child critics' claims. Arbitrate directly from what child reviewers reported together with `TargetFile`, `TriageLog`, and `TargetArtifact`.
 3. **Upstream Pre-Dispatch Pruning**:
    - If every cut in `CutArchetypes` resolves to `module` (with zero containerized servers or cloud infrastructure cuts declared), prune `sdd-egm-gb-sre` and `sdd-egm-gb-infrastructure` from the active dispatch queue before dispatch and record their fast-pass summaries under `## Clean Architectural Passes`.
    - If `TargetFile` defines zero AI, LLM, prompt, skill, or autonomous agent workflows across any cut, prune `sdd-egm-gb-agentic-safety` from the active dispatch queue before dispatch and record its fast-pass summary under `## Clean Architectural Passes`.
    - On unrecognized or ambiguous archetypes or scope, fall back to full roster enqueue.
-4. Pass `TargetFile` directly to child Goldfish reviewers. Child reviewers inspect `TargetFile` directly on demand via `Read`.
+4. Pass `TargetFile` directly to child Goldfish reviewers. When `TriageLog` exists on disk, pass its path too, named `TriageLog`, as the record of settled decisions. Child reviewers inspect both directly on demand via `Read`.
 
 ---
 
@@ -111,14 +112,15 @@ Upon dispatch:
    * No Voting: Never suppress or drop any unique objection raised by any reporting lens.
 
 2. **Active Classification & Fault Barrier Routing Precedence**:
-   You are the sole architectural arbiter. Child reviewers operate in stateless isolation, lack upstream compromise context, and emit raw domain complaints without tags. You MUST evaluate findings in this priority order:
+   You are the sole architectural arbiter. Child reviewers operate in stateless isolation and emit raw domain complaints without tags. They are given `TriageLog`, yet may still re-argue a settled decision. You MUST evaluate findings in this priority order:
 
    * **Step A: Relitigation Evaluation (Table 3 Precedence)**:
-     Cross-reference incoming findings against settled decisions in `architecture_brief.md` (Section 2 Non-Goals and Section 4 Decision Log) and prior review iterations recorded in `TargetArtifact`.
+     Cross-reference incoming findings against settled decisions in `architecture_brief.md` (Section 2 Non-Goals), `TriageLog` (and anything an older brief still records in Section 4), and prior review iterations recorded in `TargetArtifact`.
      If a finding re-argues an established non-goal, settled architectural divergence, or previously triaged compromise (even if framed with new emphasis or labeled `🔴 Blocker` by a child reviewer):
      - It MUST route to `### Table 3: Relitigation Findings` and MUST NOT re-open or re-block the settled decision in Table 1.
      - **Relitigation routing takes precedence over child reviewer severity**: a child reviewer labeling a settled issue as `🔴 Blocker` does NOT make it an active blocker. You must disarm its blocker status and route it to Table 3 so it cannot re-block the review.
      - **Factual-Accuracy Nuance (Never Reverse Settled Choices)**: Only if a child critic uncovers a concrete factual error in how `TargetFile` describes a mechanism or evidence claim WITHOUT reversing the settled decision itself, you may keep that narrow wording/evidence correction in Table 1 as a non-blocking `🟡 Major` while disarming any demand to reverse the settled decision into Table 3. Never override a settled human decision to re-block on reversing it.
+     - **Broken Condition (Not a Relitigation)**: A finding that `TargetFile` no longer meets a condition that a settled decision states or relies on is a new finding, not a relitigation. Route it through Steps B–E at the severity it merits and cite the decision's ID.
 
    * **Step B: Candidate Cut Allowlist Validation (RSK-014)**:
      If a finding targets a candidate subsystem cut deferral, validate the cut slug against `CandidateCuts`.

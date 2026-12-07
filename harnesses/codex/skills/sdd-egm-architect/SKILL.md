@@ -65,9 +65,9 @@ Before Phase 1, check `{openspec_root}/` for an earlier architectural brief or w
 
 1. **Canonical brief exists** (`{openspec_root}/architecture_brief.md`): Report its `sdd_status` and Section 5 cut slugs, then offer the options for its status. If a working draft also exists, the canonical brief is the source of truth.
    * `DRAFT` (or no status and no cut directories under `{openspec_root}/specs/`): offer to (a) revise it, by copying it into `.architecture_brief_draft.md` and resuming at the stage the developer wants to change (earlier stages count as approved), or (b) archive it and start fresh.
-   * `HARDENED` (or no status with existing cut directories under `{openspec_root}/specs/`): warn that a new brief replaces the Section 4 decision log and leaves existing `specs/<cut_slug>/` directories unlinked. To add a single cut, recommend `$sdd-egm-draft-and-discuss <new_cut>` instead. Start a new brief only on explicit confirmation, after archiving the current one.
+   * `HARDENED` (or no status with existing cut directories under `{openspec_root}/specs/`): warn that a new brief starts a new, empty triage log (the current `architecture_triage_log.md` is archived with the brief) and leaves existing `specs/<cut_slug>/` directories unlinked. To add a single cut, recommend `$sdd-egm-draft-and-discuss <new_cut>` instead. Start a new brief only on explicit confirmation, after archiving the current one.
 2. **Only a working draft exists** (`{openspec_root}/.architecture_brief_draft.md`): Summarize the sections it contains and ask whether to resume (and from which stage) or discard it and start fresh.
-3. **Archiving**: Move `architecture_brief.md`, plus `goldfish_architect_report.md` if present, into `{openspec_root}/archive/<YYYYMMDD-HHMMSS>/` (or a location the developer names) via `exec_command`. Revising or starting fresh overwrites any leftover `.architecture_brief_draft.md`.
+3. **Archiving**: Move `architecture_brief.md`, plus `goldfish_architect_report.md` and `architecture_triage_log.md` if present, into `{openspec_root}/archive/<YYYYMMDD-HHMMSS>/` (or a location the developer names) via `exec_command`. Revising or starting fresh overwrites any leftover `.architecture_brief_draft.md`.
 
 ---
 
@@ -191,15 +191,15 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
          <prerequisite_slug> --> <dependent_slug>
      ```
 
-     ## 4. Triage Decision Log & Invariant Registry
+     ## 4. Review Decisions
 
-     | Finding ID | Severity | Summary Hazard | Reporting Lens | Disposition | Resolution / Invariant |
-     | :--- | :--- | :--- | :--- | :--- | :--- |
+     Triage decisions from the architecture review are recorded in [`architecture_triage_log.md`](architecture_triage_log.md).
 
      ## 5. Candidate Subsystem Cuts
      <One `### Cut:` block per cut, in the exact Stage 2 format>
      ````
-   * In a new brief, leave the Section 4 table empty: `$sdd-egm-architect-review` records triage decisions there. When revising an existing brief, carry its Section 4 forward unchanged. Cross-cut invariants belong in Section 1, not Section 4.
+   * Section 4 only links to the triage log, the file where `$sdd-egm-architect-review` records triage decisions: in a new brief, write it exactly as shown. When revising an existing brief, carry its Section 4 forward unchanged. Cross-cut invariants belong in Section 1, not Section 4.
+   * After publishing, run `python3 "<plugin_root>/scripts/sdd_egm_triage_log.py" --brief "{openspec_root}/architecture_brief.md"`. It creates `{openspec_root}/architecture_triage_log.md` if it is missing, and moves any decision rows that a brief from an earlier plugin version carried in Section 4 into that file. Never write decision rows into the brief yourself.
    * Verify the published file before handing off:
      - Run `python3 "<plugin_root>/scripts/sdd_egm_concordance_lint.py" --target "{openspec_root}/architecture_brief.md"` and fix any reported error; it rejects cut headings it cannot parse.
      - Re-read the file and confirm that `sdd_system` and `sdd_status: DRAFT` are present in the frontmatter, every cut in Section 5 declares a valid `* **Archetype:**` (`module`, `container_service`, or `infra`), every cut appears as a Mermaid node, every `Depends on:` entry names a cut declared above it, and every `Upholds:` ID exists in Section 1.
