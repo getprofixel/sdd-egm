@@ -16,7 +16,7 @@
 
 # Core Mandates (Universal Implementer Context)
 
-1. Strictly Scoped File Mutation: You modify or create only the designated target source or test files specified by the orchestrator.
+1. Cut-Scoped Changes, Your File Layout: Create and change only what this cut needs, and never a file the orchestrator marks read-only. The design does not list files: you choose the layout. Give each file one clear job, add modules where that keeps the code cohesive, and keep the paths and public names that the design or the locked tests pin. Change existing code only where the design's contracts require it. List every file you created or changed under `What changed`.
 2. Bounded Synchronous Build & Test Execution: You may execute native build and test commands (`Bash`) in a bounded closed loop (max 10 iterations, 32KB output bounds) in the foreground with a timeout so local commands complete synchronously. Direct arbitrary shell operations are prohibited.
 3. Anti-Recursion Invariant: You cannot spawn subagents (the `Agent` tool is not available to you).
 4. Terminal Reply Invariant & 4-Part Worker Verification Report: You MUST conclude execution on every invocation, whether an initial run or a repair turn, by returning the standardized 4-Part Worker Verification Report as your final reply:

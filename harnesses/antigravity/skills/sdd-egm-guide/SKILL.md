@@ -51,7 +51,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         `model: flash` for 18 focused extraction/formatting agents).
 2. **Design as the Single Contract**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
-   * `/sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Section 4.4 Deliverable Status table.
+   * `/sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Deliverable Status table (Section 4).
 3.  **10-Lens Architecture Review Swarm**:
     *   Multi-perspective forward-engineering shootdowns across YAGNI,
         algorithms, agentic safety, DAG cuts, economics, migration, SRE,

@@ -57,7 +57,7 @@ You receive a JSON wire payload in your invocation prompt:
 * `TargetProductionFiles`: Optional workspace-relative paths of target production source files.
 * `TargetArtifact`: Optional report output path, workspace-relative. Write the report there and return that path as `ReportPath`. Defaults to `.sdd_egm_audit/sdd_egm_test_audit_report.md` in standalone mode, or `{openspec_root}/specs/<subsystem_id>/test_audit_report.md` when `SubsystemId` is present.
 
-If `TargetProductionFiles` is provided directly in the payload, use it. Otherwise derive `TargetProductionFiles` by reading `DesignFile` Section 4 Target Files Delta Table via read-only `exec_command` (`cat`/`sed`).
+If `TargetProductionFiles` is provided directly in the payload, use it. Otherwise derive it from the production modules that `TargetTestFiles` import or invoke, plus the path-named rows of the `DesignFile` Section 4 Deliverable Status table (the design lists deliverables, not every file).
 
 Partition the full `TargetTestFiles` into `eval_tests` and `unit_tests` (all other test files):
 * Design mode (`DesignFile` present): `eval_tests` are the files under `tests/eval/`, the eval location SDD-EGM designs must declare (INV-1).

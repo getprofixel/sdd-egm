@@ -80,10 +80,10 @@ Written across three approved stages by `/sdd-egm-draft-and-discuss` and stress-
 
 | Section | What It Contains | Downstream Handoff |
 | :--- | :--- | :--- |
-| **1. Overview & Problem** | Problem statement, measurable goals (`G-1`, …), and critical user journeys (`CUJ-1`, …). | Goals and journeys drive the tests that `/sdd-egm-build` writes first. |
+| **1. Overview & Problem** | What the cut does and how it is used, the problem statement, and measurable goals (`G-1`, …). | Goals drive the tests that `/sdd-egm-build` writes first. |
 | **2. Architecture & Invariants** | Architecture, interface schemas, data models, verified external SDK/model versions, and invariants (`INV-1`, …). | Test and code agents implement directly against these signatures and invariants. |
 | **3. Scope** | In-scope boundaries, explicit non-goals with rationale, and rejected alternatives. | Non-goals and rationale tell the build step what to leave out. |
-| **4. Plan & Verification** | Target file delta table (`4.1`), invariant-to-tier coverage table (`4.2`), test commands and behavioral AI eval harness architecture (`4.3`), and the Deliverable Status table (`4.4`). | Supplies the target files, test tiers, eval harness, and grading method that `/sdd-egm-build` works from; the Deliverable Status table tracks progress. |
+| **4. Plan & Verification** | The Deliverable Status table (`4.1`), the invariant-to-tier coverage table (`4.2`), and test commands and behavioral AI eval harness architecture (`4.3`). The design lists what the cut delivers, not which files to write. | Supplies the deliverables, test tiers, eval harness, and grading method that `/sdd-egm-build` works from. The build chooses the file layout and the test files; the Deliverable Status table tracks progress. |
 
 #### The Four Test Tiers (`Section 4.2`)
 
@@ -110,18 +110,18 @@ Written across three approved stages by `/sdd-egm-draft-and-discuss` and stress-
 `/sdd-egm-build` works straight from the reviewed `design.md`; there is no separate requirements file. Two small parts of the design track its progress:
 
 * **Status line**: the frontmatter carries `sdd_impl_status: NOT_STARTED`. Only `/sdd-egm-build` changes it, to `EVAL_PENDING` (offline tests and linters pass, live evaluations still to run) or `VERIFIED`.
-* **Deliverable Status table (`Section 4.4`)**: one row per production file from the `4.1` target file table, with the test tier that `4.2` assigns to it. Every row starts unchecked and is checked off (`[x]`) once the deliverable is verified:
+* **Deliverable Status table (`Section 4.1`)**: one row per thing the cut delivers (a command, a public module, a prompt, a config, a document), named by its path when the design pins one, with the test tier that verifies it. Test files and internal helper modules are not listed. Every row starts unchecked and is checked off (`[x]`) once the deliverable is verified:
 
 ```markdown
-### 4.4 Deliverable Status
+### 4.1 Deliverable Status
 
 | Done | Deliverable | Test Tier |
 | :--- | :--- | :--- |
-| `[ ]` | `<target file from 4.1>` | `unit` |
-| `[ ]` | `<another target file>` | `eval` |
+| `[ ]` | `<path or name>` | `unit` |
+| `[ ]` | `<another deliverable>` | `eval` |
 ```
 
-Design review blocks a design that lacks either part, and a review fix that adds, removes, or re-tiers a target file updates the matching row.
+Design review blocks a design that lacks either part, and a review fix that adds, removes, or re-tiers a deliverable updates the matching row. A design written with an earlier plugin version numbers this table `4.4` and also carries a target file table and a user-journey matrix; the build reads it unchanged and treats those two as context.
 
 ---
 
@@ -162,7 +162,7 @@ Orchestrated by `sdd_egm_synthesizer_review` and remediated by `sdd_egm_remediat
 | **Boundaries** (`sdd_egm_gr_boundary`) | `inherit` | Encapsulation against `architecture_brief.md`, zero cross-cut DB reach-ins, trust-boundary validation/auth/secrets, and agent guardrails. | Circular dependencies, reaching into another cut's storage, unvalidated untrusted input at a sensitive sink, or unchecked high-impact agent tools. |
 | **Hostile Critic** (`sdd_egm_gr_hostile_critic`) | `inherit` | Single points of failure, cascading outages, races, deadlocks, hostile inputs, and unbounded resource growth—at contract altitude scoped to the system (not debugging sample snippets or demanding distributed-systems machinery on standalone CLIs). | Critical SPOFs, unmitigated races/deadlocks, unbounded resource consumption, fail-open security controls, or missing circuit breakers on cascading paths. |
 | **Codebase Grounding** (`sdd_egm_gr_codebase_details`) | Lighter | Verifies via repo search that every referenced file, symbol, signature, and import exists and won't break existing callers. | Nonexistent paths in existing modules, caller-breaking signature changes, or imports of missing symbols. |
-| **Implementation Readiness** (`sdd_egm_gr_implementation_readiness`) | `inherit` | Contract-altitude readiness with zero open architectural decisions: exhaustive target file table, invariant-to-test coverage, offline test commands, and Section 4.3 AI eval harness setup (without demanding sample code or defensive validation matrices). | Major unmade architectural decisions, missing target/caller file lists, absent offline verification commands, disconnected tool-interception evals, or missing walking skeleton on `container_service` / `infra` (never omitted sample code or routine defensive edge cases). |
+| **Implementation Readiness** (`sdd_egm_gr_implementation_readiness`) | `inherit` | Contract-altitude readiness with zero open architectural decisions: complete deliverables, invariant-to-test coverage, offline test commands, and Section 4.3 AI eval harness setup (without demanding sample code or defensive validation matrices). | Major unmade architectural decisions, missing Deliverable Status table, absent offline verification commands, disconnected tool-interception evals, or missing walking skeleton on `container_service` / `infra` (never omitted sample code or routine defensive edge cases). |
 | **Operability** (`sdd_egm_gr_operability`)<br>*(Auto-passes for `module`)* | Lighter | `SIGTERM` draining, `/healthz` vs. `/readyz` separation, container hygiene, IaC validation, and staging runbooks. | Missing `SIGTERM` handling, combined health/readiness probes, invalid container recipes, or app logic mixed into IaC. |
 | **Conciseness** (`sdd_egm_gr_conciseness`) | Lighter | Redundant prose repeating tables, boilerplate, filler, embedded multi-line sample/implementation code blocks, and sprawling routine defensive validation matrices (while preserving boundary contracts and schemas). | Extreme bloat that obscures contracts or exhausts downstream context windows (sample code and defensive matrices are `🟡 Major`). |
 
