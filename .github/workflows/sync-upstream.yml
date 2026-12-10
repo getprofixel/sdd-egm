@@ -1,0 +1,85 @@
+name: Sync Fork with Upstream
+
+# Keeps getprofixel/sdd-egm:main synced with google/sdd-egm:main via GitHub's
+# merge-upstream REST API. Note: GitHub auto-pauses scheduled workflows after
+# 60 days without repository activity; re-enable or trigger manually if paused.
+# If upstream ever adds .github/workflows/* files, configure a repository secret
+# named UPSTREAM_SYNC_PAT with `workflow` + `contents:write` permissions.
+
+on:
+  schedule:
+    # Daily at 11:17 UTC (5:17 AM CST / 6:17 AM CDT), off top-of-hour jitter.
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Sync main branch from upstream
+        env:
+          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_PAT || secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TARGET_BRANCH: main
+        run: |
+          set -euo pipefail
+
+          if [ "${GH_REPO}" = "google/sdd-egm" ]; then
+            echo "Running on upstream repository; skipping fork sync."
+            exit 0
+          fi
+
+          response=$(curl -sS -w "\n%{http_code}" -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GH_REPO}/merge-upstream" \
+            -d "{\"branch\":\"${TARGET_BRANCH}\"}")
+
+          http_code=$(printf '%s\n' "$response" | tail -n 1)
+          body=$(printf '%s\n' "$response" | sed '$d')
+          message=$(printf '%s' "$body" | jq -r '.message // empty' 2>/dev/null || true)
+          merge_type=$(printf '%s' "$body" | jq -r '.merge_type // empty' 2>/dev/null || true)
+
+          echo "HTTP status: ${http_code}"
+          echo "Response: ${body}"
+
+          if [ "${http_code}" = "200" ]; then
+            {
+              echo "### Upstream Sync Succeeded"
+              echo "- **Branch:** \`${TARGET_BRANCH}\`"
+              echo "- **Merge type:** \`${merge_type:-unknown}\`"
+              echo "- **Message:** ${message:-Synced successfully.}"
+            } >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+
+          if [ "${http_code}" = "422" ] && printf '%s' "${message}" | grep -iEq '(not behind|already up to date)'; then
+            {
+              echo "### Already Up to Date"
+              echo "- **Branch:** \`${TARGET_BRANCH}\`"
+              echo "- **Message:** ${message}"
+            } >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+
+          {
+            echo "### Upstream Sync Failed (HTTP ${http_code})"
+            echo "- **Branch:** \`${TARGET_BRANCH}\`"
+            echo "- **Message:** ${message:-See job logs}"
+            if [ "${http_code}" = "409" ]; then
+              echo "- **Action required:** Merge conflict with upstream. Run \`git fetch upstream && git merge upstream/main\` locally, resolve conflicts, and push."
+            elif [ "${http_code}" = "422" ] || [ "${http_code}" = "403" ]; then
+              echo "- **Possible cause:** Upstream may have added/modified \`.github/workflows/*\` (which default \`GITHUB_TOKEN\` cannot update) or branch protection blocked the merge. Configure repository secret \`UPSTREAM_SYNC_PAT\` with \`workflow\` + \`contents:write\` scope if needed."
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
+          exit 1
