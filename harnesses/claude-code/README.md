@@ -41,6 +41,7 @@ Validate a local clone with `claude plugin validate /path/to/sdd-egm/harnesses/c
 
 ### Before Your First Run
 
+* **Add a rules file to your repo (recommended)**: Copy the [**starter rules file**](https://github.com/google/sdd-egm/blob/main/docs/repo-rules-starter.md) into your repository as `CLAUDE.md` (the build also accepts `AGENTS.md`) and edit it to fit your project. `/sdd-egm:sdd-egm-build` passes it to the test writer, the code writer, and every test and code goldfish, so names, doc comments, tests, and file layout follow it from the first draft. Nothing creates this file for you. Without it the build still runs, but two goldfish check names and doc comments only after the code is written, and the layout rules do not apply.
 * **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm:sdd-egm-build`, `/sdd-egm:sdd-egm-code-audit`, and `/sdd-egm:sdd-egm-test-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
 * **Models**: 19 agents run on the model of your session (`model: inherit`). The 18 lighter agents run on `sonnet`.
@@ -134,6 +135,7 @@ The guides in the main folder write each command in its short form, such as `/sd
 | **Command lookup** | [**Command Cheatsheet**](docs/cheatsheet.md) |
 | **Error recovery** | [**Troubleshooting**](docs/troubleshooting.md) |
 | **Workflow guides** | [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) |
+| **Rules file for your repo** | [**Repository Rules File Starter**](https://github.com/google/sdd-egm/blob/main/docs/repo-rules-starter.md) |
 | **Schemas and the 29 goldfish** | [**Technical Reference**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) |
 | **Slide overview** | [**28-Slide Overview Deck**](https://github.com/google/sdd-egm/blob/main/docs/assets/sdd-egm-overview.pdf) |
 

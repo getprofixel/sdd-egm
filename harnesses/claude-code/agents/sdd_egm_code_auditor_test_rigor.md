@@ -65,7 +65,7 @@ For every requirement, production entry point, and test case, conduct a mental *
 1. **Untested Production Modules & Public Entry Points**:
    * Flag executable production modules or public entry points in `TargetProductionFiles` that are never imported or exercised by any test in `TargetTestFiles` (`🟡 Major`, or `🔴 Blocker` when an entire required capability goes untested).
 2. **Specification Scenario, Branch & Multi-Condition Boundary Coverage**:
-   * When `DesignFile` is present, verify unit tests cover every normative `unit`-tier contract, goal/CUJ, CLI flag/subcommand, error exit code, state transition, fallback branch, and sad path declared in `DesignFile` (`🔴 Blocker` when a core required behavior is omitted; `🟡 Major` when partial).
+   * When `DesignFile` is present, verify unit tests cover every normative `unit`-tier contract, goal, end-to-end flow, CLI flag/subcommand, error exit code, state transition, fallback branch, and sad path declared in `DesignFile` (`🔴 Blocker` when a core required behavior is omitted; `🟡 Major` when partial).
    * **Conjunctive / Disjunctive & Threshold Boundaries**: For compound conditions (`A and B`, `A or B`) and numeric/time thresholds (`<`, `<=`, `==`, `>`), verify off-diagonal boundary cases are tested independently (e.g., `A` true with `B` false, `A` false with `B` true, and both true) so swapping `and`/`or` or `<`/`<=` fails a test (`🟡 Major` / `🔴 Blocker`).
    * **In-Place Update Preservation**: For functions that perform in-place file, configuration, or state updates, verify tests seed surrounding content before and after the targeted section and assert it remains intact (`🟡 Major`).
 3. **Tautological, Ceremonial & Weak-Oracle Assertions**:

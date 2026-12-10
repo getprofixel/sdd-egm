@@ -21,7 +21,9 @@
    * Ensure `.test_lock.json` is unlocked before Red compilation: `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.
    * In brownfield repositories with pre-existing passing baseline test files, designate **new cut- or feature-scoped test file paths** (e.g., `test_<module>_<feature>.py` in pytest/unittest, `<module>_<feature>_test.go`, `<module>.<feature>.test.ts`, Rust `#[cfg(test)] mod <feature>_tests`) for net-new cut tests so untouched baseline files remain byte-identical; permit edits to an existing baseline test file only for surgical contract migrations and permit surgical helper extraction to `helpers.py` / `conftest.py` or shared eval validator scripts.
    * **Follow-Up Amendments for Human-Readable Output**: When amending `design.md` or tests for human-readable CLI, Chat, or log summaries, keep the design and tests proportional to the behavior change—pin only observable behavioral invariants (item/line caps, counts, deduplication, required/forbidden domain tokens, and side effects), never exact English phrasing, singular/plural grammar, or month-name regex templates; reuse or extract shared CLI stubs/fixtures into a helper module instead of duplicating harnesses; conform to the repository's native style and lint tools; and never bypass delta-scoped Step 3 Test Audit before locking tests and entering Green.
-   * Spawn `sdd-egm-red-implementer` via `Agent` passing target `design.md`, active contracts/invariants/Section 4 deliverables, and target test file paths. Each later test repair turn spawns a fresh `sdd-egm-red-implementer` with the same inputs and the 4-Part Handover Context (Rule 8). *(Pre-flight hygiene: `sdd-egm:*` workers and synthesizers are pre-registered plugin subagents—invoke them directly via `Agent` without reading `agents/*.md`, `scripts/sdd_egm_test_lock.py`, or closed review artifacts such as `goldfish_review_report.md`.)*
+   * **Repository Rules Files**: Look for the repository's own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) at the repository root and in each folder between the root and the cut's code, and bind the paths found to `<repo_rules_files>`. When there are any, put the line `RepoRulesFiles: <repo_rules_files> (this repository's own rules for code and tests: read them first and follow them)` in every prompt and repair message for `sdd-egm-red-implementer` and `sdd-egm-green-implementer`, and the key `RepoRulesFiles` in every `sdd-egm-synthesizer-test-audit` and `sdd-egm-synthesizer-code-critic` payload, from here through Step 6. When there are none, leave both out.
+   * Spawn `sdd-egm-red-implementer` via `Agent` passing target `design.md`, active contracts/invariants/Section 4 deliverables, and where the project keeps its tests (`<lock_args>`). Each later test repair turn spawns a fresh `sdd-egm-red-implementer` with the same inputs and the 4-Part Handover Context (Rule 8). *(Pre-flight hygiene: `sdd-egm:*` workers and synthesizers are pre-registered plugin subagents—invoke them directly via `Agent` without reading `agents/*.md`, `scripts/sdd_egm_test_lock.py`, or closed review artifacts such as `goldfish_review_report.md`.)*
+   * **Files Come From the Workers, Not the Design**: `design.md` lists deliverables, not files. Take `<target_test_files>` (tests, eval suites, test data) from the file list under Red's `What changed`. Any stub files Red lists there start `<target_production_files>`; every production file a Green worker later lists there joins it.
 2. **Physical Test Execution & True Red Proof**:
    * **Unit Tests**: Physically execute the newly compiled unit test suite directly via the project test runner:
      `pytest <test_file> -v` (or `npm test`, `cargo test`, `go test ./...`).
@@ -48,16 +50,17 @@
        "SubsystemId": "<subsystem_id>",
        "Iteration": 1,
        "DesignFile": "{openspec_root}/specs/<subsystem_id>/design.md",
-       "TargetProductionFiles": ["<deliverable production files from design.md Section 4.1>"],
+       "TargetProductionFiles": ["<target_production_files>"],
        "TargetTestFiles": ["<cut_test_and_eval_files>"],
        "ModifiedTestFiles": ["<files_edited_in_active_iteration>"],
        "FileStatus": {"<file>": "new | modified | unchanged"},
        "TestDiff": "<vcs_diff_or_summary_for_modified_files>",
        "ActiveRequirements": ["<goal_or_invariant_ids_when_iter_ge_2>"],
-       "TestRunnerConfig": "<optional_runner_config_path>"
+       "TestRunnerConfig": "<optional_runner_config_path>",
+       "RepoRulesFiles": ["<repo_rules_files>"]
      }
      ```
-     *(Omit optional delta keys such as `ModifiedTestFiles`, `TestDiff`, `ActiveRequirements`, or `TestRunnerConfig` when not applicable on Iteration 1.)*
+     *(Omit optional delta keys such as `ModifiedTestFiles`, `TestDiff`, `ActiveRequirements`, or `TestRunnerConfig` when not applicable on Iteration 1, and `RepoRulesFiles` when the repository has no rules files.)*
    * Read the synthesizer's JSON completion envelope: `Status` (`APPROVED` | `CHANGES_REQUESTED` | `ESCALATE_SPEC_CONFLICT`), `ReportPath`, `BlockerCount`, `MajorCount` (and optional `ConflictSummary`).
 2. **Test Remediation, True-Red Re-Check & Diff-Scoped Re-Audit (Step 3.5)**:
    * **Spec-Conflict Escalation**: If `Status == "ESCALATE_SPEC_CONFLICT"` (or `sdd-egm-red-implementer` reports `Outcome: IMPASSE_SPEC_AMBIGUITY`), halt Step 3 immediately and present the exact conflict/spec ambiguity and numbered resolution options directly in plain chat Markdown (never invoke `AskUserQuestion`) and wait for the engineer's reply instead of looping.
@@ -68,7 +71,8 @@
 
 ## Step 4: Green Phase (Production Code Implementation & Verification)
 1. **Dispatch Green Implementer (Step 4 Inner Loop)**:
-   * Spawn `sdd-egm-green-implementer` via `Agent` passing target source files, read-only test paths, and `design.md`. Each later turn of the Step 4 inner loop (`Step 4a` / `Step 4b`) and each Step 5 repair round spawns a fresh `sdd-egm-green-implementer` with the same inputs and the 4-Part Handover Context (Rule 8).
+   * Spawn `sdd-egm-green-implementer` via `Agent` passing `design.md`, the read-only test paths, and the stub files Red staged (a starting point, not a limit: Green lays out the production code itself and lists every file it creates or changes under `What changed`). Each later turn of the Step 4 inner loop (`Step 4a` / `Step 4b`) and each Step 5 repair round spawns a fresh `sdd-egm-green-implementer` with the same inputs and the 4-Part Handover Context (Rule 8).
+   * Put the `RepoRulesFiles` line (Step 2.1) in this prompt and in every later Green prompt, Step 5 repair rounds included.
 2. **Orchestrator Impasse, Broken-Test Amendment (Step 4.5) & Tampering Interception**:
    * Follow `SKILL.md` Step 4 Track A.2 on every iteration (`IMPASSE_BROKEN_TEST` handling and `sdd_egm_test_lock.py verify`).
 3. **Step 4a (Fast Offline Inner Loop: Native Unit Tests, Static Linters & `hadolint`)**:
@@ -98,8 +102,8 @@
 
 ## Step 5: Post-Green Code Critic Swarm & Container Hygiene
 1. **Domain Critic Swarm & Asymmetric Repair Scoping**:
-   * On Iteration 1: Dispatch `sdd-egm-synthesizer-code-critic` via `Agent` with Mock Trap operational exemption for external cloud APIs, `SubsystemId: <subsystem_id>`, `DesignFile: {openspec_root}/specs/<subsystem_id>/design.md`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (active production files), full `TargetTestFiles`, `ModifiedTestFiles: []`, and `Iteration: 1` (never include closed SDD artifacts such as `goldfish_review_report.md`, `test_audit_report.md`, `code_critic_report.md`, `architecture_brief.md`, or `architecture_triage_log.md` in `ContextDocuments`).
-   * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd-egm-synthesizer-code-critic` with the same `SubsystemId`, `DesignFile`, `TargetArtifact`, and Mock Trap operational exemption, and:
+   * On Iteration 1: Dispatch `sdd-egm-synthesizer-code-critic` via `Agent` with Mock Trap operational exemption for external cloud APIs, `SubsystemId: <subsystem_id>`, `DesignFile: {openspec_root}/specs/<subsystem_id>/design.md`, `TargetArtifact: {openspec_root}/specs/<subsystem_id>/code_critic_report.md`, `TargetProductionFiles` (`<target_production_files>`: every production file the build created or changed, including modules Green added), full `TargetTestFiles`, `ModifiedTestFiles: []`, `RepoRulesFiles` (Step 2.1, when found), and `Iteration: 1` (never include closed SDD artifacts such as `goldfish_review_report.md`, `test_audit_report.md`, `code_critic_report.md`, `architecture_brief.md`, or `architecture_triage_log.md` in `ContextDocuments`).
+   * On Iteration >= 2 (Repair Iteration), dispatch a fresh `sdd-egm-synthesizer-code-critic` with the same `SubsystemId`, `DesignFile`, `TargetArtifact`, `RepoRulesFiles`, and Mock Trap operational exemption, and:
      - Compute repair delta from the files modified during the repair turn (or via VCS diff against the Red baseline commit in `git`, `hg`, or `jj`).
      - Scope `TargetProductionFiles` to production files modified in the repair delta.
      - Populate `ModifiedTestFiles` with test files modified during the repair delta.

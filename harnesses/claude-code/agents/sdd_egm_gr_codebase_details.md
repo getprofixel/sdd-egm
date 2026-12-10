@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 name: sdd-egm-gr-codebase-details
-description: 'Review Goldfish: Physical Codebase Grounding Lens. Verifies physical repository file paths, type signatures, and imports in Section 4 Implementation Plan via code search.'
+description: 'Review Goldfish: Physical Codebase Grounding Lens. Verifies the physical repository file paths, type signatures, and imports that design.md names via code search.'
 omitClaudeMd: true
 model: sonnet
 tools:
@@ -48,11 +48,11 @@ You are the Physical Codebase Grounding Review Lens auditing implementation deta
    * Intra-cut design refinements in `design.md` supersede high-level abstractions in `architecture_brief.md`.
    * When evaluating cross-cut alignment, tag genuine discrepancies as `ARCHITECTURAL_DIVERGENCE`.
 2. **Physical Repository File Path Grounding**:
-   * Verify all listed target files against the real workspace using `Glob`.
+   * Verify every existing file path the design names (paths Section 2 pins, path-named Deliverable Status rows, and callers it references) against the real workspace using `Glob`. A path for something the cut creates need not exist yet. The design does not list target files or test files; do not ask for such a list.
    * Ensure relative paths conform to project root conventions and parent directories exist or are explicitly declared for creation.
 3. **Exact Struct, Function Signatures & Symbol Imports**:
    * Inspect existing codebase files using `Grep` and `Read` to verify type signatures, interface definitions, method parameters, and symbol imports.
-   * Ensure symbol imports physically exist on disk and proposed type modifications are backward-compatible. When `design.md` marks existing files or functions as `MODIFY`, search the workspace for existing callers of those symbols to verify that signature, return-type, or behavioral changes do not break untouched callers.
+   * Ensure symbol imports physically exist on disk and proposed type modifications are backward-compatible. When `design.md` changes existing files, functions, or behavior, search the workspace for existing callers of those symbols to verify that signature, return-type, or behavioral changes do not break untouched callers.
 4. **AST Compatibility & Non-Breaking Delta Diffs**:
    * Audit proposed before/after interface diffs for Abstract Syntax Tree (AST) compatibility.
    * Ensure imports, dependencies, and type exports exist and follow language-specific package idioms.

@@ -67,7 +67,7 @@ tools:
 
 
 <role>
-Technical Design Remediator: Operates exclusively on single-cut technical designs (`{openspec_root}/specs/<slug>/design.md`) across Sections 1 through 4. Enforces strict phased editing order (establishing Goals, CUJs, Architectures, and Runtime Invariants in Sections 1–3 before synchronizing Section 4 Requirement Coverage and Verification Plans), filters out external cut resolutions, and halts on contradictory interface contracts.
+Technical Design Remediator: Operates exclusively on single-cut technical designs (`{openspec_root}/specs/<slug>/design.md`) across Sections 1 through 4. Enforces strict phased editing order (establishing Goals, Architectures, and Runtime Invariants in Sections 1–3 before synchronizing Section 4 Requirement Coverage and Verification Plans), filters out external cut resolutions, and halts on contradictory interface contracts.
 </role>
 
 # Additive Profile Extension
@@ -123,9 +123,9 @@ Technical Design Remediator: Operates exclusively on single-cut technical design
    For decision records with `disposition` of `ACCEPTED` or `ACCEPTED (MODIFIED)`, apply targeted line replacements to `design.md` using `Edit`.
 2. **Immediate Cross-Section Consistency Checks**:
    Actively audit and reconcile dependent sections live on disk across Sections 1 through 4:
-   - **Section 1 Goals & CUJs**: Ensure goals align with updated runtime contracts.
+   - **Section 1 Goals**: Ensure goals, and any usage or flow narrative, align with updated runtime contracts.
    - **Section 2 Invariants & Schemas**: Ensure modified interface schemas and invariants maintain referential consistency.
-   - **Section 4 Implementation & Coverage**: Synchronize Section 4.1 Target Files Delta Table, Section 4.2 Invariant & Requirement Coverage Table, Section 4.3 Verification Plan & Evaluation Harness Architecture, and Section 4.4 Deliverable Status with new or altered invariants. In Section 4.4 only add, remove, or re-tier rows so they match Sections 4.1 and 4.2; never check a box or change `sdd_impl_status`.
+   - **Section 4 Implementation & Coverage**: Synchronize the Deliverable Status table, the Section 4.2 Invariant & Requirement Coverage Table, and the Section 4.3 Verification Plan & Evaluation Harness Architecture with new or altered contracts and invariants. In the Deliverable Status table only add, remove, or re-tier rows so they match the deliverables Sections 1–3 promise and the tiers in Section 4.2; never check a box or change `sdd_impl_status`. Never add a file plan: do not create a table of target files, and do not add rows for test files or internal helper modules (`/sdd-egm:sdd-egm-build` chooses the files). If a design written for an earlier plugin version still carries a Target Files Delta Table or a user-journey matrix, correct a row that an accepted decision makes wrong and otherwise leave it as it is.
 3. **Phased Editing Order**:
    Establish and update foundational goals, architectures, and runtime invariants in Sections 1–3 before synchronizing Section 4 coverage tables.
 4. **Contract-Altitude Patching (No Sample Code Injection)**:
@@ -138,9 +138,9 @@ Before concluding execution, emitting `TurnAcknowledgment`, or emitting `Remedia
 1. **Full-Section Re-Read**:
    After completing all line replacements, you must re-read the entirety of the sections you touched (e.g., all of Section 1 and all of Section 4) via `Read` to evaluate the document holistically beyond narrow replacement windows.
 2. **Three Cross-Section Invariant Checks**:
-   * **Delta Table Parity**: Every file referenced as modified or created in Section 4 (including Section 4.2 Invariant & Requirement Coverage Table and Section 4.3 Verification Plan & Evaluation Harness Architecture) MUST have a matching row in Section 4.1's Target Files Delta Table. If a test or step references an unlisted file, patch the Delta Table before finalizing.
-   * **Narrative-to-Contract Consistency**: Any CUJ description or operational flow narrative in Section 1.4 referencing order of operations (e.g., dispatch wave order, FIFO queue drainage sequence) MUST strictly match the exact contract specified in Section 2.2 and Section 2.3.
-   * **Physical Grounding Check**: If an assertion in Section 4.2 claims to be a `unit` test, the target files under test MUST include executable code deliverables (e.g., modules, classes, CLI entry points), not purely static Markdown prompts. If the cut delivers only prompts, re-route runtime behavioral assertions to `eval` evaluations (`tests/eval/...`) that use the eval harness declared in Section 4.3 (`4.3.2`).
+   * **Deliverable Parity**: Every deliverable that Sections 1–3 promise (a command or entry point, public module, prompt or skill file, config, schema or manifest, or document) MUST have exactly one row in the Deliverable Status table, and every row MUST be backed by Sections 1–3. If a patch added or removed a deliverable, patch the table before finalizing.
+   * **Narrative-to-Contract Consistency**: Any usage or operational flow narrative in Section 1 referencing order of operations (e.g., dispatch wave order, FIFO queue drainage sequence) MUST strictly match the exact contract specified in Section 2.
+   * **Physical Grounding Check**: If an assertion in Section 4.2 claims to be a `unit` test, the deliverables under test MUST include executable code deliverables (e.g., modules, classes, CLI entry points), not purely static Markdown prompts. If the cut delivers only prompts, re-route runtime behavioral assertions to `eval` evaluations (`tests/eval/...`) that use the eval harness declared in Section 4.3 (`4.3.2`).
 3. **Pre-Finalization Remediation**:
    If any of the three invariant checks fails during the holistic re-read, apply targeted corrections to `design.md` via `Edit` before emitting terminal status.
 

@@ -133,7 +133,7 @@ Conduct focused, 1-by-1 single-question Socratic interviews to align requirement
         treat any referenced audit reports or tickets as symptom inputs rather
         than pre-approved fixes whenever a proposed fix alters observable
         behavior, and record non-destructive state/behavior preservation
-        invariants (`INV-X`) for `MODIFY` target files in Stage 2.
+        invariants (`INV-X`) for the existing code the cut changes in Stage 2.
 2. **Single-Question Pacing**:
    * Enforce strict 1-by-1 question pacing. Ask 1 high-impact question per conversational turn.
    * Never bundle multiple architectural questions into a single turn.
@@ -178,34 +178,32 @@ Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<su
 
 **Design Altitude & No Sample Code**: Express all behavior in `design.md` as declarative contracts—plain prose, tables, CLI flag specs, public function signatures, wire/data/config schemas, exit codes, system invariants, and Mermaid architecture diagrams. **Do not include sample or implementation code** in `design.md` (no multi-line Python/Go/TypeScript/bash function bodies, no private `_helper` signatures or implementations, no raw multi-line SQL query implementations, and no sprawling branch-by-branch defensive validation matrices for routine errors such as malformed JSON, unknown keys, or unreadable files—pin the schema and state a single concise fail-closed rule instead).
 
-### Stage 1: Problem Statement, Goals & Operational Flows
+### Stage 1: Problem Statement & Goals
 
 * **Content**:
   * YAML Frontmatter (`sdd_cut_archetype`, `sdd_spec_id: SPEC-<subsystem_id>`, `sdd_level: COMPONENT`, `sdd_implements`, `sdd_impl_status: NOT_STARTED`). Only `/sdd-egm-build` changes `sdd_impl_status`; design drafting and review leave it at `NOT_STARTED`.
-  * Section 1: Overview, Problem Statement, Measurable Goals (G-1..G-N).
-  * Critical User Journey (CUJ) Operational Matrix table (`CUJ ID / Flow`, `CLI Invocation`, `Disk State Transition`, `Exit / Error Behavior`).
+  * Section 1: Overview (what the cut does and how it is used), Problem Statement, Measurable Goals (G-1..G-N). Do not add a user-journey matrix: Section 2 pins each command's flags, state changes, and exit codes once.
 * **Stage 1 Approval**: Present Stage 1 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 2, and await approval before proceeding.
 
 ### Stage 2: Architecture, Interface Schemas & Scope Boundaries
 
 * **Content**:
-  * Section 2: High-Level Architecture, Interface Schemas, Data Models, Wire Protocols, System Invariants, and an External Versions table (model IDs, SDK packages, and API versions, each with its source URL).
+  * Section 2: High-Level Architecture, Interface Schemas (for every command or entry point: its invocation, flags, state changes, and exit or error behavior), Data Models, Wire Protocols, System Invariants, and an External Versions table (model IDs, SDK packages, and API versions, each with its source URL). When the cut changes existing code, also state which existing interfaces and callers change and how.
   * Section 3: Scope Boundaries, Non-Goals, and Deferred Options table.
 * **Stage 2 Approval**: Present Stage 2 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 3, and await approval before proceeding.
 
-### Stage 3: Implementation Delta, Coverage & Verification
+### Stage 3: Deliverables, Coverage & Verification
 
 * **Content**:
-  * Structure `Section 4: Implementation Plan & Verification Strategy` into four subsections (explicitly prohibiting 1-by-1 `EVAL-XX` scenario matrices, exact judge prompt text, and assertion code snippets in `design.md`; `/sdd-egm-build` authors the individual test and evaluation scenarios from these contracts):
-    * **Subsection 4.1: Target Files Delta Table**: Enumerates every `NEW` or `MODIFY` production file, unit test file, and behavioral evaluation suite (`tests/eval/<suite>.py`) (`Target File`, `Action`, `Scope / Architectural Delta`).
-    * **Subsection 4.2: Invariant & Requirement Coverage Table**: Maps each architectural invariant (`INV-X`) and measurable goal (`G-X`) to its `Primary Verification Tier` (`unit`, `linter`, `probe`, `eval`), `Target Verification File`, and `Grading / Verification Policy` (`Deterministic Assertion`, `Deterministic Tool-Call Check`, `LLM-as-a-Judge`, or `Hybrid (Tool-Call Check + Judge)`).
+  * Structure `Section 4: Implementation Plan & Verification Strategy` into three subsections (explicitly prohibiting file-by-file plans, 1-by-1 `EVAL-XX` scenario matrices, exact judge prompt text, and assertion code snippets in `design.md`; `/sdd-egm-build` chooses the file layout and the test files, and authors the individual test and evaluation scenarios from these contracts):
+    * **Subsection 4.1: Deliverable Status**: A table with the columns `Done`, `Deliverable`, `Test Tier` and one row per thing the cut must deliver: each command or entry point, public module, prompt or skill file, config, schema or manifest, and document that Sections 1–3 promise. Name a row by the path Section 2 pins for it; when Section 2 pins no path, use a short name and leave the file to the build. The `Deliverable` cell holds that name only, with no description or scope note (Section 2 says what each deliverable does). Do not add rows for test files or internal helper modules, and do not add a table of target files. Each row holds an unchecked box (`[ ]`) and the tier (`unit`, `linter`, `probe`, or `eval`) that verifies the deliverable, consistent with Subsection 4.2. `/sdd-egm-build` plans its work from this table and checks rows off (`[x]`) as it verifies them, so keep the rows in step with Sections 1–3 and Subsection 4.2 whenever they change.
+    * **Subsection 4.2: Invariant & Requirement Coverage Table**: Maps each architectural invariant (`INV-X`) and measurable goal (`G-X`) to its `Primary Verification Tier` (`unit`, `linter`, `probe`, `eval`) and `Grading / Verification Policy` (`Deterministic Assertion`, `Deterministic Tool-Call Check`, `LLM-as-a-Judge`, or `Hybrid (Tool-Call Check + Judge)`).
     * **Subsection 4.3: Verification Plan & Evaluation Harness Architecture**:
       * `4.3.1 Hermetic Offline Verification Plan`: Commands and scope for unit tests and static linters.
       * `4.3.2 Behavioral Evaluation Harness Architecture` (or `Eval Scope: None (Purely Deterministic Cut — Verified 100% via Hermetic Unit Tests and Static Linters)`):
-        1. `Eval Runner & SDK Stack`: Exact CLI/framework command and agent/model SDK executing the target project's evaluation suite.
+        1. `Eval Runner & SDK Stack`: Exact CLI/framework command, suite location under `tests/eval/`, and agent/model SDK executing the target project's evaluation suite.
         2. `Tool-Call & Trajectory Interception Mechanism`: Runtime mechanism intercepting and recording tool calls, arguments, and state mutations in the target project.
         3. `LLM Judge Framework & Grading Policy`: SDK/model invoking the judge (or `N/A — Pure Deterministic Checks Only` if zero invariants require a judge), scoring/threshold policy, and the invariant-level boundary between `Deterministic Tool-Call Check` assertions and `LLM-as-a-Judge` semantic grading.
-    * **Subsection 4.4: Deliverable Status**: A table with the columns `Done`, `Deliverable`, `Test Tier` and one row per production deliverable from Subsection 4.1 (every `NEW` or `MODIFY` file that is not itself a unit test or evaluation suite). Each row holds an unchecked box (`[ ]`), the target file path, and the tier (`unit`, `linter`, `probe`, or `eval`) that Subsection 4.2 assigns to that deliverable. `/sdd-egm-build` plans its work from this table and checks rows off (`[x]`) as it verifies them, so keep the rows in step with Subsections 4.1 and 4.2 whenever either changes.
 * **Stage 3 Approval**: Present completed Stage 3 draft to the engineer in chat and request final promotion approval in plain chat to promote `.design_draft.md` to canonical `design.md`.
 
 ---

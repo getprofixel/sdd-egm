@@ -48,7 +48,7 @@ Both commands partition your target files into **production code**, **unit/integ
 1. **Test Rigor Audit (`/sdd-egm-test-audit`, 4 goldfish)**:
    * **Test Rigor**: Flags tautological assertions, missing boundary or error-path coverage, and tests that still pass when logic breaks.
    * **Test Fidelity**: Verifies tests invoke real production modules (no SUT bypass), checks fake/stub contract fidelity against real dependencies, catches shared state leaks, and flags brittle change-detector expectations.
-   * **Test Maintainability**: Flags hand-rolled regex/lexer DSL parsers or brittle prose stdout scrapers inside tests, unrolled mega-methods, duplicated inline eval validators, and disproportionate helper sprawl (`🟡 Major` ceiling).
+   * **Test Maintainability**: Flags hand-rolled regex/lexer DSL parsers or brittle prose stdout scrapers inside tests, unrolled mega-methods, duplicated inline eval validators, and disproportionate helper sprawl, plus unclear names and missing doc comments (`🟡 Major` ceiling).
    * **Eval Rigor** *(runs automatically when test files call real LLM/agent SDKs)*: Checks live evaluation rubrics, thresholds, and mock masquerading.
    * *Note*: Executable code with zero test files triggers a `NO_TEST_FILES_GENERATED` blocker—run `/sdd-egm-code-audit` instead when auditing intentionally untested spikes.
 2. **Code Critic Audit (`/sdd-egm-code-audit`, 7 goldfish)**:
@@ -58,7 +58,7 @@ Both commands partition your target files into **production code**, **unit/integ
    * **Runtime Resilience**: Missing timeouts, unbounded retries or queues, swallowed exceptions, and resource leaks.
    * **General Defects**: Reads code and executable prompt/skill files as a whole without a narrow checklist and flags concrete inputs, prior states, or call sequences where actual behavior diverges from intended behavior.
    * **Prompt Governance**: Inspects prompts and LLM SDK calls for unpinned models, brittle output parsing, and contradictory instructions.
-   * **Contract & Readability**: Dead code, broken error contracts, and type/interface mismatches.
+   * **Contract & Readability**: Missing doc comments, unclear names, dead code, broken error contracts, and type/interface mismatches (`🟡 Major` ceiling).
 
 ---
 

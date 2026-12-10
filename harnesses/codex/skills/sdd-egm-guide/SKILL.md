@@ -49,7 +49,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         (`8 skills` and `37 subagents`) SDD-EGM architecture running on the Codex session model by default (with optional subagent model overrides under `[agents]` in `~/.codex/config.toml`).
 2. **Design as the Single Contract**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
-   * `$sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Section 4.4 Deliverable Status table.
+   * `$sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Deliverable Status table (Section 4).
 3.  **10-Lens Architecture Review Swarm**:
     *   Multi-perspective forward-engineering shootdowns across YAGNI,
         algorithms, agentic safety, DAG cuts, economics, migration, SRE,

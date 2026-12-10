@@ -134,9 +134,11 @@ Partition discovered files using the target project's own conventions:
       "FileStatus": {"<target_file_path>": "new | modified | unchanged"},
       "TargetArtifact": "sdd_egm_code_critic_report.md",
       "ContextDocuments": ["<optional_design_context_path>"],
+      "RepoRulesFiles": ["<optional_repo_rules_file_path>"],
       "AuditFocus": "<optional_audit_focus_question_or_hypothesis>"
     }
     ```
+* When the repository has its own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) at its root or in a folder between the root and `target_path`, pass their paths as `RepoRulesFiles`; otherwise omit the key.
 * Coordinates the 7 code critics (Authenticity, Security, Agentic Security, Runtime Resilience, General Defects, Contract & Readability, Prompt Governance) bounded by sliding window capacity $$W = 4$$ ($$0 \le C_{active} \le 4$$).
 * Saves the report in its own artifact folder and returns the path as `ReportPath`.
 
