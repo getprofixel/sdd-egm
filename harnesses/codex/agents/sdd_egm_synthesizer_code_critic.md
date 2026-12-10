@@ -53,6 +53,7 @@ Upon receiving the dispatch payload, resolve execution parameters:
 * `TestDiff`: Optional diff text for `ModifiedTestFiles` (pending-changes audits).
 * `FileStatus`: Optional map of each target file to `new`, `modified`, or `unchanged`.
 * `AuditFocus`: Optional user question, hypothesis, or verification focus from `$sdd-egm-code-audit`.
+* `RepoRulesFiles`: Optional paths of the repository's own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`).
 
 Launch the 4 Wave 1 priority critics together in one turn (Core Rule 1):
 1. `sdd_egm_code_auditor_authenticity`
@@ -82,6 +83,7 @@ Audit `TargetProductionFiles` end-to-end (Core Rule 7); `ContextDocuments` are o
 *Note: Include `Design: <design_path>` whenever `DesignFile` is provided in the dispatch payload (`design.md` is the sole contract); omit it in standalone execution.*
 *Pass `TargetTestFiles: [<target_test_files>]`, `ModifiedTestFiles: [<modified_test_files>]`, and `TestDiff` (when provided) only to `sdd_egm_code_auditor_authenticity` (omitting `TargetTestFiles` and `ModifiedTestFiles` from the other 6 critics), and pass `ProductionDiff` and `FileStatus` to every critic, each only when provided.*
 *When `AuditFocus` is non-empty, append to every dispatched critic prompt: `AuditFocus: <AuditFocus> (Additive attention only: evaluate this focus strictly within your assigned lens checks and severity ceiling using code evidence; never skip your standard checks, cross into another critic's lens, or manufacture findings if the code is sound.)`*
+*When `RepoRulesFiles` is non-empty, append to every dispatched critic prompt: `RepoRulesFiles: <RepoRulesFiles> (This repository's own rules for code and tests. Read them before you audit and hold the target files to the rules that fall within your lens. A breach of them alone is at most 🟡 Major.)`*
 
 ### Wave Completion & Backlog Dispatch
 * Call `wait_agent` (`targets` in V1, or `{timeout_ms}` in V2 until `<inter_agent_message>` replies arrive) until every critic in Wave 1 delivers its final reply (`### [Severity] ...` or `🟢 PASS:` / `🟢 FAST_PASS:`), and close finished threads via `close_agent` (when exposed). If `spawn_agent` hits a concurrency limit, wait for an active critic to finish first before spawning remaining critics.

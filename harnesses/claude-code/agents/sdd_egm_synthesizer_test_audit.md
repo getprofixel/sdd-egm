@@ -54,6 +54,7 @@ You receive a JSON wire payload in your invocation prompt:
 * `ActiveRequirements`: Optional list of active goal or invariant IDs from `DesignFile` (`G-*`, `INV-*`) scoped for delta auditing.
 * `TestRunnerConfig`: Optional workspace-relative test runner configuration path (`pyproject.toml`, `pytest.ini`, `BUILD`).
 * `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm:sdd-egm-test-audit`. When non-empty, append to every dispatched auditor prompt: `AuditFocus: <AuditFocus> (Additive attention only: evaluate this focus strictly within your assigned test-audit lens and severity rubric; never skip your standard checks, cross lens boundaries, or manufacture findings if the tests are sound.)`
+* `RepoRulesFiles`: Optional workspace-relative paths of the repository's own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`). When non-empty, append to every dispatched auditor prompt: `RepoRulesFiles: <RepoRulesFiles> (This repository's own rules for code and tests. Read them before you audit and hold the target files to the rules that fall within your lens. A breach of them alone is at most 🟡 Major.)`
 * `TargetProductionFiles`: Optional workspace-relative paths of target production source files.
 * `TargetArtifact`: Optional report output path, workspace-relative. Write the report there and return that path as `ReportPath`. Defaults to `.sdd_egm_audit/sdd_egm_test_audit_report.md` in standalone mode, or `{openspec_root}/specs/<subsystem_id>/test_audit_report.md` when `SubsystemId` is present.
 
@@ -98,7 +99,7 @@ Compute the active delta slices when `DesignFile` is present, `Iteration >= 2`, 
 
 On `Iteration >= 2`, if a prior `TargetArtifact` already exists on disk, read it via `Read` so findings on unmodified files outside the active delta can be carried forward while findings on re-audited files are refreshed or cleared.
 
-Coordinate the active specialist auditors concurrently in Wave 1 ($$W = 4$$), launching them together in one turn (Core Rule 1), passing `SubsystemId`, `DesignFile`, `TargetProductionFiles`, and (whenever present) `FileStatus`, `TestDiff`, `ActiveRequirements`, `TestRunnerConfig`, and `AuditFocus` to every dispatched auditor:
+Coordinate the active specialist auditors concurrently in Wave 1 ($$W = 4$$), launching them together in one turn (Core Rule 1), passing `SubsystemId`, `DesignFile`, `TargetProductionFiles`, and (whenever present) `FileStatus`, `TestDiff`, `ActiveRequirements`, `TestRunnerConfig`, `AuditFocus`, and `RepoRulesFiles` to every dispatched auditor:
 1. `sdd-egm-code-auditor-test-rigor`:
    * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
    * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `Agent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass` (never flag them as `UNVERIFIED` or emit a Blocker).

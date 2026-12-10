@@ -131,9 +131,11 @@ Partition discovered files using the target project's own conventions:
     "TargetEvalFiles": ["<detected_eval_file_path>", "..."],
     "FileStatus": {"<target_file_path>": "new | modified | unchanged"},
     "AuditFocus": "<optional_audit_focus_question_or_hypothesis>",
+    "RepoRulesFiles": ["<optional_repo_rules_file_path>"],
     "TargetArtifact": "sdd_egm_test_rigor_report.md"
   }
   ```
+* When the repository has its own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) at its root or in a folder between the root and `target_path`, pass their paths as `RepoRulesFiles`; otherwise omit the key.
 * Coordinates the 4 test auditors (Test Rigor, Test Fidelity, Test Maintainability, Eval Rigor) to evaluate assertion soundness, mutation insensitivity, SUT grounding, test-double fidelity, isolation, and structural test maintainability.
 * Saves the report in its own artifact folder and returns the path as `ReportPath`.
 
