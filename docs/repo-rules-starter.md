@@ -14,9 +14,9 @@
  limitations under the License.
 -->
 
-# Repository Rules File (`AGENTS.md`): Starter for Readable Code, Tests & Layout
+# Rules for Code and Tests: The Defaults and Your Repository's Rules File (`AGENTS.md`)
 
-`/sdd-egm-build` passes your repository's own rules file to every agent it starts, so the code and tests it writes follow your conventions from the first draft. This page explains how the build uses the file and gives you a starter to copy.
+`/sdd-egm-build` gives every agent that writes or reviews code one set of rules for names, doc comments, tests, and file layout. SDD-EGM ships a default set, and your repository's own rules file changes it. This page explains how the build uses both and lists the defaults, ready to copy.
 
 * **Build workflow**: [**Developer Workflows**](developer-workflows.md) · **What each goldfish checks**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors**: **Troubleshooting** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md))
 
@@ -24,19 +24,19 @@
 
 ---
 
-## 1. How the Build Uses It
+## 1. How the Build Uses the Rules
 
-* **What it looks for**: `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md` at the repository root, and in any folder between the root and the code being built (for example a subproject in a monorepo).
-* **Who reads it**: the test writer, the code writer, the 4 test goldfish, and the 7 code goldfish. The writers follow it; the goldfish hold the result to it.
-* **What wins**: `design.md` wins over the rules file. The rules file wins over the goldfish's built-in checks for names and doc comments, whether it is stricter or looser.
-* **Without one**: the build still runs. Two goldfish (Test Maintainability and Contract & Readability) apply built-in checks for names and doc comments, and what they flag goes back to the writer for a fix. The starter's layout rules have no such fallback, and nothing creates the file for you: copy the starter below.
-* **Standalone audits**: `/sdd-egm-code-audit` and `/sdd-egm-test-audit` pass the file to the goldfish in the same way.
+* **The default rules**: SDD-EGM carries one set of default rules (Section 2). The build hands them to the test writer and the code writer with their task, and to the two goldfish that check style (Test Maintainability and Contract & Readability). No agent has style rules of its own.
+* **Your rules file**: the build also looks for `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md` at the repository root and in any folder between the root and the code being built (for example a subproject in a monorepo). It passes what it finds to the two writers, the 4 test goldfish, and the 7 code goldfish.
+* **What wins**: `design.md` wins over every rules file. Your rules file wins over the defaults wherever the two differ, whether it is stricter or looser. Where your file is silent, the defaults apply: to switch a default off, say so in your file (for example, "Private helpers need no doc comment").
+* **Without a rules file**: the defaults apply as they are. Nothing is written into your repository.
+* **Standalone audits**: `/sdd-egm-code-audit` and `/sdd-egm-test-audit` use the defaults and your rules file in the same way.
 
 ---
 
-## 2. Starter File
+## 2. The Default Rules
 
-Copy this into `AGENTS.md` at the root of your repository (or into `CLAUDE.md` or `GEMINI.md`, if that is the file your coding tool reads) and edit it to fit your project. It covers names, doc comments, tests, and file layout:
+To change these rules for your project, copy them into `AGENTS.md` at the root of your repository (or into `CLAUDE.md` or `GEMINI.md`, if that is the file your coding tool reads) and edit them:
 
 ```markdown
 # Readable code and tests
@@ -71,12 +71,20 @@ formatter this repository uses.
 - Test classes, test methods, helpers and fixtures each get a one-line doc
   comment that says what they set up or check.
 - Test data and local variables follow the naming rules above.
+- One behavior per test. Split a test that checks several.
+- Cover four or more similar cases with one table-driven test, not with
+  copied test methods.
+- Keep test helpers small: plain data and direct helpers before builder
+  classes, and a shared helper module only when several test files need it.
+- When the work follows a design document, a test class's doc comment names
+  the goal or invariant it covers.
 
 ## Layout
 
 - One job per file. When a file starts doing a second job, split it.
 - Code used by more than one module lives in a shared module. Never copy a
   helper.
+- Do not repeat a block of logic. Factor it into one function.
 - Keep command-line entry points thin: parse arguments, call the library
   code, print the result.
 - Keep functions short enough to read on one screen, and split the ones that
@@ -85,7 +93,7 @@ formatter this repository uses.
 
 ---
 
-## 3. What Else to Put in It
+## 3. What Else to Put in Your Rules File
 
 Add rules that hold for every change in the repository:
 

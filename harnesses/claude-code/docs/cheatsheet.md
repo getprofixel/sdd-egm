@@ -20,7 +20,7 @@ Single-page command, flag, and side-effect lookup for all **8 skills**.
 
 * **Workflow Guides**: [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) (Developers, FDEs & Solo Engineers) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) (`--diff`, `--focus`) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) (Plain-English Walkthrough)
 * **Deep Reference & Recovery**: [**29-Goldfish & Schema Reference (`reference.md`)**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) · [**Troubleshooting**](troubleshooting.md) · [**28-Slide Deck (PDF)**](https://github.com/google/sdd-egm/blob/main/docs/assets/sdd-egm-overview.pdf)
-* **Before Your First Build**: Copy the [**starter rules file**](https://github.com/google/sdd-egm/blob/main/docs/repo-rules-starter.md) into your repository as `AGENTS.md` (or `CLAUDE.md` / `GEMINI.md`). `/sdd-egm:sdd-egm-build` passes it to every writer and goldfish, so names, doc comments, tests, and file layout follow it from the first draft. Nothing creates it for you.
+* **Rules for Code and Tests**: Every build follows the [**default rules**](https://github.com/google/sdd-egm/blob/main/docs/repo-rules-starter.md) for names, doc comments, tests, and file layout. To change them, copy them into your repository as `AGENTS.md` (or `CLAUDE.md` / `GEMINI.md`) and edit them: your file wins where the two differ.
 
 ---
 

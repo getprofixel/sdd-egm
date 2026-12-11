@@ -135,10 +135,12 @@ Partition discovered files using the target project's own conventions:
       "TargetArtifact": "sdd_egm_code_critic_report.md",
       "ContextDocuments": ["<optional_design_context_path>"],
       "RepoRulesFiles": ["<optional_repo_rules_file_path>"],
+      "DefaultRules": "<default_rules_text>",
       "AuditFocus": "<optional_audit_focus_question_or_hypothesis>"
     }
     ```
 * When the repository has its own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) at its root or in a folder between the root and `target_path`, pass their paths as `RepoRulesFiles`; otherwise omit the key.
+* Resolve `<plugin_root>` dynamically by ascending 3 directory levels from this skill file (`<plugin_root>/skills/sdd-egm-code-audit/SKILL.md`), falling back to the first existing of `.agents/plugins/sdd-egm` or `~/.gemini/config/plugins/sdd-egm`. Read `<plugin_root>/skills/sdd-egm-build/references/default-repo-rules.md` (SDD-EGM's default rules for names, doc comments, tests, and layout) and pass its text, from the heading `# Readable code and tests` to the end, in full and unchanged, as `DefaultRules`.
 * Coordinates the 7 code critics (Authenticity, Security, Agentic Security, Runtime Resilience, General Defects, Contract & Readability, Prompt Governance) bounded by sliding window capacity $$W = 4$$ ($$0 \le C_{active} \le 4$$).
 * Saves the report in its own artifact folder and returns the path as `ReportPath`.
 
