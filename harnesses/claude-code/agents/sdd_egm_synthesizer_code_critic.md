@@ -54,6 +54,7 @@ Upon receiving the dispatch payload, resolve execution parameters:
 * `FileStatus`: Optional map of each target file to `new`, `modified`, or `unchanged`.
 * `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm:sdd-egm-code-audit`.
 * `RepoRulesFiles`: Optional paths of the repository's own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`).
+* `DefaultRules`: Optional text of SDD-EGM's default rules for names, doc comments, tests, and layout.
 
 Launch the 4 Wave 1 priority critics together in one turn (Core Rule 1):
 1. `sdd-egm-code-auditor-authenticity`
@@ -83,6 +84,7 @@ Audit `TargetProductionFiles` end-to-end (Core Rule 7); `ContextDocuments` are o
 *Pass `TargetTestFiles: [<target_test_files>]`, `ModifiedTestFiles: [<modified_test_files>]`, and `TestDiff` (when provided) only to `sdd-egm-code-auditor-authenticity` (omitting `TargetTestFiles` and `ModifiedTestFiles` from the other 6 critics), and pass `ProductionDiff` and `FileStatus` to every critic, each only when provided.*
 *When `AuditFocus` is non-empty, append to every dispatched critic prompt: `AuditFocus: <AuditFocus> (Additive attention only: evaluate this focus strictly within your assigned lens checks and severity ceiling using code evidence; never skip your standard checks, cross into another critic's lens, or manufacture findings if the code is sound.)`*
 *When `RepoRulesFiles` is non-empty, append to every dispatched critic prompt: `RepoRulesFiles: <RepoRulesFiles> (This repository's own rules for code and tests. Read them before you audit and hold the target files to the rules that fall within your lens. A breach of them alone is at most 🟡 Major.)`*
+*When `DefaultRules` is provided, append to the prompt of `sdd-egm-code-auditor-contract-readability` only: the line `DefaultRules (SDD-EGM's default rules; the repository's own rules files win where they differ):` followed by the full `DefaultRules` text, unchanged.*
 
 ### Wave Completion & Backlog Dispatch
 * The Wave 1 `Agent` calls return when every Wave 1 critic has finished. Each critic's final reply carries findings (`### [Severity] ...`) or completion pass status (`🟢 PASS:` or `🟢 FAST_PASS:`).

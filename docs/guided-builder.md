@@ -56,10 +56,10 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 
 ## 3. Step-by-Step: From Idea to Working Software
 
-### Step 0: Open Your Project Folder & Add a Rules File
+### Step 0: Open Your Project Folder
 Open an empty folder (or an existing repository) in Antigravity, Claude Code, or Codex. SDD-EGM works in `git`, Mercurial (`hg`), Jujutsu (`jj`), or a plain folder without version control. *(If you want version history, run `git init` in the folder first.)*
 
-**Add a rules file (recommended, once per project):** Copy the [**starter rules file**](repo-rules-starter.md) into the folder as `AGENTS.md`. It tells the assistant how to name things, document the code, and split it into files, and `/sdd-egm-build` hands it to every writer and goldfish in Step 4. Nothing creates this file for you. Without it you still get working software, but unclear names and missing doc comments are caught only after the code is written, and the file-layout rules do not apply.
+**Rules for the code (optional):** The assistant follows a built-in set of [**default rules**](repo-rules-starter.md) for how to name things, document the code, and split it into files, so you do not need to do anything here. If you want different rules, copy them into the folder as `AGENTS.md` and edit them.
 
 ### Step 1: Pick Your Starting Command
 
