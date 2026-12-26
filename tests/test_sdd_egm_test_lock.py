@@ -633,6 +633,103 @@ class _TestLockTests:
     self.assertIn("LOCK_SCAN_ERROR", out)
     self.assertFalse(self.lock_file.exists())
 
+  def test_subdir_relative_snapshot_locks_subdir_and_verifies_from_parent(self):
+    """Locks a subdirectory's tests rather than the parent repo's tests."""
+    with tempfile.TemporaryDirectory() as raw:
+      base = Path(raw).resolve()
+      (base / ".git").mkdir()
+      (base / "tests").mkdir()
+      (base / "tests" / "test_parent.py").write_text("PARENT = 1\n")
+      svc = base / "svc"
+      (svc / "tests").mkdir(parents=True)
+      (svc / "tests" / "test_svc.py").write_text("assert 1 == 1\n")
+      with contextlib.chdir(svc):
+        code, snap_out = _run(
+            self.test_lock.snapshot, Path("tests"), Path(".test_lock.json")
+        )
+      self.assertEqual(code, 0, snap_out)
+      self.assertIn(f"LOCK_TEST_DIR: {svc / 'tests'}", snap_out)
+      manifest = json.loads((svc / ".test_lock.json").read_text())
+      self.assertEqual(sorted(manifest["files"]), ["tests/test_svc.py"])
+      self.assertEqual(manifest["locked_root"], svc.as_posix())
+
+      with contextlib.chdir(base):
+        v_code, v_out = _run(
+            self.test_lock.verify, Path("tests"), svc / ".test_lock.json"
+        )
+      self.assertEqual(v_code, 0, v_out)
+      self.assertIn(f"LOCK_TEST_DIR: {svc / 'tests'}", v_out)
+
+      (svc / "tests" / "test_svc.py").write_text("assert True\n")
+      with contextlib.chdir(svc):
+        t_code, t_out = _run(
+            self.test_lock.verify, Path("tests"), Path(".test_lock.json")
+        )
+      self.assertEqual(t_code, 1, t_out)
+      self.assertIn("TAMPERING_DETECTED", t_out)
+
+  def test_verify_rejects_mismatched_explicit_repo_root(self):
+    """Rejects verify when --repo-root disagrees with recorded locked_root."""
+    with tempfile.TemporaryDirectory() as raw:
+      base = Path(raw).resolve()
+      root_a = base / "a"
+      root_b = base / "b"
+      (root_a / "tests").mkdir(parents=True)
+      (root_b / "tests").mkdir(parents=True)
+      (root_a / "tests" / "test_x.py").write_text("A\n")
+      (root_b / "tests" / "test_x.py").write_text("B\n")
+      lock_file = base / "lock.json"
+      code, out = _run(
+          self.test_lock.snapshot, Path("tests"), lock_file, repo_root=root_a
+      )
+      self.assertEqual(code, 0, out)
+      v_code, v_out = _run(
+          self.test_lock.verify, Path("tests"), lock_file, repo_root=root_b
+      )
+      self.assertEqual(v_code, 1, v_out)
+      self.assertIn("LOCK_ROOT_MISMATCH", v_out)
+      self.assertEqual((root_b / "tests" / "test_x.py").read_text(), "B\n")
+
+  def test_ignores_venv_and_bazel_symlinks_and_allows_sub_tests_and_flat_backup(
+      self,
+  ):
+    """Ignores .venv/bazel-* symlinks and allows flat backups and sub/tests."""
+    with tempfile.TemporaryDirectory() as raw:
+      repo = Path(raw).resolve() / "build" / "repo"
+      (repo / ".git").mkdir(parents=True)
+      (repo / "foo_test.go").write_text("package p\n")
+      (repo / ".venv" / "lib").mkdir(parents=True)
+      (repo / ".venv" / "lib64").symlink_to("lib")
+      flat_lock = repo / ".test_lock.json"
+      code, out = _run(
+          self.test_lock.snapshot,
+          Path("."),
+          flat_lock,
+          repo_root=repo,
+          test_globs=["*_test.go"],
+      )
+      self.assertEqual(code, 0, out)
+      real_out = repo / "real_out"
+      real_out.mkdir()
+      (repo / "bazel-bin").symlink_to(real_out)
+      v_code, v_out = _run(
+          self.test_lock.verify,
+          Path("."),
+          flat_lock,
+          repo_root=repo,
+          test_globs=["*_test.go"],
+      )
+      self.assertEqual(v_code, 0, v_out)
+      self.assertTrue((repo / "bazel-bin").is_symlink())
+
+      (repo / "sub" / "tests").mkdir(parents=True)
+      (repo / "sub" / "tests" / "test_sub.py").write_text("X = 1\n")
+      sub_lock = repo / ".test_lock_sub.json"
+      s_code, s_out = _run(
+          self.test_lock.snapshot, Path("sub/tests"), sub_lock, repo_root=repo
+      )
+      self.assertEqual(s_code, 0, s_out)
+
 
 class AntigravityTestLockTest(_TestLockTests, unittest.TestCase):
   HARNESS = "antigravity"

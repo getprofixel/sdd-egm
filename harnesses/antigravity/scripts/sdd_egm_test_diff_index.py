@@ -383,7 +383,9 @@ def build_test_diff_index(
 
   all_ref_prod: set[str] = set()
 
-  for trel in sorted(test_diffs):
+  for trel in sorted(
+      k for k in test_diffs if not all_test_files or k in all_test_files
+  ):
     tsrc = all_test_files.get(trel, "")
     tlines = tsrc.splitlines()
     tsuf = Path(trel).suffix
@@ -686,12 +688,15 @@ def main(argv: list[str] | None = None) -> int:
   diffs: dict[str, str] = {}
   if args.diff_file:
     for rel, dtxt in di.split_unified_diff(
-        args.diff_file.read_text(encoding="utf-8")
+        args.diff_file.read_text(encoding="utf-8", errors="replace"),
+        repo_root=root,
     ).items():
       diffs[_normalize_rel(rel)] = dtxt
   for item in args.diff_map:
     rel, dp = item.split("=", 1)
-    diffs[_normalize_rel(rel)] = Path(dp).read_text(encoding="utf-8")
+    diffs[_normalize_rel(rel)] = Path(dp).read_text(
+        encoding="utf-8", errors="replace"
+    )
 
   plan: di.ReadPlan | None = None
   if di.read_plan_requested(args):

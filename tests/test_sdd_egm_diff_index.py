@@ -653,6 +653,60 @@ class _DiffIndexTests:
           "## Read-Mode & Shard Plan (deterministic)", idx_r2.read_text()
       )
 
+  def test_split_unified_diff_ignores_in_hunk_headers_and_flags_truncated(self):
+    """Ignores literal header markers inside hunks and flags truncated hunks."""
+    diff = (
+        "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n"
+        "@@ -1,3 +1,3 @@\n x = 1\n--- old\n+++ new\n y = 2\n"
+        "@@ -10,1 +10,1 @@\n-def f(): return 1\n+def f(): return 2\n"
+        "diff --git a/b.py b/b.py\n--- a/b.py\n+++ b/b.py\n"
+        "@@ -1 +1 @@\n-z = 1\n+z = 2\n"
+    )
+    parts = self.di.split_unified_diff(diff)
+    self.assertEqual(sorted(parts), ["a.py", "b.py"])
+    self.assertEqual(len(self.di.hunk_ranges(parts["a.py"])), 2)
+
+    truncated = "--- a/c.py\n+++ b/c.py\n@@ -1,5 +1,5 @@\n-only_one\n"
+    plan = self.di.compute_read_plan(
+        {"c.py": "x\n" * 50},
+        {"c.py": truncated},
+        iteration=2,
+        clean_audited={"c.py"},
+    )
+    self.assertEqual(plan.decisions[0].mode, "full")
+
+  def test_split_unified_diff_handles_p4_quoted_paths_and_non_utf8(self):
+    """Parses Perforce headers, C-quoted git paths, and non-UTF-8 bytes."""
+    with tempfile.TemporaryDirectory() as raw:
+      root = Path(raw).resolve()
+      (root / "src").mkdir()
+      (root / "pkg").mkdir()
+      (root / "src" / "app.py").write_text("x = 2\n")
+      (root / "pkg" / "my file.py").write_text("x = 2\n")
+      diff_file = root / "changes.diff"
+      diff_file.write_bytes(
+          f"==== //depot/repo/src/app.py#1 - {root}/src/app.py ====\n"
+          "@@ -1 +1 @@\n-\xff\n+x = 2\n".encode("latin-1")
+          + b'diff --git "a/pkg/my file.py" "b/pkg/my file.py"\n'
+          b'--- "a/pkg/my file.py"\n+++ "b/pkg/my file.py"\n'
+          b"@@ -1 +1 @@\n-x = 1\n+x = 2\n"
+      )
+      out_idx = root / "index.md"
+      rc = self.di.main([
+          "--repo-root",
+          str(root),
+          "--prod-file",
+          "src/app.py",
+          "--prod-file",
+          "pkg/my file.py",
+          "--diff-file",
+          str(diff_file),
+          "--out-index",
+          str(out_idx),
+      ])
+      self.assertEqual(rc, 0)
+      self.assertIn("Changed files: 2", out_idx.read_text())
+
 
 class AntigravityDiffIndexTest(_DiffIndexTests, unittest.TestCase):
   HARNESS = "antigravity"

@@ -56,8 +56,34 @@ IGNORED_DIRS = (
     ".jj",
     ".svn",
     "node_modules",
+    ".venv",
+    "venv",
+    "target",
+    "dist",
+    "build",
     QUARANTINE_DIR_NAME,
 )
+
+DEFAULT_IGNORED_DIR_PREFIXES = ("bazel-",)
+
+
+def _is_ignored_dir(dir_name: str) -> bool:
+  """Returns True when dir_name is a cache, build output, or lock directory."""
+  return (
+      dir_name in IGNORED_DIRS
+      or dir_name.startswith(LOCK_ARTIFACT_PREFIX)
+      or dir_name.startswith(DEFAULT_IGNORED_DIR_PREFIXES)
+  )
+
+
+def _resolve_effective_root(test_dir: Path, repo_root: Optional[Path]) -> Path:
+  """Resolves the root for test_dir, preferring cwd for relative local paths."""
+  if repo_root is None and not test_dir.is_absolute():
+    cwd_candidate = Path.cwd() / test_dir
+    if cwd_candidate.exists() or cwd_candidate.is_symlink():
+      return Path.cwd().resolve()
+  return _find_repo_root(test_dir, repo_root)
+
 
 CURRENT_SCHEMA_VERSION = "1.2.0"
 
@@ -136,16 +162,26 @@ def _purge_test_caches(test_root: Path) -> None:
         if not cache_path.is_symlink():
           shutil.rmtree(cache_path, ignore_errors=True)
         dirs.remove(cache_dir)
+    dirs[:] = [
+        dir_name
+        for dir_name in dirs
+        if not _is_ignored_dir(dir_name)
+        and not (Path(root) / dir_name).is_symlink()
+    ]
 
 
 def _is_matching_test_file(
-    path: Union[str, Path], lock_file: Optional[Path] = None
+    path: Union[str, Path],
+    lock_file: Optional[Path] = None,
+    root_dir: Optional[Path] = None,
 ) -> bool:
   """Returns True if path is a regular non-cached file inside the locked tree.
 
   Args:
     path: Candidate file path to evaluate against lock inclusion criteria.
     lock_file: Optional path to the active lock manifest file to exclude.
+    root_dir: Optional root directory used to inspect only relative parent
+      directory names against ignored-directory rules.
 
   Returns:
     True if candidate is a regular file and not an excluded cache or lock file.
@@ -178,12 +214,13 @@ def _is_matching_test_file(
   if candidate.name.endswith((".pyc", ".pyo")):
     return False
 
-  parts = candidate.parts
-  for ignored in IGNORED_DIRS:
-    if ignored in parts:
-      return False
-
-  if any(part.startswith(LOCK_ARTIFACT_PREFIX) for part in parts[:-1]):
+  parts = candidate.parts[:-1]
+  if root_dir is not None:
+    try:
+      parts = candidate.relative_to(root_dir).parts[:-1]
+    except ValueError:
+      pass
+  if any(_is_ignored_dir(part) for part in parts):
     return False
 
   return True
@@ -297,7 +334,9 @@ def _scan_and_hash_files(
   if target_dir.is_file():
     if (
         not target_dir.is_symlink()
-        and _is_matching_test_file(target_dir, lock_file)
+        and _is_matching_test_file(
+            target_dir, lock_file, root_dir=target_dir.parent
+        )
         and _matches_globs(target_dir, target_dir.parent, globs)
     ):
       matching_file_paths.append(target_dir)
@@ -306,8 +345,7 @@ def _scan_and_hash_files(
       dirs[:] = [
           dir_name
           for dir_name in dirs
-          if dir_name not in IGNORED_DIRS
-          and not dir_name.startswith(LOCK_ARTIFACT_PREFIX)
+          if not _is_ignored_dir(dir_name)
           and not (Path(root) / dir_name).is_symlink()
       ]
       for file_name in files:
@@ -315,7 +353,7 @@ def _scan_and_hash_files(
         if candidate_file_path.is_symlink():
           continue
         if _is_matching_test_file(
-            candidate_file_path, lock_file
+            candidate_file_path, lock_file, root_dir=target_dir
         ) and _matches_globs(candidate_file_path, target_dir, globs):
           matching_file_paths.append(candidate_file_path)
 
@@ -384,9 +422,7 @@ def _find_symlinks(
       kept_dirs = []
       for dir_name in dirs:
         dir_path = Path(root) / dir_name
-        if dir_name in IGNORED_DIRS or dir_name.startswith(
-            LOCK_ARTIFACT_PREFIX
-        ):
+        if _is_ignored_dir(dir_name):
           continue
         if dir_path.is_symlink():
           links.append(dir_path)
@@ -465,13 +501,13 @@ def _validate_test_dir_boundary(
     print(escape_message)
     return False
 
-  if not test_globs and not resolved_candidate.is_relative_to(
-      allowed_tests_root
-  ):
+  rel_candidate_parts = resolved_candidate.relative_to(resolved_root).parts
+  if not test_globs and "tests" not in rel_candidate_parts:
     print(
         f"INVALID_TEST_DIR_BOUNDARY: {test_dir} is outside"
-        f" {allowed_tests_root}; pass at least one --test-glob (for example"
-        " '*_test.py') so only test files are locked"
+        f" {allowed_tests_root} (and not inside a 'tests' directory); pass"
+        " --repo-root <project root> (or at least one --test-glob such as"
+        " '*_test.py' for co-located tests) so only test files are locked"
     )
     return False
 
@@ -636,7 +672,10 @@ def _quarantine_root(lock_file: Path) -> Path:
 
 
 def _validate_backup_dir(
-    backup_dir: Path, test_root: Path, effective_root: Path
+    backup_dir: Path,
+    test_root: Path,
+    effective_root: Path,
+    test_globs: Sequence[str] = (),
 ) -> bool:
   """Rejects backup folders that would be scanned, hold the repo, or aren't ours.
 
@@ -644,6 +683,8 @@ def _validate_backup_dir(
     backup_dir: Candidate backup folder.
     test_root: Resolved locked test directory.
     effective_root: Repository root directory.
+    test_globs: Active test filename globs; when non-empty, allows a root-level
+      .test_lock*.backup directory inside the locked repository root.
 
   Returns:
     True when backup_dir is safe to replace; False otherwise.
@@ -662,7 +703,13 @@ def _validate_backup_dir(
     print(f"INVALID_BACKUP_DIR: {candidate} is a symlink")
     return False
   resolved = candidate.resolve()
-  if _is_within(resolved, test_root):
+  is_root_lock_backup = (
+      bool(test_globs)
+      and candidate.parent.resolve() == effective_root.resolve()
+      and candidate.name.startswith(LOCK_ARTIFACT_PREFIX)
+      and candidate.name.endswith(".backup")
+  )
+  if _is_within(resolved, test_root) and not is_root_lock_backup:
     print(
         f"INVALID_BACKUP_DIR: {candidate} is inside the locked test directory"
         f" {test_root}"
@@ -1033,7 +1080,7 @@ def snapshot(
   test_dir = Path(test_dir)
   lock_file = Path(lock_file)
   globs = list(test_globs or [])
-  effective_root = _find_repo_root(test_dir, repo_root)
+  effective_root = _resolve_effective_root(test_dir, repo_root)
 
   if not _validate_test_dir_boundary(test_dir, effective_root, globs):
     return 1
@@ -1047,7 +1094,9 @@ def snapshot(
       if backup_dir is not None
       else _default_backup_dir(lock_file)
   ).absolute()
-  if not _validate_backup_dir(backup_root, resolved_test_dir, effective_root):
+  if not _validate_backup_dir(
+      backup_root, resolved_test_dir, effective_root, globs
+  ):
     return 1
 
   symlinks = _find_symlinks(resolved_test_dir, effective_root, lock_file, globs)
@@ -1084,6 +1133,7 @@ def snapshot(
       "schema_version": CURRENT_SCHEMA_VERSION,
       "created_at": datetime.now(timezone.utc).isoformat(),
       "locked_commit": locked_commit,
+      "locked_root": effective_root.resolve().as_posix(),
       "test_directory": rel_test_dir,
       "test_globs": globs,
       "backup_dir": backup_root.as_posix(),
@@ -1102,6 +1152,7 @@ def snapshot(
       f"TEST_LOCK_SNAPSHOT_CREATED: {len(files_map)} files locked into"
       f" {lock_file}"
   )
+  print(f"LOCK_TEST_DIR: {resolved_test_dir}")
   print(f"LOCK_DIGEST: {_lock_digest(lock_file)}")
   print(f"LOCK_COMMIT: {locked_commit or 'none'}")
   print(f"LOCK_BACKUP: {backup_root}")
@@ -1148,7 +1199,7 @@ def verify(
   """
   test_dir = Path(test_dir)
   lock_file = Path(lock_file)
-  effective_root = _find_repo_root(test_dir, repo_root)
+  effective_root = _resolve_effective_root(test_dir, repo_root)
 
   if not lock_file.exists():
     print(f"LOCK_FILE_NOT_FOUND: {lock_file}")
@@ -1198,6 +1249,21 @@ def verify(
         f" {list(SUPPORTED_SCHEMA_VERSIONS)}"
     )
     return 1
+
+  recorded_root = manifest.get("locked_root")
+  if recorded_root is not None:
+    if not isinstance(recorded_root, str) or not recorded_root:
+      print("LOCK_FILE_SCHEMA_ERROR: 'locked_root' must be a non-empty string")
+      return 1
+    resolved_recorded_root = Path(recorded_root).resolve()
+    if repo_root is None:
+      effective_root = resolved_recorded_root
+    elif Path(repo_root).resolve() != resolved_recorded_root:
+      print(
+          f"LOCK_ROOT_MISMATCH: --repo-root {Path(repo_root).resolve()} does"
+          f" not match locked_root {resolved_recorded_root}"
+      )
+      return 1
 
   recorded_globs: List[str] = []
   if schema_version == CURRENT_SCHEMA_VERSION:
@@ -1347,6 +1413,7 @@ def verify(
       added.append(link_path)
 
   if not modified and not deleted and not added:
+    print(f"LOCK_TEST_DIR: {resolved_test_dir}")
     print(f"TEST_LOCK_VERIFIED: {len(expected_files)} files verified intact.")
     return 0
 

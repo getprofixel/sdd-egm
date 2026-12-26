@@ -377,6 +377,40 @@ class _TestDiffIndexTests:
       )
       self.assertEqual(proc.returncode, 0, proc.stderr)
 
+  def test_cli_ignores_production_files_in_mixed_non_utf8_diff(self) -> None:
+    """Excludes non-test files from the test diff index on mixed diffs."""
+    with tempfile.TemporaryDirectory() as raw:
+      root = Path(raw).resolve()
+      (root / "src").mkdir()
+      (root / "tests").mkdir()
+      (root / "src" / "app.py").write_text("x = 2\n")
+      (root / "tests" / "test_app.py").write_text("def test_x(): pass\n")
+      diff_file = root / "mixed.diff"
+      diff_file.write_bytes(
+          f"==== //depot/repo/src/app.py#1 - {root}/src/app.py ====\n"
+          "@@ -1 +1 @@\n-\xff\n+x = 2\n".encode("latin-1")
+          + b"diff --git a/tests/test_app.py b/tests/test_app.py\n"
+          b"--- a/tests/test_app.py\n+++ b/tests/test_app.py\n"
+          b"@@ -1 +1 @@\n-def test_x(): assert 0\n+def test_x(): pass\n"
+      )
+      out_idx = root / "test_index.md"
+      rc = self.tdi.main([
+          "--repo-root",
+          str(root),
+          "--test-file",
+          "tests/test_app.py",
+          "--prod-file",
+          "src/app.py",
+          "--diff-file",
+          str(diff_file),
+          "--out-index",
+          str(out_idx),
+      ])
+      self.assertEqual(rc, 0)
+      text = out_idx.read_text(encoding="utf-8")
+      self.assertIn("## `tests/test_app.py`", text)
+      self.assertNotIn("## `src/app.py`", text)
+
 
 class AntigravityTestDiffIndexTest(_TestDiffIndexTests, unittest.TestCase):
   HARNESS = "antigravity"

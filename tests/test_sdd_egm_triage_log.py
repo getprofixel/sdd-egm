@@ -401,6 +401,95 @@ class _TriageLogTests(_PluginScripts):
     self.assertIn("ARCH-002", log_text)
     self.assertEqual(log_text.count("Hazard A"), 1)
 
+  def test_migrate_refuses_conflicting_duplicate_id_without_editing(self):
+    """Leaves both files untouched when a duplicate finding ID conflicts."""
+    with tempfile.TemporaryDirectory() as raw:
+      root = Path(raw)
+      brief = root / "architecture_brief.md"
+      log = root / "architecture_triage_log.md"
+      orig_brief = (
+          "# Brief\n\n## 4. Decision Log\n\n"
+          "| Finding ID | Severity | Summary Hazard | Reporting Lens |"
+          " Disposition | Resolution / Invariant |\n"
+          "|---|---|---|---|---|---|\n"
+          "| RSK-007 | Blocker | H | Sec | ACCEPTED | New |\n"
+      )
+      orig_log = (
+          "# Architecture Triage Log\n\n"
+          "| Finding ID | Severity | Summary Hazard | Reporting Lens |"
+          " Disposition | Resolution / Invariant |\n"
+          "|---|---|---|---|---|---|\n"
+          "| RSK-007 | Blocker | H | Sec | REJECTED | Old |\n"
+      )
+      brief.write_text(orig_brief, encoding="utf-8")
+      log.write_text(orig_log, encoding="utf-8")
+      code = self.triage_log.main(["--brief", str(brief)])
+      self.assertEqual(code, 1)
+      self.assertEqual(brief.read_text(encoding="utf-8"), orig_brief)
+      self.assertEqual(log.read_text(encoding="utf-8"), orig_log)
+
+  def test_migrate_preserves_unrelated_six_column_and_fenced_tables(self):
+    """Keeps unrelated 6-column and fenced tables inside the brief."""
+    with tempfile.TemporaryDirectory() as raw:
+      root = Path(raw)
+      brief = root / "architecture_brief.md"
+      log = root / "architecture_triage_log.md"
+      brief.write_text(
+          "# Brief\n\n```markdown\n## 4. Fake Section\n```\n\n"
+          "## 4. Decision Log\n\n"
+          "| Item | Cost | Qty | Vendor | Owner | Notes |\n"
+          "|---|---|---|---|---|---|\n"
+          "| GPU | 10 | 2 | Acme | Bob | dev |\n\n"
+          "```markdown\n"
+          "| Finding ID | Severity | Summary Hazard | Reporting Lens |"
+          " Disposition | Resolution / Invariant |\n"
+          "|---|---|---|---|---|---|\n"
+          "| RSK-999 | Nit | Fenced | Sec | REJECTED | Stay |\n"
+          "```\n\n"
+          "| Finding ID | Severity | Summary Hazard | Reporting Lens |"
+          " Disposition | Resolution / Invariant |\n"
+          "|---|---|---|---|---|---|\n"
+          "| RSK-008 | Major | H2 | Sec | ACCEPTED | C |\n",
+          encoding="utf-8",
+      )
+      out = io.StringIO()
+      with contextlib.redirect_stdout(out):
+        code = self.triage_log.main(["--brief", str(brief)])
+      self.assertEqual(code, 0, out.getvalue())
+      brief_after = brief.read_text(encoding="utf-8")
+      log_after = log.read_text(encoding="utf-8")
+      self.assertIn("GPU", brief_after)
+      self.assertNotIn("GPU", log_after)
+      self.assertIn("RSK-999", brief_after)
+      self.assertNotIn("RSK-999", log_after)
+      self.assertIn("RSK-008", log_after)
+
+  def test_stats_skips_triage_log_when_sibling_architect_report_exists(self):
+    """Avoids double-counting mirrored triage logs beside architect reports."""
+    with tempfile.TemporaryDirectory() as raw:
+      root = Path(raw)
+      (root / "goldfish_architect_report.md").write_text(
+          "# Report\n\n"
+          "| Finding ID | Severity | Contributing Lenses | Hazard | Safeguard |"
+          " Disposition |\n"
+          "|---|---|---|---|---|---|\n"
+          "| RSK-001 | Blocker | Security | H | S | ACCEPTED |\n",
+          encoding="utf-8",
+      )
+      (root / "architecture_triage_log.md").write_text(
+          "# Log\n\n"
+          "| Finding ID | Severity | Summary Hazard | Reporting Lens |"
+          " Disposition | Resolution / Invariant |\n"
+          "|---|---|---|---|---|---|\n"
+          "| RSK-001 | Blocker | H | Security | ACCEPTED | S |\n",
+          encoding="utf-8",
+      )
+      out = io.StringIO()
+      with contextlib.redirect_stdout(out):
+        code = self.triage_log.main(["--stats", str(root), "--json"])
+      self.assertEqual(code, 0)
+      self.assertEqual(json.loads(out.getvalue())["total_findings"], 1)
+
 
 class _TriageLogStatsTests(_PluginScripts):
   """Tests per-lens disposition aggregation via --stats."""
