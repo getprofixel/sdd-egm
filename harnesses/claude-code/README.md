@@ -46,6 +46,10 @@ Validate a local clone with `claude plugin validate /path/to/sdd-egm/harnesses/c
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
 * **Models**: 19 agents run on the model of your session (`model: inherit`). The 18 lighter agents run on `sonnet`.
 
+### Background work and review batches
+
+A launch can return immediately. The plugin waits for the matching final reply before using a report or starting another writer. Reviews run in batches of up to four, smaller on busy hosts. A pending background task is not a failed review. If a review seems stuck, use `/tasks` to check its status before restarting it.
+
 ### Permissions
 
 Claude Code asks before it runs a tool that you have not allowed. SDD-EGM uses these tools:

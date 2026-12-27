@@ -28,7 +28,7 @@ description: >-
 
 # /sdd-egm:sdd-egm-code-audit: Standalone Code, Prompt & Diff Audit Engine
 
-**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-code-critic`). Each `Agent` call returns the subagent's final reply; wait for it before you continue.
+**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-code-critic`). Keep the named agent's model. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply, returned directly or by background notification, before reading its report, retrying or starting dependent work. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On terminal failure, report the missing result rather than assuming success.
 
 **Usage:**
 

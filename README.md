@@ -108,7 +108,7 @@ SDD-EGM ships as one plugin per harness. Each plugin folder is complete on its o
 | **Claude Code** | `claude plugin marketplace add google/sdd-egm && claude plugin install sdd-egm@sdd-egm` | [**`harnesses/claude-code/`**](harnesses/claude-code/README.md) |
 | **Codex** *(experimental)* | `codex plugin marketplace add google/sdd-egm && codex plugin add sdd-egm@sdd-egm` | [**`harnesses/codex/`**](harnesses/codex/README.md) |
 
-Each plugin's README covers local installs, requirements, permissions, and where audit reports are saved. For Codex, set `features.plugins = true`, `features.multi_agent = true`, `[agents] max_threads = 6`, and `[agents] max_depth = 2` in `~/.codex/config.toml` before running reviews or audits (see [`harnesses/codex/README.md`](harnesses/codex/README.md)). The Codex plugin is marked experimental while live end-to-end testing completes. If something does not work, please open an [issue](https://github.com/google/sdd-egm/issues).
+Each plugin's README covers local installs, requirements, permissions, and where audit reports are saved. See [Codex setup](harnesses/codex/README.md#install--setup) for nested reviews, `max_concurrent_threads_per_session` and inherited vs. lighter models. The Codex plugin is marked experimental while live end-to-end testing completes. If something does not work, please open an [issue](https://github.com/google/sdd-egm/issues).
 
 ```text
 sdd-egm/

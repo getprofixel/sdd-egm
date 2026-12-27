@@ -16,7 +16,11 @@
 
 # Troubleshooting & Recovery
 
-Quick fixes for common workspace states and stops. In Codex, invoke skills with `$sdd-egm-<skill>` (or run `/skills` to pick from the skills menu), and confirm `features.plugins = true`, `features.multi_agent = true`, `[agents] max_threads = 6`, and `[agents] max_depth = 2` in `~/.codex/config.toml` if a synthesizer cannot spawn goldfish reviewers.
+Invoke skills with `$sdd-egm-<skill>` or select one in `/skills`.
+
+* **Cannot launch nested reviewers**: Check that subagents are enabled and the model supports delegation. For a four-reviewer batch, try `[agents]` with `max_concurrent_threads_per_session = 6` and `max_depth = 2` (V1 only). See [setup and legacy settings](../README.md#install--setup). A capacity refusal queues the job; a wait timeout alone does not mean a reviewer failed.
+* **All reviewers use the same model**: Check that `spawn_agent` exposes `model`, the requested lighter model is listed and the host allows the override. Explicitly request the lighter tier when required. Otherwise inheritance is expected. A global `default_subagent_model` affects inherited roles too.
+* **Incompatible dispatch**: Use a host with fresh-context launches and automatic final-result delivery. Do not continue a blind review with parent history or treat missing results as a clean pass.
 
 * **Workflow Guides**: [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) · [**Command Cheatsheet**](cheatsheet.md)
 
