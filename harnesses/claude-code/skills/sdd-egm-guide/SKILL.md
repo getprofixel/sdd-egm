@@ -46,9 +46,10 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         lenses operating in isolated context windows with zero conversational
         history to eliminate context pollution, confirmation bias, and
         hallucinated compromises. Grounded in the **8-skill, 37-subagent**
-        (`8 skills` and `37 subagents`) SDD-EGM architecture with two-tier model
-        attribution (`model: inherit` for 19 reasoning-critical agents and
-        `model: sonnet` for 18 focused extraction/formatting agents).
+        (`8 skills` and `37 subagents`) SDD-EGM architecture. The 19 inherited
+        roles have no effort override. Sonnet defaults to `high` for the 16
+        lighter reviewers and `xhigh` for the two document remediators, subject
+        to user choices and host support.
 2. **Design as the Single Contract**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
    * `/sdd-egm:sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Deliverable Status table (Section 4).

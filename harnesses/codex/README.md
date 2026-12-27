@@ -62,10 +62,12 @@ Start a **new `codex` session** after installing so Codex discovers the plugin's
 
 SDD-EGM assigns the same roles to two tiers as the Claude Code plugin:
 
-* **Inherit (19)**: all four synthesizers, both implementers and 13 reviewers including the general code reviewer. The caller omits `model`, so Codex uses your configured subagent default or otherwise inherits the parent model.
+* **Inherit (19)**: all four synthesizers, both implementers and 13 reviewers including the general code reviewer. The caller omits both `model` and `reasoning_effort`, leaving Codex to apply your subagent defaults or inherit from the parent.
 * **Lighter (18)**: the two document remediators and [16 focused reviewers](https://github.com/google/sdd-egm/blob/main/docs/reference.md#2-the-29-goldfish-critics--blocker-rubrics). Only these roles get a model override. The main session selects a listed lighter model once per invocation and passes its ID to each synthesizer for its child launches. Unless you specify a lighter model, the plugin looks for a clearly lighter fast coding model in your catalog, preferring `gpt-6.2-sol` under Astra. If there is no clear choice it inherits.
 
-User choices and host rules take precedence. If Codex requires an explicit request, say for example: `$sdd-egm-review payments — use GPT-6.2 Sol for the lighter roles`. To keep the default model throughout, say “inherit for all roles.” If the chosen model is not listed, the catalog cannot be checked or the launch tool lacks a model option, lighter roles inherit too. The plugin does not pin reasoning effort. A model change can change the host's default effort. Avoid setting `default_subagent_model` to a lighter model globally if you want the heavier roles to stay on your session model.
+With a lighter model selected, the 16 lighter reviewers request High (`reasoning_effort: high`). The architecture and design remediators request Extra High (`reasoning_effort: xhigh`) for edits and finalization, falling back to High when supported. For example, with Astra as the parent and Sol available, this gives reviewers Sol High and remediators Sol Extra High without changing the synthesizer's own effort.
+
+User choices and host rules take precedence. If Codex requires an explicit request, say for example: `$sdd-egm-review payments — use GPT-6.2 Sol for the lighter roles`. To keep the default model and effort throughout, say “inherit for all roles.” If the model or catalog is unavailable or `spawn_agent` cannot select a model, both overrides are omitted. If only the effort is unsupported, the selected model can still run at the host's default effort. The plugin does not infer capabilities from the subscription or change your global configuration.
 
 ### Before Your First Run
 

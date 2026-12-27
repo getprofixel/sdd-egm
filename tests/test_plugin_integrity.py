@@ -416,6 +416,22 @@ class ReviewDispatchTest(unittest.TestCase):
 class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
   HARNESS = "claude-code"
 
+  def test_sonnet_effort_by_role(self) -> None:
+    """Only Sonnet reviewers and document remediators set native effort."""
+    for path in (self.plugin_root / "agents").glob("*.md"):
+      fields, _, _ = _parse_agent_frontmatter(path.read_text(encoding="utf-8"))
+      with self.subTest(role=path.stem):
+        if path.stem.startswith("sdd_egm_remediator_"):
+          self.assertEqual(fields["model"], "sonnet")
+          self.assertEqual(fields.get("effort"), "xhigh")
+        elif fields["model"] == "sonnet":
+          self.assertTrue(path.stem.startswith((
+              "sdd_egm_gb_", "sdd_egm_gr_", "sdd_egm_code_auditor_"
+          )))
+          self.assertEqual(fields.get("effort"), "high")
+        else:
+          self.assertNotIn("effort", fields)
+
   def test_background_launch_is_not_a_final_reply(self) -> None:
     for path in _dispatch_files(self.plugin_root):
       with self.subTest(caller=path.relative_to(self.plugin_root)):
@@ -449,7 +465,11 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
         self.assertIn(role, roster, path.name)
       lighter.extend(roles)
       self.assertIn("`LighterModel`", text)
+      self.assertIn("`ReviewerEffort: high`", text)
+      self.assertIn("`reasoning_effort: high`", text)
+      self.assertNotIn("reasoning_effort: xhigh", text)
       self.assertIn("omit `model` to inherit", text)
+      self.assertIn("omit `reasoning_effort`", text)
       self.assertNotIn("list_agent_models", text)
     self.assertEqual(len(lighter), 16)
     for skill in _DISPATCH_SKILLS:
@@ -461,12 +481,20 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
       self.assertIn("LighterModel: <id>", rule)
       self.assertIn("explicit opt-in", rule)
       self.assertIn("inherit", rule)
+      (effort,) = re.findall(r"^\* \*\*Effort\*\*: (.*)$", text, re.M)
+      self.assertIn("`ReviewerEffort: high`", effort)
+      self.assertIn("never on its spawn", effort)
+      self.assertIn("`spawn_agent` and the listed model support it", effort)
       if skill in ("sdd-egm-review", "sdd-egm-architect-review"):
+        self.assertIn("`reasoning_effort: xhigh`", effort)
+        self.assertIn("`high` if supported", effort)
         (role,) = re.findall(r"`(sdd_egm_remediator_\w+)`", rule)
         self.assertIn(role, text.replace(rule, ""))
         lighter.append(role)
       else:
         self.assertIn("Omit `model` for every direct spawn", rule)
+        self.assertIn("Never set `reasoning_effort` on direct spawns", effort)
+        self.assertNotIn("reasoning_effort: xhigh", text)
     self.assertCountEqual(lighter, expected)
     self.assertEqual(len({p.stem for p in agents.glob("*.md")} - expected), 19)
 

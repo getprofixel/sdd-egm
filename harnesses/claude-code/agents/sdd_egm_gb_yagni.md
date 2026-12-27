@@ -16,6 +16,7 @@ name: sdd-egm-gb-yagni
 description: 'Architecture Goldfish: YAGNI & 90% Codebase Reuse Lens. Challenges architectural necessity, identifies reusable libraries, and enforces minimal footprint.'
 omitClaudeMd: true
 model: sonnet
+effort: high
 tools:
   - Glob
   - Grep

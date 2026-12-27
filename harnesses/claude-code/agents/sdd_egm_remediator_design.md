@@ -15,6 +15,7 @@
 name: sdd-egm-remediator-design
 description: "Technical Design Remediator: Synchronizes single-cut technical designs across Sections 1 through 4, enforcing phased editing order and external cut filtering."
 model: sonnet
+effort: xhigh
 omitClaudeMd: true
 tools:
   - Glob

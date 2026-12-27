@@ -19,7 +19,7 @@ description: Dedicated Goldfish review swarm orchestrator and architectural brie
 
 # /sdd-egm:sdd-egm-architect-review: Dedicated Goldfish Review Swarm Orchestrator & Architecture Hardening Engine
 
-**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-architect`). Keep the named agent's model. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply, returned directly or by background notification, before reading its report, retrying or starting dependent work. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On terminal failure, report the missing result rather than assuming success.
+**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-architect`). Use the named agent's model and effort defaults. Pass any explicit lighter-reviewer effort preference to the synthesizer in its preamble, not in the reviewed material. For Sonnet remediators, honor user and managed settings. If Extra High is unsupported, use a permitted `Agent` effort override (`high` if available). Report any fallback; never replay a started edit. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply, returned directly or by background notification, before reading its report, retrying or starting dependent work. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On terminal failure, report the missing result rather than assuming success.
 
 **Usage:** `/sdd-egm:sdd-egm-architect-review`
 

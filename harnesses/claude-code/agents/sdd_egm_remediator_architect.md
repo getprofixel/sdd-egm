@@ -15,6 +15,7 @@
 name: sdd-egm-remediator-architect
 description: "Roadmap & Architecture Brief Remediator: Reconciles candidate cut schemas, updates Mermaid dependency flowcharts, and protects completed cuts in architecture_brief.md."
 model: sonnet
+effort: xhigh
 omitClaudeMd: true
 tools:
 - Glob

@@ -16,6 +16,7 @@ name: sdd-egm-gb-sre
 description: 'Architecture Goldfish: Observability & Resilience Lens. Audits cross-cut blast radius, graceful shutdown, exit codes, and fault isolation.'
 omitClaudeMd: true
 model: sonnet
+effort: high
 tools:
   - Glob
   - Grep

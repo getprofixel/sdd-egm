@@ -16,6 +16,7 @@ name: sdd-egm-gb-agentic-safety
 description: 'Architecture Goldfish: Autonomous Safety & Execution Perimeter Lens. Audits autonomous tool execution hazards, runaway loop ceilings, prompt injections, and human approval checks.'
 omitClaudeMd: true
 model: sonnet
+effort: high
 tools:
   - Glob
   - Grep

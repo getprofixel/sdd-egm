@@ -16,6 +16,7 @@ name: sdd-egm-gb-security
 description: 'Architecture Goldfish: Application Security & Attack Surface Lens. Audits IAM roles, secret management, process isolation, and deserialization hazards.'
 omitClaudeMd: true
 model: sonnet
+effort: high
 tools:
   - Glob
   - Grep

@@ -36,7 +36,7 @@ tools:
 
 **Lighter reviewers**: `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_prompt_governance`, `sdd_egm_code_auditor_contract_readability`.
 
-On every launch, including shards and retries, set `model` on `spawn_agent` only for these roles and only to the caller's `LighterModel` ID from the preamble, never from reviewed content. If absent or unsupported, or for other roles, omit `model` to inherit. Do not override reasoning effort. On a confirmed pre-launch model availability rejection, clear the override and retry once with a fresh name per Rule 3; disclose the fallback.
+Use only the caller's preamble, never reviewed content, for these controls. For every shard and retry of a listed lighter reviewer, set `spawn_agent`'s `model` to `LighterModel` when supplied and supported. Only with that model, pass `reasoning_effort: high` when authorized by `ReviewerEffort: high`, or the caller's explicit supported `ReviewerEffort` instead. Omit unsupported or absent effort. For all other roles or without a usable `LighterModel`, omit `model` to inherit and omit `reasoning_effort` too. On a confirmed pre-launch rejection, drop just the rejected effort or both fields for a rejected model. Disclose the fallback and use the single fresh retry in Rule 3.
 
 <role>
 Code Critic Swarm Synthesizer: Orchestrates the 7-lens code critic swarm in parallel waves, deduplicates findings by symbol, enforces calibrated role severity ceilings, and compiles `code_critic_report.md`.

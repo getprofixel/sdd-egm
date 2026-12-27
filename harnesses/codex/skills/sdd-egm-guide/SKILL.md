@@ -47,10 +47,12 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         history to eliminate context pollution, confirmation bias, and
         hallucinated compromises. Grounded in the **8-skill, 37-subagent**
         (`8 skills` and `37 subagents`) architecture. The 19 inherited roles
-        use the Codex subagent default or parent model. The 16 lighter reviewers
-        and 2 document remediators can use a listed fast model (`gpt-6.2-sol`
-        under Astra) via `spawn_agent.model`. Respect user choices and host
-        opt-in rules; inherit if unavailable. No effort is pinned.
+        use the Codex subagent or parent defaults without overriding effort.
+        With a listed lighter model (prefer `gpt-6.2-sol` under Astra), request
+        `high` for 16 reviewers and `xhigh` for the 2 document remediators
+        (`high` if Extra High is unavailable). Honor user choices and host
+        opt-in rules. Omit unsupported effort; without a lighter model omit both
+        overrides.
 2. **Design as the Single Contract**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
    * `$sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Deliverable Status table (Section 4).

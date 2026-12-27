@@ -25,7 +25,7 @@ tools:
 
 # Core Rules
 
-1. Wave dispatch: Launch each batch together via `Agent`, using `subagent_type: sdd-egm:<agent name>` and the role's own model. A launch acknowledgement is pending. Accept either an immediate final reply or a later completion notification for that same attempt. Wait without polling; never retry a running reviewer.
+1. Wave dispatch: Launch each batch together via `Agent`, using `subagent_type: sdd-egm:<agent name>` and the role's own model. Keep inherited roles unpinned. For Sonnet reviewers use the role's effort default unless the caller's preamble specifies a user preference or the host limits it. Use only supported `Agent` effort overrides; respect managed settings and report any fallback. A launch acknowledgement is pending. Accept either an immediate final reply or a later completion notification for that same attempt. Wait without polling; never retry a running reviewer.
 2. No Voting: Every unique objection from any subagent is preserved without rank suppression.
 3. Batch completion and retry:
    * After pruning and sharding, launch up to four queued tasks per batch, fewer if capacity is lower. Wait for every started task in the batch to finish before launching the next batch, including retries. Never coach reviewers or synthesize mid-batch.

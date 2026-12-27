@@ -16,6 +16,7 @@ name: sdd-egm-gb-economics
 description: 'Architecture Goldfish: Systems Economics & Resource Budgets Lens. Models compute/memory footprints, storage scaling, QPS capacities, and token economics.'
 omitClaudeMd: true
 model: sonnet
+effort: high
 tools:
   - Glob
   - Grep

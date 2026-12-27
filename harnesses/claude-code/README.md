@@ -44,7 +44,9 @@ Validate a local clone with `claude plugin validate /path/to/sdd-egm/harnesses/c
 * **Rules for code and tests (optional)**: Every `/sdd-egm:sdd-egm-build` run follows SDD-EGM's [**default rules**](https://github.com/google/sdd-egm/blob/main/docs/repo-rules-starter.md) for names, doc comments, tests, and file layout. To change them, copy them into your repository as `CLAUDE.md` (the build also accepts `AGENTS.md`) and edit them: where your file and the defaults differ, your file wins.
 * **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm:sdd-egm-build`, `/sdd-egm:sdd-egm-code-audit`, and `/sdd-egm:sdd-egm-test-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
-* **Models**: 19 agents run on the model of your session (`model: inherit`). The 18 lighter agents run on `sonnet`.
+* **Models and effort**: The 13 heavier reviewers, four synthesizers and two implementers use `model: inherit` with no effort override. The 16 lighter reviewers request Sonnet High (`effort: high`). The architecture and design remediators request Sonnet Extra High (`effort: xhigh`).
+
+These are role defaults, not subscription checks. The `sonnet` alias and available efforts depend on the host and provider. User choices and managed restrictions take precedence. Where supported, a remediator can fall back to High if Extra High is unavailable. Check `/tasks` for the model and effort actually used.
 
 ### Background work and review batches
 
