@@ -28,24 +28,19 @@ For what SDD-EGM does and how to work with it, start at the [**main README**](ht
 
 ## Install & Setup
 
-### 1. Enable Plugins & Nested Subagents (`~/.codex/config.toml`)
+### 1. Check nested subagent capacity (`~/.codex/config.toml`)
 
-Add the following settings to `~/.codex/config.toml` before installing and running SDD-EGM:
+Current Codex clients normally enable plugins and subagents. Reviews need two levels: your session starts a synthesizer, which starts reviewers. For four parallel reviewers, use these settings in your existing `[agents]` section:
 
 ```toml
-[features]
-plugins = true
-multi_agent = true
-
 [agents]
-max_threads = 6
-max_depth = 2
+max_concurrent_threads_per_session = 6
+max_depth = 2  # V1 only; V2 ignores this setting
 ```
 
-* **`features.plugins = true`**: Enables `codex plugin` marketplace and plugin commands on Codex builds that gate plugins behind a feature flag.
-* **`features.multi_agent = true`**: Enables Codex subagent orchestration (`spawn_agent`, `wait_agent`, and `close_agent` on V1). Frontier Codex models and builds configured with `multi_agent_v2 = true` are supported automatically.
-* **`[agents] max_threads = 6`**: Frontier Codex models default to Multi-Agent V2, whose default concurrency cap permits only `3` spawned subagents per session (`4` threads including the root thread). Setting `max_threads = 6` configures `6` concurrent subagents in both V1 and V2 so `1` active synthesizer plus `4` parallel goldfish reviewers (`5 <= 6`) can run together in a single wave.
-* **`[agents] max_depth = 2`**: Architecture reviews, design reviews, test audits, and code audits dispatch a synthesizer at depth `1`, which in turn spawns parallel fresh-context goldfish reviewers at depth `2`. Codex V1's default `max_depth = 1` blocks that second hop (V2 ignores `max_depth`).
+The limit counts spawned threads, not the main session. One synthesizer and four reviewers need five available slots. Six leaves room for one more thread. Smaller pools use smaller batches if both levels can run.
+
+On current clients, `agents.enabled` defaults to true. Older clients may require `features.plugins = true`, `features.multi_agent = true` and the old `max_threads` spelling. `multi_agent` is deprecated; `max_threads` remains an alias. Do not set both spellings or force a backend. See [Codex subagents](https://developers.openai.com/codex/subagents/).
 
 ### 2. Install the Plugin
 
@@ -61,19 +56,16 @@ Start a **new `codex` session** after installing so Codex discovers the plugin's
 * **Bundled role personas (`agents/*.md`)**: All 37 specialist agents (4 synthesizers, 29 read-only goldfish reviewers, 2 document remediators, and 2 TDD implementers) live inside `agents/` in the installed plugin bundle.
 * **Fresh-context `spawn_agent` dispatch**: When a skill or synthesizer launches a subagent, it calls `spawn_agent` with fresh-context isolation (`fork_context: false` or `fork_turns: "none"`, matching whichever parameter your Codex version exposes, plus a unique `task_name` per spawn on V2) so parent conversation history is never inherited, and instructs the spawned agent to read `<plugin_root>/agents/<role>.md` first before inspecting target files.
 * **`AGENTS.md` caveat**: Setting `fork_context: false` or `fork_turns: "none"` excludes parent conversation turns, though some Codex CLI versions still load user or repository `AGENTS.md` files in child threads. Keep project-wide spoilers out of `AGENTS.md` when testing blind review isolation.
+* **Completion**: Each batch of up to four waits for matching final results, not just a wake-up or timeout. A smaller pool runs smaller batches. A mode requiring workers to send results explicitly and stop themselves is not supported; stop rather than treating absent reviews as successful.
 
-### Subagent Models (Optional)
+### Subagent models
 
-Every SDD-EGM subagent runs on the model of your Codex session unless you set a subagent default under `[agents]` in `~/.codex/config.toml`:
+SDD-EGM assigns the same roles to two tiers as the Claude Code plugin:
 
-```toml
-[agents]
-default_subagent_model = "<model-name>"
-default_subagent_reasoning_effort = "medium"
-```
+* **Inherit (19)**: all four synthesizers, both implementers and 13 reviewers including the general code reviewer. The caller omits `model`, so Codex uses your configured subagent default or otherwise inherits the parent model.
+* **Lighter (18)**: the two document remediators and [16 focused reviewers](https://github.com/google/sdd-egm/blob/main/docs/reference.md#2-the-29-goldfish-critics--blocker-rubrics). Only these roles get a model override. The main session selects a listed lighter model once per invocation and passes its ID to each synthesizer for its child launches. Unless you specify a lighter model, the plugin looks for a clearly lighter fast coding model in your catalog, preferring `gpt-6.2-sol` under Astra. If there is no clear choice it inherits.
 
-* **Applies to all 37 subagents**: Codex uses these defaults for every subagent that a skill or synthesizer spawns, including the synthesizers, the test writer, and the coder. SDD-EGM spawns each role as a general-purpose subagent, so Codex cannot give one role a different model from another.
-* **No lighter tier on Codex**: The SDD-EGM plugins for other harnesses run 18 of the 37 agents on a lighter model and keep the other 19 on the model of your session. The Codex plugin has no such split. A lighter default here also moves the 19 reasoning-heavy agents to that model, so leave both keys unset unless you want that trade.
+User choices and host rules take precedence. If Codex requires an explicit request, say for example: `$sdd-egm-review payments — use GPT-6.2 Sol for the lighter roles`. To keep the default model throughout, say “inherit for all roles.” If the chosen model is not listed, the catalog cannot be checked or the launch tool lacks a model option, lighter roles inherit too. The plugin does not pin reasoning effort. A model change can change the host's default effort. Avoid setting `default_subagent_model` to a lighter model globally if you want the heavier roles to stay on your session model.
 
 ### Before Your First Run
 
@@ -88,6 +80,7 @@ SDD-EGM maps its roles onto Codex's built-in tools:
 
 | What runs | Who runs it | Tool |
 | :--- | :--- | :--- |
+| Optional model discovery (`list_agent_models` when exposed) | Main thread only | `list_agent_models` |
 | Read-only file reads and plain-text searches (`cat`, `sed`, `rg`, `ls`) | Main thread and all subagents | `exec_command` |
 | Plugin scripts (`python3 "<plugin_root>/scripts/..."`), VCS commands, and test/lint runners | Main thread, test writer, and coder (never goldfish reviewers or synthesizers) | `exec_command` |
 | Creating and editing briefs, designs, reports, tests, and production code | Main thread, synthesizers (reports only), remediators, test writer, and coder | `apply_patch` |

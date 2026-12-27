@@ -19,7 +19,7 @@ description: 8-Goldfish technical design review swarm. Dispatches parallel speci
 
 # /sdd-egm:sdd-egm-review: Concurrent 8-Goldfish Review Swarm & Executive Triage
 
-**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-review`). Each `Agent` call returns the subagent's final reply; wait for it before you continue.
+**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-review`). Keep the named agent's model. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply, returned directly or by background notification, before reading its report, retrying or starting dependent work. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On terminal failure, report the missing result rather than assuming success.
 
 **Usage:** `/sdd-egm:sdd-egm-review [subsystem_id or filesystem_path]`
 
@@ -106,7 +106,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
        "InitialFindingIdSeed": 1
      }
      ```
-   * State in chat that the review swarm is running before you launch it. The `Agent` call returns when the swarm has finished.
+   * State in chat that the review swarm is running before you launch it. Wait for this synthesizer's final reply before reading the current report.
 
 ---
 

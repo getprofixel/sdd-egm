@@ -46,7 +46,11 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         lenses operating in isolated context windows with zero conversational
         history to eliminate context pollution, confirmation bias, and
         hallucinated compromises. Grounded in the **8-skill, 37-subagent**
-        (`8 skills` and `37 subagents`) SDD-EGM architecture running on the Codex session model by default (with optional subagent model overrides under `[agents]` in `~/.codex/config.toml`).
+        (`8 skills` and `37 subagents`) architecture. The 19 inherited roles
+        use the Codex subagent default or parent model. The 16 lighter reviewers
+        and 2 document remediators can use a listed fast model (`gpt-6.2-sol`
+        under Astra) via `spawn_agent.model`. Respect user choices and host
+        opt-in rules; inherit if unavailable. No effort is pinned.
 2. **Design as the Single Contract**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
    * `$sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Deliverable Status table (Section 4).
@@ -58,7 +62,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 4.  **8-Goldfish Subsystem Design Review**:
     *   Concurrent macro architecture, execution grounding, and operability
         reviews with domain veto power to eliminate architectural oversights,
-        dispatched in parallel waves via `spawn_agent` (`fork_context: false` or `fork_turns: "none"`, reading `<plugin_root>/agents/<role>.md`), coordinated with `wait_agent` and `close_agent`.
+        dispatched in parallel waves via `spawn_agent` (`fork_context: false` or `fork_turns: "none"`, reading `<plugin_root>/agents/<role>.md`), waiting for matching final replies (`wait_agent` and `close_agent` when available).
 5.  **Two-Phase TDD Audits & Fresh-Worker Lifecycle**:
     *   Pre-Green Test Audit: `sdd_egm_red_implementer` generates failing tests
         from `design.md`, audited by the 4-lens Test Audit Swarm
@@ -264,7 +268,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
         `"<plugin_root>/docs/troubleshooting.md"` when troubleshooting an
         error).
 3. **Codex Config & Sandbox Setup**:
-    *   When asked about Codex setup, nested subagents, or approval prompts, explain that `~/.codex/config.toml` needs `features.plugins = true`, `features.multi_agent = true`, `[agents] max_threads = 6`, and `[agents] max_depth = 2`, and point to `"<plugin_root>/README.md"` ("Install & Setup") for sandbox, `web_search`, and `request_user_input` guidance.
+    *   For four parallel reviewers suggest `[agents]` with `max_concurrent_threads_per_session = 6` and `max_depth = 2` (V1 only). Plugins and agents normally default on. See `<plugin_root>/README.md` for older clients, model selection and sandbox guidance.
 
 ---
 

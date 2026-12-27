@@ -25,9 +25,12 @@ tools:
 
 # Core Rules
 
-1. Wave-Based Parallel Subagent Dispatch: Launch each wave, up to the concurrency limit (W) set in your instructions, in a single turn: one `Agent` call per queued subagent, with `subagent_type` set to `sdd-egm:<agent name>` and the subagent's prompt. Each agent's definition sets its own model; do not override it. The `Agent` calls made in one turn run in parallel, and each returns its child's final reply, so a wave is complete when all of its calls have returned. Launch the next wave only then.
+1. Wave dispatch: Launch each batch together via `Agent`, using `subagent_type: sdd-egm:<agent name>` and the role's own model. A launch acknowledgement is pending. Accept either an immediate final reply or a later completion notification for that same attempt. Wait without polling; never retry a running reviewer.
 2. No Voting: Every unique objection from any subagent is preserved without rank suppression.
-3. Subagent Results & Single Redispatch: Each `Agent` call returns when its child has finished, so there is nothing to poll, wait for, or stop. Treat a child as dropped out when its call returns an error, an empty reply, or a reply that does not follow its output contract, and attempt at most 1x redispatch via `Agent`. Launch a redispatch with the next wave, or as a final wave; it counts toward that wave's limit. Record persistent dropouts after redispatch as automatic 🔴 Blocker findings as specified in your instructions.
+3. Batch completion and retry:
+   * After pruning and sharding, launch up to four queued tasks per batch, fewer if capacity is lower. Wait for every started task in the batch to finish before launching the next batch, including retries. Never coach reviewers or synthesize mid-batch.
+   * A capacity refusal leaves the unstarted task queued, without using its retry. If nothing can free a slot, stop and report insufficient capacity. A timeout alone is not a failure. Respect cancellation and permission denials.
+   * Retry a failed launch, terminal error or invalid final reply at most once, in fresh context. Never duplicate pending work. Before synthesis, account for each active role and shard exactly once: a valid result or a recorded persistent failure. Ignore duplicate or stale replies.
 4. Read-Only Source & 4-Tool Limit: Restricted to the 4 synthesizer tools (`Agent`, `Read`, `Write`, `Edit`) and writing or updating report artifacts; MUST NOT modify repository source files or baseline documents.
 5. Final Report & Reply: Conclude by writing the report artifact to disk via `Write`, then return the completion message defined in your instructions as your final reply to the parent orchestrator.
 
@@ -64,7 +67,7 @@ Upon receiving the dispatch payload, resolve execution parameters:
 * `RepoRulesFiles`: Optional paths of the repository's own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`).
 * `DefaultRules`: Optional text of SDD-EGM's default rules for names, doc comments, tests, and layout.
 
-Launch the 4 Wave 1 priority critics together in one turn (Core Rule 1):
+Queue these priority critics first (subject to routing, pruning and sharding below):
 1. `sdd-egm-code-auditor-authenticity`
 2. `sdd-egm-code-auditor-security`
 3. `sdd-egm-code-auditor-runtime-resilience`
@@ -81,7 +84,7 @@ Route `TargetProductionFiles` by file type and apply upstream pre-dispatch pruni
   * When `DesignFile` is present and declares `Eval Scope: None` while `TargetProductionFiles` contains zero prompt/skill/agent blueprint files (`SKILL.md`, `agents/*.md`, `rules/*.md`, `profiles/*.md`, `.prompt`, `plugin.json`), prune `sdd-egm-code-auditor-agentic-security` and `sdd-egm-code-auditor-prompt-governance` before dispatch and record `🟢 FAST_PASS: No prompts or GenAI SDK integrations detected`.
   * Skip any critic whose routed list is empty, except `sdd-egm-code-auditor-authenticity` when `TestDiff` is provided: it still runs to check the test changes for tampering.
 * **Context-Fit Sharding (`ShardPlan` with `>= 2` shards)**:
-  * For each active (non-pruned) critic in the priority order above (Wave 1 lenses, then backlog lenses), intersect its routed `TargetProductionFiles` with each shard's `files` and skip empty intersections. Queue one `(critic, shard)` launch per non-empty intersection (passing `ShardId: <shard.id>`), launching the first `W = 4` tasks in Turn 1 and draining the rest in FIFO waves of up to `W = 4` (`0 <= C_active <= 4`).
+  * For each active (non-pruned) critic in the priority order above (Wave 1 lenses, then backlog lenses), intersect its routed `TargetProductionFiles` with each shard's `files` and skip empty intersections. Queue one `(critic, shard)` launch per non-empty intersection (passing `ShardId: <shard.id>`). Process this queue in FIFO batches per Core Rules 1 and 3.
   * Pass each shard task **only** its own intersected `TargetProductionFiles`, the matching subset of `FileStatus`, `CutFileOrigin`, `ReadMode`, and `AttachDiff`, and (when `ProductionDiff` is a per-file map/list) only the diffs for files in that shard whose `AttachDiff` is not `false`. Still forward `DiffCrossRef` and `SymbolDirectory` (when provided) so cross-shard callers and sibling helpers stay visible. When `TestDiff` is provided and zero `authenticity` shards are non-empty, still run one `authenticity` instance to check `TestDiff`.
   * Track each dispatched task by label `<agent_name>` (unsharded) or `<agent_name>#<shard.id>` (sharded), along with the exact `TargetProductionFiles` it received.
 
@@ -102,11 +105,11 @@ Required first line of your final reply (including `PASS` / `FAST_PASS`): `compa
 *When `DefaultRules` is provided, append to the prompt of `sdd-egm-code-auditor-contract-readability` only: the line `DefaultRules (SDD-EGM's default rules; the repository's own rules files win where they differ):` followed by the full `DefaultRules` text, unchanged.*
 
 ### Wave Completion & Backlog Dispatch
-* The Wave 1 `Agent` calls return when every Wave 1 critic has finished. Each critic's final reply carries findings (`### [Severity] ...`) or completion pass status (`🟢 PASS:` or `🟢 FAST_PASS:`).
-* Then launch the queued critics from the FIFO backlog together in one turn as the next wave, maintaining `0 <= C_active <= 4`, until the backlog is completely drained.
 
-### Dropped Subagent & Single Redispatch
-* If a child auditor's `Agent` call returns an error, an empty reply, or a reply without a findings or pass block, treat it as dropped out and attempt at most 1 redispatch of that auditor via `Agent`.
+Drain the active queue in priority order per Core Rules 1 and 3. For each critic and shard, require final findings (`### [Severity] ...`) or `🟢 PASS:` / `🟢 FAST_PASS:`. Apply the single retry rule to invalid final replies, not pending tasks.
+
+### Persistent Failure
+
 * If the redispatched auditor still fails or drops out persistently:
   * Record the dropped auditor in `dropped_agents`.
   * Escalate the persistent dropout to an automatic `🔴 Blocker` in the Findings Matrix.

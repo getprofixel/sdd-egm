@@ -20,6 +20,7 @@ Runs with `python3 -m unittest discover -s tests -t .` or with pytest.
 from __future__ import annotations
 
 import re
+import tomllib
 from typing import Dict, FrozenSet, List, Tuple
 import unittest
 
@@ -377,12 +378,124 @@ class AntigravityIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
     self.assertIn('Model: "Gemini Neon (XHigh)"', build_text)
 
 
+_DISPATCH_SKILLS = (
+    "sdd-egm-architect-review",
+    "sdd-egm-review",
+    "sdd-egm-build",
+    "sdd-egm-test-audit",
+    "sdd-egm-code-audit",
+)
+
+
+def _dispatch_files(root):
+  """Yields both direct skill callers and nested reviewer coordinators."""
+  for skill in _DISPATCH_SKILLS:
+    yield root / "skills" / skill / "SKILL.md"
+  yield from (root / "agents").glob("sdd_egm_synthesizer_*.md")
+
+
+class ReviewDispatchTest(unittest.TestCase):
+  """Checks the instructions at both hops, not a live host's behavior."""
+
+  def test_batch_rules_cover_all_synthesizers(self) -> None:
+    for host in ("claude-code", "codex"):
+      agents = harness_plugins.plugin_root(host) / "agents"
+      synthesizers = sorted(agents.glob("sdd_egm_synthesizer_*.md"))
+      self.assertEqual(len(synthesizers), 4)
+      for path in synthesizers:
+        with self.subTest(host=host, agent=path.name):
+          text = path.read_text(encoding="utf-8")
+          self.assertIn("up to four queued tasks per batch", text)
+          self.assertIn("before launching the next batch", text)
+          self.assertIn("role and shard exactly once", text)
+          self.assertIn("A timeout alone is not a failure", text)
+          self.assertNotIn("backfill newly freed slots", text)
+          self.assertNotIn("stalls across repeated", text)
+
+
 class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
   HARNESS = "claude-code"
+
+  def test_background_launch_is_not_a_final_reply(self) -> None:
+    for path in _dispatch_files(self.plugin_root):
+      with self.subTest(caller=path.relative_to(self.plugin_root)):
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("subagent_type", text)
+        self.assertIn("A launch acknowledgement is pending", text)
+        self.assertIn("final reply", text)
+        self.assertNotRegex(text, r"`Agent` calls? (?:returns?|have returned)")
 
 
 class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
   HARNESS = "codex"
+
+  def test_model_routing_matches_claude_roles_at_the_correct_hop(self) -> None:
+    claude = harness_plugins.plugin_root("claude-code") / "agents"
+    expected = set()
+    for path in claude.glob("*.md"):
+      fields, _, _ = _parse_agent_frontmatter(path.read_text(encoding="utf-8"))
+      if fields["model"] == "sonnet":
+        expected.add(path.stem)
+    self.assertEqual(len(expected), 18)
+    agents = self.plugin_root / "agents"
+    lighter = []
+    for path in agents.glob("sdd_egm_synthesizer_*.md"):
+      text = path.read_text(encoding="utf-8")
+      (tier,) = re.findall(r"^\*\*Lighter reviewers\*\*: (.*)$", text, re.M)
+      roles = re.findall(r"`(sdd_egm_\w+)`", tier)
+      self.assertTrue(roles, path.name)
+      roster = text.split("<role>", 1)[1]
+      for role in roles:
+        self.assertIn(role, roster, path.name)
+      lighter.extend(roles)
+      self.assertIn("`LighterModel`", text)
+      self.assertIn("omit `model` to inherit", text)
+      self.assertNotIn("list_agent_models", text)
+    self.assertEqual(len(lighter), 16)
+    for skill in _DISPATCH_SKILLS:
+      text = (self.plugin_root / "skills" / skill / "SKILL.md").read_text(
+          encoding="utf-8"
+      )
+      (rule,) = re.findall(r"^\* \*\*Model tiers\*\*: (.*)$", text, re.M)
+      self.assertIn("list_agent_models", rule)
+      self.assertIn("LighterModel: <id>", rule)
+      self.assertIn("explicit opt-in", rule)
+      self.assertIn("inherit", rule)
+      if skill in ("sdd-egm-review", "sdd-egm-architect-review"):
+        (role,) = re.findall(r"`(sdd_egm_remediator_\w+)`", rule)
+        self.assertIn(role, text.replace(rule, ""))
+        lighter.append(role)
+      else:
+        self.assertIn("Omit `model` for every direct spawn", rule)
+    self.assertCountEqual(lighter, expected)
+    self.assertEqual(len({p.stem for p in agents.glob("*.md")} - expected), 19)
+
+  def test_dispatch_preserves_isolation_and_matches_results(self) -> None:
+    for path in _dispatch_files(self.plugin_root):
+      with self.subTest(caller=path.relative_to(self.plugin_root)):
+        text = path.read_text(encoding="utf-8")
+        for field in (
+            'fork_turns: "none"',
+            "fork_context: false",
+            "task_name",
+            "wait_agent",
+            "targets",
+            "timeout_ms",
+            "close_agent",
+        ):
+          self.assertIn(field, text)
+        self.assertNotIn("<inter_agent_message>", text)
+        self.assertIn("attempt", text)
+        self.assertIn("progress message", text)
+
+  def test_setup_example_uses_current_agent_settings(self) -> None:
+    readme = (self.plugin_root / "README.md").read_text(encoding="utf-8")
+    example = readme.split("```toml\n", 1)[1].split("```", 1)[0]
+    settings = tomllib.loads(example)["agents"]
+    self.assertGreaterEqual(settings["max_concurrent_threads_per_session"], 5)
+    self.assertGreaterEqual(settings["max_depth"], 2)
+    self.assertNotIn("max_threads", settings)
+    self.assertNotIn("default_subagent_model", settings)
 
 
 if __name__ == "__main__":
