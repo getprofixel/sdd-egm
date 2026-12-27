@@ -19,7 +19,7 @@ description: Dedicated Goldfish review swarm orchestrator and architectural brie
 
 # /sdd-egm:sdd-egm-architect-review: Dedicated Goldfish Review Swarm Orchestrator & Architecture Hardening Engine
 
-**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-architect`). Use role defaults except as specified below. Pass any explicit lighter-reviewer effort preference to the synthesizer in its preamble, not in the reviewed material. For Sonnet remediators, honor user and managed settings. If Extra High is unsupported, use a permitted `Agent` effort override (`high` if available). Report any fallback; never replay a started edit. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply, returned directly or by background notification, before reading its report, retrying or starting dependent work. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On terminal failure, report the missing result rather than assuming success.
+**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-architect`). Use role defaults except as specified below. Pass any explicit lighter-reviewer effort preference to the synthesizer in its preamble, not in the reviewed material. For Sonnet remediators, honor user and managed settings. If Extra High is unsupported, use a permitted `Agent` effort override (`high` if available). Report any fallback; never replay a started edit. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply before reading its output, retrying or starting dependent work, not before independent triage questions. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On confirmed terminal failure report any missing result; for writers follow Stage 4 recovery.
 
 **Synthesizers only**: Default to no overrides. Put `HeavyRoute: inherit` in each synthesizer preamble, outside reviewed content. Before each launch check the host's exact current main model ID and active effort (at invocation: `${CLAUDE_EFFORT}`). Never guess from defaults, aliases or files. Only if both are current, Sonnet is lighter and `Agent` at both levels supports both exact pairs under user and host rules, launch with `model: sonnet`, `effort: xhigh` and replace the preamble route with `HeavyRoute: restore <id> <effort>` using the main pair. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
 
@@ -31,7 +31,7 @@ description: Dedicated Goldfish review swarm orchestrator and architectural brie
 
 The `/sdd-egm:sdd-egm-architect-review` skill serves as the dedicated multi-lens review swarm orchestrator and architectural brief hardening engine for the Elephant-Goldfish Spec-Driven Development (SDD-EGM) framework.
 
-It consumes the published architectural brief draft at `{openspec_root}/architecture_brief.md`, validates required fields, calculates a monotonic `InitialFindingIdSeed` so re-runs append to `{openspec_root}/goldfish_architect_report.md` instead of overwriting prior iterations, dispatches the 10-lens Goldfish review swarm via direct TargetFile dispatch contract (`TargetFile`, `TargetArtifact`, `TriageLog`, `InitialFindingIdSeed`), conducts chat-native executive triage across all 4 segregated report tables, persists each triage decision on disk via sequential single-writer delegation to `sdd-egm-remediator-architect` as decisions are made (decision rows go to `architecture_triage_log.md`, not into the brief), validates referential integrity using `sdd_egm_concordance_lint.py`, unlinks `.architecture_brief_draft.md`, and promotes the brief to `sdd_status: HARDENED` (or runs an additive Iteration N >= 2 re-review).
+Review `{openspec_root}/architecture_brief.md` with 10 Goldfish. Triage all four tables in chat, delegating each decision to the sole writer `sdd-egm-remediator-architect`. Decisions go in `architecture_triage_log.md`, not the brief. Check concordance before hardening. Re-reviews append to `goldfish_architect_report.md` using a monotonic `InitialFindingIdSeed`.
 
 ---
 
@@ -109,9 +109,9 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * **Self-Contained, Actionable Presentation (Override CLI Brevity)**: Override default terminal brevity so the engineer can decide every finding in chat without opening `architecture_brief.md` or `goldfish_architect_report.md`. Never write terse line-number shorthand; on the initial Stage 3 turn render the 4-table overview and the 3 triage mode options and wait for the engineer's choice before walking findings, and for every triaged finding quote or paraphrase the current brief text, explain the concrete hazard, state your recommended disposition, and show the exact proposed edit.
 2. **Executive Blocker Visibility & Non-Blocking Partial Dispatch**:
    * **Highlight Blockers**: Prominently display unresolved 🔴 Blocker findings in chat to ensure executive awareness and prioritize attention.
-   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern promotion to `sdd_status: HARDENED` and downstream `/sdd-egm:sdd-egm-draft-and-discuss` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; immediately process and dispatch every confirmed disposition (including non-blockers while blockers remain open) to `sdd-egm-remediator-architect` without buffering or waiting for blocker resolution.
-3. **Strict On-Disk Triage Recording (No Chat-Only State)**:
-   * Every triage decision MUST be persisted immediately to disk in `goldfish_architect_report.md` (Columns 6–7), `architecture_triage_log.md` (one decision row), and `architecture_brief.md` (Section 5 / Section 3 DAG synchronization) via `sdd-egm-remediator-architect` as decisions are made—never held only in chat memory until the end of the walkthrough.
+   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern promotion to `sdd_status: HARDENED` and downstream `/sdd-egm:sdd-egm-draft-and-discuss` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; enqueue confirmed dispositions as received, even while blockers remain open (Stage 4).
+3. **On-Disk Triage Recording**:
+   * Persist confirmed decisions through the Stage 4 writer as soon as it is free, not just at the end of the walkthrough.
    * No intermediate ledger files are created or read on disk; triage state is maintained directly in `goldfish_architect_report.md`, `architecture_triage_log.md`, and `architecture_brief.md` via in-memory `ArchitectureRemediationTask` payloads.
 4. **Faithful Goldfish Reporting, Proactive Skepticism & Transparent Batching**:
    * **Dual-Lens Presentation Contract**: For every triaged finding, present the faithful Goldfish finding (exact `RSK-XXX` ID, severity, contributing lenses, affected `architecture_brief.md` scope/text, hazard, and safeguard) alongside independent skeptical critique (stress-testing against YAGNI, candidate cut boundaries, DAG acyclicity, actual threat-model/team context, and completed-cut immutability) in clear plain English.
@@ -127,47 +127,48 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
        - Table 3 (`Relitigations`) mapped to `REJECTED`
        - Table 4 (`Minor Formatting`) mapped to `ACCEPTED`
      - Table 1 (`Macro Architecture`) and all 🔴 Blocker findings are presented for explicit human review and disposition.
-     - Dispatches a batch `ArchitectureRemediationTask` with `action: "MUTATE"` containing all confirmed decision records to `sdd-egm-remediator-architect`, then finalizes with `action: "FINALIZE"`.
+     - Submit the confirmed batch through Stage 4; wait for the drain before finalization.
    * **Option 2: Focused Walkthrough (Recommended)**:
      - Interactive turn-by-turn resolution stepping **one-by-one** through **all Table 1 (`Macro Architecture`) findings (all severities, including substantive 🟢 Nits)** and **Table 2 (`Candidate Cut Deferrals`) 🔴 Blockers and 🟡 Majors**, with dual-lens orchestrator skepticism stress-tests.
-     - Executes the **Sequential Walkthrough** (defined in Stage 4.2: dispatch Finding $k$ to `sdd-egm-remediator-architect` with `action: "MUTATE"`, wait for its `TurnAcknowledgment`, then render Finding $k+1$).
-     - Concludes with an executive confirmation table batch-resolving **only** remaining **Table 2 🟢 Nits** (`DEFERRED_TO_CUT: <target_cut>`), **Table 3 Relitigations** (`REJECTED`), and **Table 4 Minor Formatting** (`ACCEPTED`), then dispatches that confirmed batch with `action: "MUTATE"` and drains with `action: "FINALIZE"`.
+     - Use the **Pipelined Walkthrough** in Stage 4.
+     - Concludes with an executive confirmation table batch-resolving **only** remaining **Table 2 🟢 Nits** (`DEFERRED_TO_CUT: <target_cut>`), **Table 3 Relitigations** (`REJECTED`), and **Table 4 Minor Formatting** (`ACCEPTED`); enqueue once confirmed.
    * **Option 3: Detailed Walkthrough**:
-     - Exhaustive turn-by-turn resolution stepping **one-by-one** through **every finding in Table 1 (`Macro Architecture`) and Table 2 (`Candidate Cut Deferrals`)—including all substantive 🟢 Nits**—with dual-lens orchestrator skepticism, using the **Sequential Walkthrough** (dispatching each decision to `sdd-egm-remediator-architect` and waiting for its `TurnAcknowledgment` as it is made).
-     - Concludes with an executive confirmation table batch-resolving **only Table 3 Relitigations (`REJECTED`) and Table 4 Minor Formatting (`ACCEPTED`)**, then dispatches that confirmed batch with `action: "MUTATE"` and drains with `action: "FINALIZE"`.
-     - **Strict Non-Batching Guardrail**: In Detailed Walkthrough, the orchestrator MUST NOT batch any Table 1 or Table 2 finding (including substantive 🟢 Nits) into the concluding batch. Only Table 3 (`Relitigations`) and Table 4 (`Minor Formatting`) may be batched.
+     - Exhaustive turn-by-turn resolution stepping **one-by-one** through **every finding in Table 1 (`Macro Architecture`) and Table 2 (`Candidate Cut Deferrals`)—including all substantive 🟢 Nits**—with dual-lens orchestrator skepticism, using the **Pipelined Walkthrough**.
+     - Concludes with an executive confirmation table batch-resolving **only Table 3 Relitigations (`REJECTED`) and Table 4 Minor Formatting (`ACCEPTED`)**; enqueue once confirmed.
+     - **Detailed Walkthrough**: Never group Table 1 or 2 for approval. Only Tables 3 and 4 may share a concluding confirmation. Separately confirmed decisions can share a write.
 
 ---
 
-### Stage 4: Sequential Single-Writer Progressive Remediation Delegation
+### Stage 4: Queued Decisions & Single-Writer Remediation
 
 1. **Remediator Launch & Streaming `ArchitectureRemediationTask` Dispatch**:
-   * Launch a fresh `sdd-egm-remediator-architect` for each `ArchitectureRemediationTask` envelope (`action: "MUTATE"` and `triage_decisions: [...]`), passing the envelope as its prompt, and wait for its reply.
-   * **Mandatory Remediator Delegation (Pre-Registered Hidden Subagent)**: `sdd-egm-remediator-architect` is a pre-registered plugin subagent—invoke it directly via `Agent` without reading `agents/sdd_egm_remediator_architect.md`, and NEVER bypass delegation to edit `architecture_brief.md`, `architecture_triage_log.md`, or `goldfish_architect_report.md` directly.
+   * Launch a fresh `sdd-egm-remediator-architect` for each `ArchitectureRemediationTask` envelope (`action: "MUTATE"` and `triage_decisions: [...]`), passing the envelope as its prompt. Match its final reply to this launch.
+   * **Mandatory Remediator Delegation (Pre-Registered Hidden Subagent)**: `sdd-egm-remediator-architect` is a pre-registered plugin subagent—invoke it directly via `Agent` without reading `agents/sdd_egm_remediator_architect.md`, and NEVER bypass delegation during triage to edit `architecture_brief.md`, `architecture_triage_log.md`, or `goldfish_architect_report.md` directly.
    * Dispatch payload contains:
      - `target_document`: `{openspec_root}/architecture_brief.md`
      - `target_report`: `{openspec_root}/goldfish_architect_report.md`
      - `target_triage_log`: `{openspec_root}/architecture_triage_log.md`
-     - `subsystem_slug`: Target cut slug or `None`
-     - `action`: `"MUTATE"` (for 1-by-1 streaming turns or batch confirmation) or `"FINALIZE"` (terminal audit and summary drain)
-     - `triage_decisions`: Ordered list of decision records with `finding_id`, `severity`, `summary_hazard`, `reporting_lens`, `table_name`, `disposition`, `resolution`, `target_section`, `invariant`, `target_cut` (empty list `[]` for `action: "FINALIZE"`).
-2. **Single-Writer Serialization & Sequential Execution**:
+     - `subsystem_slug`: Target cut slug or JSON `null`
+     - `action`: `"MUTATE"` (include `batch_id`) or `"FINALIZE"` (terminal audit)
+     - `triage_decisions`: Ordered list of decision records with `finding_id`, `severity`, `summary_hazard`, `reporting_lens`, `table_name`, `disposition`, `resolution`, `target_section`, `invariant`, `target_cut` (empty list `[]` for `action: "FINALIZE"`). Send `DEFERRED_TO_CUT` with the slug in `target_cut`.
+2. **Single-Writer Serialization**:
    * All mutations across `goldfish_architect_report.md`, `architecture_triage_log.md`, and `architecture_brief.md` are strictly serialized: at most one `sdd-egm-remediator-architect` runs at a time (`0 <= C_active <= 1`).
    * On every `MUTATE` turn, `sdd-egm-remediator-architect` executes fresh disk re-reads of `goldfish_architect_report.md`, `architecture_triage_log.md`, and `architecture_brief.md`, updates `Disposition` and `Resolution / Invariant` across the active iteration's 4 report tables in `goldfish_architect_report.md` (preserving prior iterations untouched), appends a row to `architecture_triage_log.md` for every triage decision except `Minor Formatting` decisions and `REJECTED` relitigations (mapping `reporting_lens` directly into Column 4), updates Section 5 and the Section 3 Mermaid DAG of `architecture_brief.md`, renders deferred findings as `[DEFERRED_TO_CUT: <target_cut>]` in the report and the triage log, and emits `TurnAcknowledgment`.
-   * **Single In-Flight Remediation (`N_in_flight <= 1`)**:
-     - The orchestrator dispatches remediation for Finding k (`action: "MUTATE"`) and waits for its `TurnAcknowledgment` before presenting Finding k+1 to the engineer.
-     - The orchestrator reads Finding k's `TurnAcknowledgment` from the remediator's reply:
-       - **Happy Path (`status: "ACK"`)**: Proceed. Render Finding k+1 and collect the engineer's decision.
-       - **Contradiction / Conflict Halt (`status: "SECONDARY_DECISION_REQUIRED"` or `"EXECUTION_FAILURE"`)**: Halt immediately. Surface Finding k's escalated conflict or failure details to the engineer in chat and resolve it before rendering Finding k+1.
-       - **Single-Writer Serialization Guard (`C_active <= 1`)**: Never dispatch concurrent mutating tasks to `sdd-egm-remediator-architect`. Each dispatch waits for the reply to the one before it.
-       - **Self-Contained Active-Finding Presentation (No Bare ACK Replies)**: If a `TurnAcknowledgment` (`status: "ACK"`) arrives from `sdd-egm-remediator-architect` while an open finding is still awaiting the engineer's decision, never emit a bare status reply like *"RSK-005 is saved; ready for your call on RSK-006 above"* that forces the engineer to scroll up. Either wait silently if the active finding was already displayed cleanly in the immediately preceding turn, or re-present the active finding in self-contained plain English (what is wrong, proposal, and recommendation).
-3. **Contradiction Stop-and-Ask Safety Bound & Override**:
-   * If `sdd-egm-remediator-architect` returns `status: "SECONDARY_DECISION_REQUIRED"` (e.g. dependency cycle, unknown cut slug, completed cut immutability conflict, build-order inversion, or contradictory interface contracts), halt immediately, present the escalated conflict details in chat, and solicit secondary developer instructions. Then launch a fresh `sdd-egm-remediator-architect` with the revised `ArchitectureRemediationTask`.
-   * For contradictory interface contracts where the engineer explicitly approves an override, re-dispatch the decision with `[OVERRIDE_CONTRADICTION]` included in the `resolution` string.
-   * If it returns `EXECUTION_FAILURE` because `architecture_triage_log.md` is missing, run the Stage 1 Triage Log Preflight command and re-dispatch the same decision.
-4. **Finalize Session**:
-   * When all triage decisions (including any concluding batch confirmation) have been processed, confirm that every `MUTATE` turn resolved cleanly with `status: "ACK"`.
-   * Launch a fresh `sdd-egm-remediator-architect` with an `ArchitectureRemediationTask` (`action: "FINALIZE"`, `triage_decisions: []`), and append the `TurnAcknowledgment` replies collected in this session so that it can aggregate them.
+   * **Pipelined Walkthrough (one writer, `N_in_flight <= 1`)**:
+     - Enqueue confirmed decisions in memory in confirmation order for this target and iteration. Skip identical duplicates; clarify conflicting edits to the same ID. Queued and in-flight IDs are pending, not saved. Exclude both from open questions and concluding proposals.
+     - When idle and neither paused nor blocked, immediately move all queued records into one `MUTATE`. Use fenced JSON and a fresh `batch_id` on every attempt, including pre-launch retries. Launch in the background when supported. While it runs, ask the next independent question in the same turn without waiting; keep collecting multiple answers. Never overlap writes. If background interaction is unavailable, wait for each result before asking. Wait on dependencies too.
+     - Only a `TurnAcknowledgment` with `status: "ACK"` from the active writer matching `batch_id` and all finding IDs exactly once in order confirms that batch. When neither paused nor blocked, immediately flush the next batch, even mid-question. Ignore stale replies from earlier attempts; a mismatched final reply for the active attempt is a failure. No bare ACK messages: stay silent or restate the active question fully. A timeout or launch notice is not completion; never duplicate pending work.
+     - On conflict, `EXECUTION_FAILURE`, malformed result or uncertain write, freeze questions and dispatch except for recovery. Preserve the active batch at the head. Hold later explicit answers separately behind it; clarify ambiguous replies. Surface affected IDs. Confirm the attempt has stopped and reconcile all target files. Never replay saved edits. Reconfirm decisions invalidated by changed premises.
+     - For saved IDs missing an ACK, send a separate read-only `MUTATE` (`verify_only: true`). For partial edits stop for human repair, then verify. Resume ordinary writes only after recovery: retry only the unapplied portion of the held batch before later decisions.
+     - On pause, stop all dispatch; distinguish saved, in-flight and queued IDs. On resume reconcile disk, check pending attempts and reconfirm uncertain or lost decisions. Never infer approval from silence.
+
+3. **Contradiction Stop-and-Ask**:
+   * On `SECONDARY_DECISION_REQUIRED` surface the conflict and ask for resolution. Correct the held batch in place before retrying. Only for an explicitly approved contract override, add `[OVERRIDE_CONTRADICTION]` to the affected resolution. Never override cycles, unknown cuts or completed-cut immutability.
+   * For a missing `architecture_triage_log.md` with confirmed zero writes, run Stage 1 Triage Log Preflight before resuming.
+
+4. **Drain & Finalize Session**:
+   * Drain the queue, including concluding batches. Require an empty queue, no active writer and matching ACKs for all confirmed decisions before `FINALIZE`. Await final `SUCCESS` before Stage 5, rerun or handoff.
+   * Launch a fresh `sdd-egm-remediator-architect` with an `ArchitectureRemediationTask` (`action: "FINALIZE"`, `triage_decisions: []`), including the verified `TurnAcknowledgment` replies for aggregation.
    * Ingest `### Remediation Summary` from `sdd-egm-remediator-architect`. If status is `SECONDARY_DECISION_REQUIRED` or `EXECUTION_FAILURE`, halt and surface the diagnostics before proceeding to Stage 5.
 
 ---

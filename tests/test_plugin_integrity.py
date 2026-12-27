@@ -394,6 +394,70 @@ def _dispatch_files(root):
   yield from (root / "agents").glob("sdd_egm_synthesizer_*.md")
 
 
+class WalkthroughQueueTest(unittest.TestCase):
+  """Check caller/worker contracts for both kinds of interactive review."""
+
+  def test_pipelined_walkthroughs_share_one_writer_protocol(self) -> None:
+    protocols = set()
+    for host in ("antigravity", "claude-code", "codex"):
+      plugin = harness_plugins.plugin_root(host)
+      for skill in ("sdd-egm-review", "sdd-egm-architect-review"):
+        with self.subTest(host=host, skill=skill):
+          text = (plugin / "skills" / skill / "SKILL.md").read_text(
+              encoding="utf-8"
+          )
+          self.assertNotIn("Sequential Walkthrough", text)
+          self.assertNotIn("without buffering", text)
+          self.assertNotIn("wait for its `TurnAcknowledgment`", text)
+          start = text.index("**Pipelined Walkthrough (one writer")
+          protocol = text[start:].split("\n\n", 1)[0]
+          protocols.add(protocol)
+          for phrase in (
+              "N_in_flight <= 1",
+              "in confirmation order",
+              "neither paused nor blocked",
+              "all queued records into one `MUTATE`",
+              "next independent question",
+              "background interaction is unavailable",
+              "matching `batch_id`",
+              "all finding IDs exactly once in order",
+              "freeze questions and dispatch",
+              "Never replay saved edits",
+              "verify_only: true",
+              "retry only the unapplied portion",
+          ):
+            self.assertIn(phrase, protocol)
+          drain = text.index("Require an empty queue", start)
+          self.assertIn('`action: "FINALIZE"`', text[drain:])
+          self.assertIn("Await final `SUCCESS`", text[drain:])
+          launch = text[text.index("### Stage 4:"):start]
+          if host == "antigravity":
+            self.assertIn("`send_message`", launch)
+          else:
+            self.assertIn("Launch a fresh", launch)
+            self.assertIn("Match its final reply to this launch", text)
+    self.assertEqual(len(protocols), 1)
+
+  def test_remediators_validate_and_acknowledge_the_whole_batch(self) -> None:
+    for host in ("antigravity", "claude-code", "codex"):
+      agents = harness_plugins.plugin_root(host) / "agents"
+      for role in ("design", "architect"):
+        with self.subTest(host=host, role=role):
+          path = agents / f"sdd_egm_remediator_{role}.md"
+          text = path.read_text(encoding="utf-8")
+          payload, reply = text.split("Turn Acknowledgment Response\n", 1)
+          self.assertIn('"batch_id":', payload)
+          self.assertIn('"batch_id":', reply)
+          self.assertIn("zero writes for the entire batch", payload)
+          self.assertIn("verify_only: true", payload)
+          self.assertIn("Make no edits", payload)
+          self.assertIn("independent conflicts in memory", payload)
+          self.assertIn("queued walkthrough decisions", payload)
+          self.assertIn("ordered list of all IDs exactly once", reply)
+          self.assertIn("never a partial ACK", reply)
+          self.assertNotIn("contains a single decision record", payload)
+
+
 class ReviewDispatchTest(unittest.TestCase):
   """Checks the instructions at both hops, not a live host's behavior."""
 

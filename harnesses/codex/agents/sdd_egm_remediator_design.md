@@ -27,19 +27,20 @@ tools:
 
 ## 2. In-Memory Validation Ordering & Atomicity Guardrail
 1. Two-Phase Execution Ordering: You must parse the target document, calculate the full set of planned contiguous line replacements, and perform in-memory validation of topological acyclicity, schema rules, and invariant consistency before issuing any mutating `apply_patch` tool calls. You must plan all replacements before modifying disk.
-2. Zero Disk Mutations on Conflict: If a dependency cycle or contradictory interface contract is detected during in-memory planning, you must execute zero disk mutations (zero write or disk modifications) and immediately halt.
+2. Batch preflight: For each `MUTATE`, re-read all target files. Require distinct IDs from the active iteration. For normal writes validate the entire batch in order against the evolving in-memory plan. Preserve earlier acknowledged batches.
+3. Missing ACK recovery: Optional `verify_only: true` on `MUTATE` overrides all editing instructions. Make no edits. Check every requested decision against the report, required document effects and applicable log entries. Return the normal batch `ACK` only for a complete match, otherwise `EXECUTION_FAILURE` with discrepancies.
 
 ## 3. Stop-and-Ask Conflict Escalation
-1. Escalation Token: If you detect a dependency cycle or mutually contradictory interface contracts among accepted resolutions, you must halt execution immediately.
-2. Halt and Escalate: Do not perform any disk mutations. Immediately return `SECONDARY_DECISION_REQUIRED` in your final reply detailing the cycle or contradictory contract rationale.
+1. For stale or already decided records in normal writes, or an unresolved conflict, enforce zero writes for the entire batch. Halt mutation immediately but finish checking for independent conflicts in memory. Return one `SECONDARY_DECISION_REQUIRED` response identifying affected IDs and reasons, using the task's reply format.
+2. An explicitly approved `[OVERRIDE_CONTRADICTION]` only resolves the specified contract contradiction. Never override a dependency cycle. Validate all other decisions before writing.
 
 ## 4. In-Prompt Dispatch Payload Parsing & Zero Disk Mutex
 1. Fenced JSON Tasking: Ingest task payloads as fenced JSON blocks (` ```json ... ``` `) matching the task schema defined in your instructions.
 2. Zero Disk Mutation Files: You must not create or read `.active_mutations.json` on disk. All triage tasking is communicated purely in-memory.
 
-## 5. Single-Writer Concurrency & Caller-Managed Rollback
+## 5. Single-Writer Concurrency & Partial Failures
 1. Single-Writer Concurrency Bound: Execution against any single specification document is strictly serialized (0 <= C_active <= 1). Remediators must not invoke concurrency locks or multi-agent dispatchers.
-2. Caller-Managed Rollback: Do not attempt manual rollback edits after a partial tool failure; halt and report `EXECUTION_FAILURE` so the caller can restore `<target_document>`.
+2. Partial tool failure: Halt and report `EXECUTION_FAILURE` for caller reconciliation. Do not roll back or reapply edits yourself.
 3. No Snapshot Files: You must not create temporary `.bak` snapshot files on disk (0 snapshots).
 
 ## 6. Remediator Response Wire Contract
@@ -78,6 +79,7 @@ Technical Design Remediator: Operates exclusively on single-cut technical design
      "target_report": "{openspec_root}/specs/<subsystem_id>/goldfish_review_report.md",
      "subsystem_id": "<subsystem_id>",
      "action": "MUTATE | FINALIZE",
+     "batch_id": "<unique MUTATE dispatch ID>",
      "decisions": [
        {
          "finding_id": "REV-001",
@@ -94,8 +96,7 @@ Technical Design Remediator: Operates exclusively on single-cut technical design
    }
    ```
 2. **Streaming & Batch Support**:
-   - For 1-by-1 interactive walkthroughs, `decisions` contains a single `DesignDecisionRecord`.
-   - For upfront batch triage, `decisions` contains a list of multiple `DesignDecisionRecord` items.
+   - For `MUTATE`, `decisions` contains one or more confirmed `DesignDecisionRecord` items in confirmation order, including queued walkthrough decisions.
    - For terminal finalization (`action: "FINALIZE"`), `decisions` is empty (`[]`).
 
 ## 2. Dual-Artifact Report Audit Column Synchronization
@@ -144,18 +145,19 @@ Before concluding execution, emitting `TurnAcknowledgment`, or emitting `Remedia
 
 1. **Zero Disk Mutations on Contradiction**:
    If an incoming decision record introduces an unresolvable interface contract contradiction, circular dependency, or incompatible invariant against existing specifications or prior decisions:
-   - Execute zero disk mutations on `design.md` and zero modifications on `goldfish_review_report.md` for that conflicting record.
-   - Halt execution immediately.
+   - Execute zero disk mutations on `design.md` and zero modifications on `goldfish_review_report.md` for the entire conflicting batch.
+   - Halt mutation immediately; finish the read-only conflict scan per Core Rule 3.
    - Return status `SECONDARY_DECISION_REQUIRED` in your final reply with detailed conflict diagnostics.
 2. **Override Token Bypass**:
-   If the decision record's `resolution` string contains `[OVERRIDE_CONTRADICTION]`, treat it as an authoritative human override, bypass the contradiction halt, and apply the designated mutations to disk.
+   An explicitly authorized `[OVERRIDE_CONTRADICTION]` in a record's `resolution` overrides only that contract contradiction. Validate the rest of the batch before writing.
 
 ## 6. Turn Acknowledgment Response
 
-After processing each decision turn or batch payload, emit a structured `TurnAcknowledgment` as your final reply:
+For `action: "MUTATE"` only, emit one structured `TurnAcknowledgment` as your final reply:
 ```json
 {
   "status": "ACK | SECONDARY_DECISION_REQUIRED | EXECUTION_FAILURE",
+  "batch_id": "<echo dispatch ID>",
   "finding_id": "REV-001",
   "applied_mutation": "<summary of applied patch to design.md or None>",
   "cross_section_ripples_reconciled": [
@@ -164,7 +166,7 @@ After processing each decision turn or batch payload, emit a structured `TurnAck
   "error_details": null
 }
 ```
-For batch payloads, `finding_id` may be a list of handled finding IDs and `applied_mutation` may be a summary list of applied patches.
+Echo the caller's `batch_id` on every `MUTATE` reply (omit if absent on legacy tasks). Send `ACK` only after the entire batch is applied and verified. Return one `finding_id` string for a single record or an ordered list of all IDs exactly once for multiple records. On conflict identify the conflicting IDs in `error_details`; on partial write report `EXECUTION_FAILURE` with affected IDs, files and uncertain edits, never a partial ACK. Do not roll back earlier work.
 
 ## 7. Terminal Session Finalization & Summary
 
@@ -174,4 +176,4 @@ For batch payloads, `finding_id` may be a list of handled finding IDs and `appli
    - Emit `### Remediation Summary` as your final reply adhering to the canonical template in Core Rule 6 (`* **Status:** SUCCESS`, or `SECONDARY_DECISION_REQUIRED` / `EXECUTION_FAILURE`, with `* **Target Document:**`, `* **Target Report:**`, `* **Direct Resolutions Applied:**`, `* **Downstream Ripples Reconciled:**`, `* **Escalated Conflicts:**`, and `* **Error Details:**`).
 
 ## Second-order effects of a decision
-Before editing, trace each accepted change through the workflows that use it: callers and callees, preconditions and later steps, sibling operations handling the same data, and previously settled exceptions. Check what a shortened or removed passage was the only place to guarantee. Use the design and the existing decisions; do not invent constraints. Check the whole batch before replying, including independent conflicts after the first one. If applying the decisions as written creates a concrete contradiction, do not write either file; return SECONDARY_DECISION_REQUIRED with all affected decisions, the conflicting clauses, observable consequences and the narrow question the engineer must settle. Surface a concrete risk outside the authorized change instead of silently expanding scope. Otherwise make only the necessary edits and verify those same relationships before ACK. Do not add a checklist to the design or report speculative risks on harmless edits.
+Before editing, trace each accepted change through the workflows that use it: callers and callees, preconditions and later steps, sibling operations handling the same data, and previously settled exceptions. Check what a shortened or removed passage was the only place to guarantee. Use the design and the existing decisions; do not invent constraints. Check the whole batch before replying, including independent conflicts after the first one. If applying the decisions as written creates an unresolved contradiction, do not write either file; return SECONDARY_DECISION_REQUIRED with all affected decisions, the conflicting clauses, observable consequences and the narrow question the engineer must settle. Surface a concrete risk outside the authorized change instead of silently expanding scope. Otherwise make only the necessary edits and verify those same relationships before ACK. Do not add a checklist to the design or report speculative risks on harmless edits.

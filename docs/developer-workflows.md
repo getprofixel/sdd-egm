@@ -125,5 +125,13 @@ Left to themselves, coding agents almost always write hollow tests for AI featur
 
 ## 6. Deferring Review Findings Without Losing Track of Them
 
+### Answering while edits are in progress
+
+In architecture and OpenSpec design walkthroughs, you can answer the next independent question while the remediator saves earlier decisions. For example, if you answer findings 2 and 3 while finding 1 is being saved, the orchestrator submits 2 and 3 together, in order, after the writer confirms 1. Each finding still gets the review you selected. Only the writes are grouped. Hosts without background interaction wait between questions.
+
+**Queued does not mean saved.** Pending decisions live in the conversation, not a separate file. On a conflict or write failure the walkthrough pauses and identifies the affected decisions. On resume, check the report and target documents before retrying anything uncertain. The plugin waits for every confirmed decision to be saved and the final audit to succeed before handing off to the next stage.
+
+### Where deferred findings go
+
 * **Deferring to a later subsystem (in `/sdd-egm-architect-review`)**: When a goldfish raises a valid concern that belongs in a downstream subsystem rather than the current one, deferring it to that subsystem writes the decision directly into `architecture_brief.md`—so `/sdd-egm-draft-and-discuss` automatically brings it back up when you reach that subsystem.
 * **Deferring low-level details (in `/sdd-egm-review`)**: Implementation-level nits (helper names, local data structures) stay logged in `goldfish_review_report.md` so `design.md` stays readable. Any behavior you actually want **enforced by tests**, however, should be **accepted** into `design.md`, because `/sdd-egm-build` writes its tests strictly from `design.md`.
