@@ -547,6 +547,24 @@ class _ValidateAgentFrontmatterTests:
       )
       self.assertEqual(self.lint.lint_document(design, check_structure=True), 1)
 
+  def test_section_4_slicing_ignores_fenced_headings(self):
+    """Ignores Section 4/5 headings placed inside fenced code blocks."""
+    with tempfile.TemporaryDirectory() as raw:
+      design = Path(raw) / "design.md"
+      design.write_text(
+          "---\nsdd_cut_archetype: module\nsdd_impl_status: NOT_STARTED\n---\n"
+          "## 3. Notes\n```markdown\n## 4. Fake\n## 5. End\n```\n"
+          "## 4. Deliverables\n### 4.1 Deliverable Status\n"
+          "| Done | Deliverable | Test Tier |\n| :--- | :--- | :--- |\n"
+          "| [ ] | `tools/a.py` | `unit` |\n\n"
+          "### 4.2 Traceability Matrix\n"
+          "| ID | Deliverable | Test Tier | Primary Verification |\n"
+          "| :--- | :--- | :--- | :--- |\n"
+          "| G-1 | `tools/a.py` | `unit` | Deterministic Assertion |\n",
+          encoding="utf-8",
+      )
+      self.assertEqual(self.lint.lint_document(design, check_structure=True), 0)
+
 
 class AntigravityValidateAgentFrontmatterTest(
     _ValidateAgentFrontmatterTests, unittest.TestCase

@@ -357,7 +357,8 @@ _ACRONYM_RE = re.compile(r"([A-Z]+)([A-Z][a-z])")
 _CALL_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
 _KWARG_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)")
 _IDENT_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\b")
-_HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+_HUNK_FULL_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+_P4_HEADER_RE = re.compile(r"^====\s+(.+?)#\d+\s+-\s+(.+?)\s+====\s*$")
 _SHELL_CMD_RE = re.compile(
     r"(?:^|[;|&]|\|\||&&|\$\(|\(|\b(?:if|elif|while|until|then|do|else|!)\s)"
     r"[ \t]*(?:[A-Za-z_][A-Za-z0-9_]*=[^ \t;]+[ \t]+)*"
@@ -1141,56 +1142,232 @@ def _fmt_sites(
   return ", ".join(shown) + extra if shown else "NONE"
 
 
-def split_unified_diff(diff_text: str) -> dict[str, str]:
-  """Splits a multi-file unified diff (e.g.
+def _unquote_git_path(path_text: str) -> str:
+  """Decodes a C-quoted git diff path, leaving unquoted paths unchanged."""
+  if not (
+      len(path_text) >= 2
+      and path_text.startswith('"')
+      and path_text.endswith('"')
+  ):
+    return path_text
+  escapes = {
+      "a": 7,
+      "b": 8,
+      "t": 9,
+      "n": 10,
+      "v": 11,
+      "f": 12,
+      "r": 13,
+      '"': 34,
+      "\\": 92,
+  }
+  inner = path_text[1:-1]
+  buf = bytearray()
+  index = 0
+  while index < len(inner):
+    if inner[index] == "\\" and index + 1 < len(inner):
+      nxt = inner[index + 1]
+      if nxt in escapes:
+        buf.append(escapes[nxt])
+        index += 2
+      elif (
+          nxt in "01234567"
+          and index + 3 < len(inner)
+          and all(ch in "01234567" for ch in inner[index + 1 : index + 4])
+      ):
+        buf.append(int(inner[index + 1 : index + 4], 8) & 0xFF)
+        index += 4
+      else:
+        buf.extend(nxt.encode("utf-8"))
+        index += 2
+    else:
+      buf.extend(inner[index].encode("utf-8"))
+      index += 1
+  return buf.decode("utf-8", errors="replace")
 
-  `git diff`) into {rel_path: diff}.
+
+def _iter_diff_events(diff_text: str):
+  """Yields (kind, line, hunk_match) tracking unified diff hunk line counts."""
+  rem_old = 0
+  rem_new = 0
+  in_hunk = False
+  for line in diff_text.splitlines():
+    if in_hunk and (rem_old > 0 or rem_new > 0):
+      if line.startswith("\\ "):
+        yield ("body", line, None)
+        continue
+      if line.startswith("-") and rem_old > 0:
+        rem_old -= 1
+        in_hunk = rem_old > 0 or rem_new > 0
+        yield ("body", line, None)
+        continue
+      if line.startswith("+") and rem_new > 0:
+        rem_new -= 1
+        in_hunk = rem_old > 0 or rem_new > 0
+        yield ("body", line, None)
+        continue
+      if (line.startswith(" ") or not line) and rem_old > 0 and rem_new > 0:
+        rem_old -= 1
+        rem_new -= 1
+        in_hunk = rem_old > 0 or rem_new > 0
+        yield ("body", line, None)
+        continue
+      in_hunk = False
+      rem_old = 0
+      rem_new = 0
+      yield ("malformed", line, None)
+      continue
+    hunk_match = _HUNK_FULL_RE.match(line)
+    if hunk_match:
+      rem_old = int(
+          hunk_match.group(2) if hunk_match.group(2) is not None else "1"
+      )
+      rem_new = int(
+          hunk_match.group(4) if hunk_match.group(4) is not None else "1"
+      )
+      in_hunk = rem_old > 0 or rem_new > 0
+      yield ("hunk", line, hunk_match)
+      continue
+    yield ("header", line, None)
+  if in_hunk and (rem_old > 0 or rem_new > 0):
+    yield ("malformed", "", None)
+
+
+def has_valid_unified_diff(diff_text: str) -> bool:
+  """Returns True when diff_text has at least one complete, consistent hunk."""
+  if not diff_text:
+    return False
+  hunks = 0
+  for kind, _, _ in _iter_diff_events(diff_text):
+    if kind == "malformed":
+      return False
+    if kind == "hunk":
+      hunks += 1
+  return hunks > 0
+
+
+def split_unified_diff(
+    diff_text: str, repo_root: Path | None = None
+) -> dict[str, str]:
+  """Splits a multi-file unified diff into {rel_path: diff}.
+
+  Supports git, standard unified, and Perforce ``====`` headers, tracks hunk
+  line counts so literal ``--- ``/``+++ `` lines inside hunks do not create
+  phantom files, and decodes C-quoted git paths.
+
+  Args:
+    diff_text: Raw multi-file unified diff text.
+    repo_root: Optional repository root used to relativize absolute paths.
+
+  Returns:
+    Mapping from normalized relative path to its concatenated diff text.
   """
   out: dict[str, list[str]] = {}
   cur_key: str | None = None
   cur_buf: list[str] = []
   pending_minus: str | None = None
+  p4_active = False
+  rem_old = 0
+  rem_new = 0
+  in_hunk = False
+  seen_hunk = False
+  resolved_root = repo_root.resolve() if repo_root is not None else None
 
   def _clean_path(raw: str) -> str:
-    p = raw.split("\t", 1)[0].strip()
-    if p.startswith(("a/", "b/")):
-      p = p[2:]
-    return p
+    cleaned = _unquote_git_path(raw.split("\t", 1)[0].strip())
+    if cleaned.startswith(("a/", "b/")):
+      cleaned = cleaned[2:]
+    if resolved_root is not None and cleaned and cleaned != "/dev/null":
+      try:
+        candidate = Path(cleaned)
+        if candidate.is_absolute():
+          cleaned = candidate.resolve().relative_to(resolved_root).as_posix()
+      except (OSError, ValueError):
+        pass
+    return cleaned
 
-  def _flush():
-    nonlocal cur_key, cur_buf
+  def _flush() -> None:
+    nonlocal cur_key, cur_buf, p4_active, seen_hunk, pending_minus, in_hunk
+    nonlocal rem_old, rem_new
     if cur_key and cur_buf:
       out.setdefault(cur_key, []).extend(cur_buf)
     cur_key = None
     cur_buf = []
+    p4_active = False
+    seen_hunk = False
+    pending_minus = None
+    in_hunk = False
+    rem_old = 0
+    rem_new = 0
 
-  lines = diff_text.splitlines(keepends=True)
-  for idx, line in enumerate(lines):
-    if line.startswith(("diff --git ", "diff -u ", "diff -r ")):
+  diff_lines = diff_text.splitlines(keepends=True)
+  for idx, line in enumerate(diff_lines):
+    stripped = line.rstrip("\r\n")
+    if in_hunk and (rem_old > 0 or rem_new > 0):
+      if stripped.startswith("\\ "):
+        cur_buf.append(line)
+        continue
+      if stripped.startswith("-") and rem_old > 0:
+        rem_old -= 1
+        in_hunk = rem_old > 0 or rem_new > 0
+        cur_buf.append(line)
+        continue
+      if stripped.startswith("+") and rem_new > 0:
+        rem_new -= 1
+        in_hunk = rem_old > 0 or rem_new > 0
+        cur_buf.append(line)
+        continue
+      if (
+          (stripped.startswith(" ") or not stripped)
+          and rem_old > 0
+          and rem_new > 0
+      ):
+        rem_old -= 1
+        rem_new -= 1
+        in_hunk = rem_old > 0 or rem_new > 0
+        cur_buf.append(line)
+        continue
+      in_hunk = False
+      rem_old = 0
+      rem_new = 0
+
+    if stripped.startswith(("diff --git ", "diff -u ", "diff -r ")):
       _flush()
-      pending_minus = None
       cur_buf = [line]
       continue
-    next_is_plus = idx + 1 < len(lines) and lines[idx + 1].startswith("+++ ")
-    if (
-        line.startswith("--- ")
-        and next_is_plus
-        and (
-            cur_key is None
-            or (cur_buf and not any(l.startswith("@@") for l in cur_buf))
-        )
-    ):
-      pending_minus = _clean_path(line[4:])
+    p4_match = _P4_HEADER_RE.match(stripped)
+    if p4_match:
+      _flush()
+      cur_key = _clean_path(p4_match.group(2).strip())
+      p4_active = True
+      cur_buf = [line]
+      continue
+    hunk_match = _HUNK_FULL_RE.match(stripped)
+    if hunk_match:
+      rem_old = int(
+          hunk_match.group(2) if hunk_match.group(2) is not None else "1"
+      )
+      rem_new = int(
+          hunk_match.group(4) if hunk_match.group(4) is not None else "1"
+      )
+      in_hunk = rem_old > 0 or rem_new > 0
+      seen_hunk = True
+      p4_active = False
       cur_buf.append(line)
       continue
-    if line.startswith("--- ") and next_is_plus and cur_key is not None:
-      _flush()
-      pending_minus = _clean_path(line[4:])
-      cur_buf = [line]
+    next_is_plus = idx + 1 < len(diff_lines) and diff_lines[idx + 1].startswith(
+        "+++ "
+    )
+    if stripped.startswith("--- ") and next_is_plus:
+      if cur_key is not None and seen_hunk:
+        _flush()
+      pending_minus = _clean_path(stripped[4:])
+      cur_buf.append(line)
       continue
-    if line.startswith("+++ ") and pending_minus is not None:
-      plus = _clean_path(line[4:])
-      cur_key = pending_minus if plus == "/dev/null" else plus
+    if stripped.startswith("+++ ") and pending_minus is not None:
+      plus = _clean_path(stripped[4:])
+      if not p4_active or not cur_key:
+        cur_key = pending_minus if plus == "/dev/null" else plus
       pending_minus = None
       cur_buf.append(line)
       continue
@@ -1202,11 +1379,12 @@ def split_unified_diff(diff_text: str) -> dict[str, str]:
 def hunk_ranges(diff_text: str) -> list[tuple[int, int]]:
   """Returns 1-based inclusive (start, end) new-file line ranges for diff hunks."""
   out: list[tuple[int, int]] = []
-  for line in diff_text.splitlines():
-    match = _HUNK_RE.match(line)
-    if match:
-      start = int(match.group(1))
-      count = int(match.group(2) or "1")
+  for kind, _, hunk_match in _iter_diff_events(diff_text):
+    if kind == "hunk" and hunk_match is not None:
+      start = int(hunk_match.group(3))
+      count = int(
+          hunk_match.group(4) if hunk_match.group(4) is not None else "1"
+      )
       out.append((start, start + max(count, 1) - 1))
   return out
 
@@ -1664,7 +1842,7 @@ def compute_read_plan(
     file_bytes = len(src.encode("utf-8")) if src is not None else 0
     diff = norm_diffs.get(rel, "")
     diff_bytes = len(diff.encode("utf-8")) if diff else 0
-    has_exact_diff = bool(diff and hunk_ranges(diff))
+    has_exact_diff = bool(diff and has_valid_unified_diff(diff))
     enc_bytes = (
         enclosing_changed_bytes(src, diff, def_ranges_by_file.get(rel, ()))
         if (src is not None and has_exact_diff)
@@ -2014,14 +2192,13 @@ def build_diff_index(
 
     minus_defs = set()
     plus_defs = set()
-    for line in diff.splitlines():
-      if line.startswith(("--- ", "+++ ")):
-        continue
-      hm = _HUNK_RE.match(line)
-      if hm:
-        st = int(hm.group(1))
-        cnt = int(hm.group(2) or "1")
+    for kind, line, hm in _iter_diff_events(diff):
+      if kind == "hunk" and hm is not None:
+        st = int(hm.group(3))
+        cnt = int(hm.group(4) if hm.group(4) is not None else "1")
         file_hunks[rel].append((st, st + max(cnt, 1) - 1))
+        continue
+      if kind != "body":
         continue
       if line.startswith("-"):
         body = strip_for_lang(line[1:], lang)
@@ -2407,12 +2584,15 @@ def main(argv: list[str] | None = None) -> int:
   diffs: dict[str, str] = {}
   if args.diff_file:
     for rel, dtxt in split_unified_diff(
-        args.diff_file.read_text(encoding="utf-8")
+        args.diff_file.read_text(encoding="utf-8", errors="replace"),
+        repo_root=root,
     ).items():
       diffs[_normalize_rel_path(rel)] = dtxt
   for item in args.diff_map:
     rel, dp = item.split("=", 1)
-    diffs[_normalize_rel_path(rel)] = Path(dp).read_text(encoding="utf-8")
+    diffs[_normalize_rel_path(rel)] = Path(dp).read_text(
+        encoding="utf-8", errors="replace"
+    )
 
   plan = (
       build_plan_from_args(args, root, prod_files, diffs)

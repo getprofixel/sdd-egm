@@ -19,7 +19,11 @@ description: 8-Goldfish technical design review swarm. Dispatches parallel speci
 
 # $sdd-egm-review: Concurrent 8-Goldfish Review Swarm & Executive Triage
 
-**Codex invocation & subagent dispatch**: Invoke this skill via `$sdd-egm-review` (or run `/skills` to pick it from the skills menu). Resolve `<plugin_root>` as the absolute directory 3 levels above this `SKILL.md` (`<plugin_root>/skills/sdd-egm-review/SKILL.md`). Launch each subagent this skill names via `spawn_agent` as a general-purpose subagent with fresh-context isolation: inspect the active `spawn_agent` schema and pass `fork_context: false` when `fork_context` is present or `fork_turns: "none"` when `fork_turns` is present (never inherit parent conversation turns), and when `task_name` is present pass a unique lowercase `task_name` on every spawn (for example `<agent_name>_1`, `<agent_name>_2`—never reuse a `task_name` in the same session). Begin every subagent prompt with: `"Read and follow your role persona in <plugin_root>/agents/<agent_name>.md (for example <plugin_root>/agents/sdd_egm_synthesizer_review.md; PluginRoot: <plugin_root>) before inspecting any target files."` Call `wait_agent` matching its active schema (`targets` in V1, or `{timeout_ms}` only in V2 where final replies arrive via `<inter_agent_message>`), read the subagent\'s final reply, and close it via `close_agent` when exposed.
+**Codex invocation & subagent dispatch**: Invoke `$sdd-egm-review` or select it in `/skills`. Resolve `<plugin_root>` three levels above this `SKILL.md`.
+
+* **Fresh context**: Use general-purpose `spawn_agent` with `fork_turns: "none"` (V2) or `fork_context: false` (V1), never both. Give every attempt a unique `task_name` when exposed (lowercase letters, digits and underscores). Start each prompt with `Read and follow <plugin_root>/agents/<agent_name>.md before inspecting targets. PluginRoot: <plugin_root>` using absolute paths. If fresh context is unavailable or workers must explicitly message and stop themselves, halt and explain the incompatibility.
+* **Model tiers**: Honor user choices. Where Codex requires explicit opt-in, inherit unless the user requests tiering. If `spawn_agent` accepts `model`, resolve a lighter ID once from the live catalog (`list_agent_models` if needed and available). Use the user's listed lighter model or, if unspecified, a clearly lighter fast coding model (prefer `gpt-6.2-sol` under Astra). If unavailable, uncertain or opted out, inherit. Pass `LighterModel: <id>` to each synthesizer in its preamble only when selected. Use that ID as `model` only on `sdd_egm_remediator_design` spawns, including `MUTATE` and `FINALIZE`; omit it otherwise. Never pass a tier label or override effort. Disclose fallback; retry without the model only after a confirmed pre-launch model rejection.
+* **Completion**: Use `wait_agent` when available (`targets` in V1; only `timeout_ms` in V2), otherwise await host notifications. A launch acknowledgement, progress message, timeout, user input or another job's result is not completion. Wait for this attempt’s final reply before advancing. Never retry pending work or use a stale report. Stop on terminal failure. Close finished threads via `close_agent` when exposed.
 
 **Usage:** `$sdd-egm-review [subsystem_id or filesystem_path]`
 
@@ -107,7 +111,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
        "InitialFindingIdSeed": 1
      }
      ```
-   * State in chat that the review swarm is running before you launch `sdd_egm_synthesizer_review` via `spawn_agent`, then wait for it to finish with `wait_agent` (and close it via `close_agent` when exposed).
+   * State in chat that the review swarm is running before you launch `sdd_egm_synthesizer_review` via `spawn_agent`, then wait for its matching final reply per **Completion**.
 
 ---
 
@@ -171,8 +175,8 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * Triage state is maintained directly between `goldfish_review_report.md` on disk and in-memory `DesignDecisionRecord` payloads dispatched to `sdd_egm_remediator_design`.
 
 3. **Delegation to `sdd_egm_remediator_design` & Sequential Execution**:
-   * Launch a fresh `sdd_egm_remediator_design` via `spawn_agent` for each `DesignRemediationTask` envelope (`action: "MUTATE"` and `decisions: [...]`), wait via `wait_agent` for its final reply, and close it via `close_agent` when exposed.
-   * **Mandatory Remediator Delegation (Pre-Registered Hidden Subagent)**: In OpenSpec Cut Mode, `sdd_egm_remediator_design` runs as a fresh-context `spawn_agent` subagent (`fork_context: false` or `fork_turns: "none"`, reading `<plugin_root>/agents/sdd_egm_remediator_design.md`)—invoke it directly via `spawn_agent`, and NEVER bypass delegation to edit `design.md` or `goldfish_review_report.md` directly.
+   * Launch a fresh `sdd_egm_remediator_design` via `spawn_agent` for each `DesignRemediationTask` envelope (`action: "MUTATE"` and `decisions: [...]`), and wait for its matching final reply per **Completion**.
+   * **Mandatory Remediator Delegation**: In OpenSpec Cut Mode, `sdd_egm_remediator_design` runs as a fresh-context `spawn_agent` subagent (`fork_context: false` or `fork_turns: "none"`, reading `<plugin_root>/agents/sdd_egm_remediator_design.md`)—invoke it directly via `spawn_agent`, and NEVER bypass delegation to edit `design.md` or `goldfish_review_report.md` directly.
    * `sdd_egm_remediator_design` executes fresh disk re-reads of `goldfish_review_report.md`, updates triage columns (`Disposition`, `Resolution / Invariant`), updates `design.md` with targeted line edits, reconciles cross-section ripples live on disk, and emits `TurnAcknowledgment`.
    * **Single In-Flight Remediation (`N_in_flight <= 1`)**:
      - The orchestrator dispatches remediation for Finding k and waits for its `TurnAcknowledgment` before presenting Finding k+1 to the user.

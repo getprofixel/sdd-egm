@@ -186,21 +186,96 @@ def _is_data_row(line: str) -> bool:
   return _normalize_id(cells[0]) != _normalize_id(_cells(TABLE_HEADER)[0])
 
 
+_DECISION_COL_PATTERNS = (
+    re.compile(r"\b(?:finding|id)\b", re.IGNORECASE),
+    re.compile(r"\b(?:sev|severity)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:hazard|summary|risk|issue|title|finding)\b", re.IGNORECASE
+    ),
+    re.compile(r"\b(?:lens|reporting|contributing|source)\b", re.IGNORECASE),
+    re.compile(r"\b(?:disposition|status|decision)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:resolution|invariant|safeguard|rationale|proposal|target|action|notes?)\b",
+        re.IGNORECASE,
+    ),
+)
+_HEADERLESS_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*-\d+")
+
+
+def _is_decision_header(cells: Sequence[str]) -> bool:
+  """Returns True when cells match the 6-column triage decision header."""
+  if len(cells) != len(_DECISION_COL_PATTERNS):
+    return False
+  return all(
+      pat.search(cell.strip().strip("`*_").strip())
+      for pat, cell in zip(_DECISION_COL_PATTERNS, cells)
+  )
+
+
+def _normalize_row(line: str) -> Tuple[str, ...]:
+  """Returns whitespace-normalized cells (with backticks stripped from ID)."""
+  cells = _cells(line)
+  return tuple(
+      re.sub(r"\s+", " ", c.strip().strip("`").strip())
+      if i == 0
+      else re.sub(r"\s+", " ", c.strip())
+      for i, c in enumerate(cells)
+  )
+
+
+def _find_conflicts(log_text: str, rows: Sequence[str]) -> List[str]:
+  """Returns diagnostics for duplicate IDs with differing normalized cells."""
+  existing: Dict[str, Tuple[Tuple[str, ...], str]] = {}
+  for line in log_text.split("\n"):
+    if not _is_data_row(line):
+      continue
+    fid = _normalize_id(_cells(line)[0])
+    existing.setdefault(fid, (_normalize_row(line), line.strip()))
+  seen_incoming: Dict[str, Tuple[Tuple[str, ...], str]] = {}
+  conflicts: List[str] = []
+  for row in rows:
+    fid = _normalize_id(_cells(row)[0])
+    norm = _normalize_row(row)
+    if fid in existing and existing[fid][0] != norm:
+      conflicts.append(
+          f"Conflict for Finding ID '{fid}': triage log has "
+          f"{existing[fid][1]!r} but brief has {row.strip()!r}. "
+          "Both files left unchanged."
+      )
+    elif fid in seen_incoming and seen_incoming[fid][0] != norm:
+      conflicts.append(
+          f"Conflict for duplicate Finding ID '{fid}' inside brief: "
+          f"{seen_incoming[fid][1]!r} vs {row.strip()!r}. "
+          "Both files left unchanged."
+      )
+    else:
+      seen_incoming.setdefault(fid, (norm, row.strip()))
+  return conflicts
+
+
 def _movable_rows(block: List[str]) -> Optional[List[str]]:
   """Returns the decision rows of a Section 4 table, or None if it must stay.
 
   Args:
-    block: The lines of one table, including rows continued on lines that
-      start with ':'.
+    block: The lines of one table, including rows continued on lines that start
+      with ':'.
 
   Returns:
-    The data rows when every row is one line with as many cells as the log's
-    table, else None. The header (the row above the separator) is not a data
-    row.
+    The data rows when every row is one line matching the log's 6-column
+    decision header (or headerless rows starting with a finding ID), else None.
   """
   width = len(_cells(TABLE_HEADER))
   if any(
       not _is_table_line(line) or len(_cells(line)) != width for line in block
+  ):
+    return None
+  sep_indices = [i for i, line in enumerate(block) if _is_separator_row(line)]
+  if sep_indices:
+    first_sep = sep_indices[0]
+    if first_sep == 0 or not _is_decision_header(_cells(block[first_sep - 1])):
+      return None
+  elif not block or not all(
+      _HEADERLESS_ID_RE.match(_normalize_id(_cells(line)[0])) for line in block
   ):
     return None
   rows = []
@@ -237,32 +312,55 @@ def split_brief(brief_text: str) -> BriefSplit:
     unchanged.
   """
   lines = brief_text.split("\n")
-  start = next(
-      (i for i, line in enumerate(lines) if _SECTION_4_RE.match(line)), None
-  )
+  start = None
+  end = len(lines)
+  fence_char: Optional[str] = None
+  fence_len = 0
+  for i, line in enumerate(lines):
+    fence_match = _FENCE_RE.match(line)
+    if fence_match:
+      marker = fence_match.group(1)
+      if fence_char is None:
+        fence_char, fence_len = marker[0], len(marker)
+      elif marker[0] == fence_char and len(marker) >= fence_len:
+        fence_char = None
+        fence_len = 0
+      continue
+    if fence_char is not None:
+      continue
+    if start is None and _SECTION_4_RE.match(line):
+      start = i
+    elif start is not None and _NUMBERED_SECTION_RE.match(line):
+      end = i
+      break
   if start is None:
     return BriefSplit(brief_text, [], SECTION_MISSING, 0)
   if not _DECISION_HEADING_RE.search(lines[start]):
     return BriefSplit(brief_text, [], SECTION_OTHER, 0)
-  end = next(
-      (
-          i
-          for i in range(start + 1, len(lines))
-          if _NUMBERED_SECTION_RE.match(lines[i])
-      ),
-      len(lines),
-  )
   body = lines[start + 1 : end]
   rows = []
   kept = []
   tables_left = 0
   index = 0
+  fence_char = None
+  fence_len = 0
   while index < len(body):
     line = body[index]
-    if not _is_table_line(line):
+    fence_match = _FENCE_RE.match(line)
+    if fence_match:
+      marker = fence_match.group(1)
+      if fence_char is None:
+        fence_char, fence_len = marker[0], len(marker)
+      elif marker[0] == fence_char and len(marker) >= fence_len:
+        fence_char = None
+        fence_len = 0
+      kept.append(line)
+      index += 1
+      continue
+    if fence_char is not None or not _is_table_line(line):
       # A line that links to the log is an earlier pointer, whatever its
       # wording.
-      if _LOG_LINK not in line:
+      if fence_char is not None or _LOG_LINK not in line:
         kept.append(line)
       index += 1
       continue
@@ -353,6 +451,10 @@ def sync(brief_path: Path, check: bool = False) -> Tuple[int, List[str]]:
     log_text = new_log_text(brief_text)
     log_created = True
     messages.append(f"Create {LOG_NAME}.")
+
+  conflicts = _find_conflicts(log_text, split.rows)
+  if conflicts:
+    return 1, conflicts
 
   new_log, added = merge_rows(log_text, split.rows)
   if split.rows:
@@ -602,6 +704,11 @@ def _collect_report_files(
     elif path.is_dir():
       for candidate in sorted(path.rglob("*.md")):
         if candidate.name in REPORT_FILENAMES and candidate.is_file():
+          if candidate.name == LOG_NAME and (
+              (candidate.parent / "goldfish_architect_report.md").is_file()
+              or (candidate.parent / "goldfish_brainstorm_report.md").is_file()
+          ):
+            continue
           resolved = candidate.resolve()
           if resolved not in seen:
             seen.add(resolved)

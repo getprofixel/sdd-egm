@@ -19,7 +19,7 @@ description: Automated test-driven code implementation engine. Converts approved
 
 # /sdd-egm:sdd-egm-build: Red-Green TDD Engine & SHA-256 Test Lock
 
-**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-red-implementer`). Each `Agent` call returns the subagent's final reply; wait for it before you continue.
+**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-red-implementer`). Keep the named agent's model. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply, returned directly or by background notification, before reading its report, retrying or starting dependent work. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On terminal failure, report the missing result rather than assuming success.
 
 **Usage:** `/sdd-egm:sdd-egm-build <subsystem_id>`
 
@@ -79,7 +79,7 @@ The `/sdd-egm:sdd-egm-build` skill orchestrates the offline Red-Green Test-Drive
    * The plugin root is `${CLAUDE_PLUGIN_ROOT}`. In the files under `references/`, `<plugin_root>` means this path.
    * Inspect `{openspec_root}/specs/<subsystem_id>/design.md`. Halt with an actionable error if `design.md` is missing. (`design.md` is the sole normative contract.)
    * Detect workspace VCS (check `.jj` **before** `.git` so colocated Jujutsu repos use `jj`: `jj` via `.jj`, else `git` via `.git` / `git rev-parse --is-inside-work-tree`, else `hg` via `.hg`, else `none`—no VCS is required; preserve the engineer's configured VCS identity) and bind three path-scoped VCS helpers used across Steps 2–5:
-     - `commit_files(<files>, <msg>)`: `jj`: `jj commit <files> -m <msg>`; `git`: `git add <files> && git commit --no-verify -m <msg>`; `hg`: `hg commit <files> -m <msg>`; `none`: no-op (`.test_lock.json.backup/` serves as baseline).
+     - `commit_files(<files>, <msg>)`: `jj`: `jj commit <files> -m <msg>`; `git`: `git add -- <files> && git commit --no-verify --only -m <msg> -- <files>`; `hg`: `hg commit -A <files> -m <msg>`; `none`: no-op (`.test_lock.json.backup/` serves as baseline).
      - `amend_files(<files>)`: `jj`: `jj squash <files>`; `git`: `git add <files> && git commit --amend --no-edit --no-verify --only -- <files>`; `hg`: `hg amend <files>`; `none`: no-op.
      - `changed_files()`: `jj`: `jj diff --name-only`; `git`: union of `git diff --name-only HEAD` and `git ls-files --others --exclude-standard`; `hg`: `hg status --modified --added --unknown --no-status`; `none`: active `<target_production_files>` and `<target_test_files>`.
    * When starting a fresh cut (and NOT entering the `EVAL_PENDING` Resume / Promotion Fast-Path below), clear any stale `.test_lock.json` remaining in workspace root or subsystem directory from prior runs via `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.

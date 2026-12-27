@@ -706,17 +706,27 @@ def compute_health(
     captured_err = io.StringIO()
     with contextlib.redirect_stderr(captured_err):
       lint_code = concordance_lint.lint_document(
-          doc, docroot=docroot, check_structure=True
+          doc, docroot=workspace_root, check_structure=True
       )
     if lint_code != 0:
       for line in captured_err.getvalue().splitlines():
         if line.strip():
           broken_refs.append(line.strip())
 
-  # Check .test_lock.json in workspace root and docroot parent (deduplicated).
+  # Check .test_lock.json in workspace root, docroot parent, and (for
+  # <subproject>/docs/openspec) the subproject root inside workspace_root.
+  lock_bases: List[Path] = [workspace_root, docroot.parent]
+  if docroot.name == "openspec" and docroot.parent.name == "docs":
+    subproject_root = docroot.parent.parent
+    try:
+      if subproject_root.resolve().is_relative_to(workspace_root.resolve()):
+        lock_bases.append(subproject_root)
+    except OSError:
+      pass
+  lock_script = Path(__file__).resolve().parent / "sdd_egm_test_lock.py"
   lock_candidates: List[Path] = []
   seen_lock_paths: Set[Path] = set()
-  for base in (workspace_root, docroot.parent):
+  for base in lock_bases:
     candidate = base / ".test_lock.json"
     resolved = candidate.resolve()
     if resolved not in seen_lock_paths:
@@ -730,8 +740,7 @@ def compute_health(
       else:
         stale_locks.append(str(lock_path))
         remediations.append(
-            "python3 scripts/sdd_egm_test_lock.py unlock --lock-file"
-            f" {lock_path}"
+            f'python3 "{lock_script}" unlock --lock-file "{lock_path}"'
         )
 
   if orphaned_dirs:

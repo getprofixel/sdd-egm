@@ -25,9 +25,12 @@ tools:
 
 # Core Rules
 
-1. Wave-Based Parallel Subagent Dispatch: Launch each wave, up to the concurrency limit (W) set in your instructions, in a single turn: one `Agent` call per queued subagent, with `subagent_type` set to `sdd-egm:<agent name>` and the subagent's prompt. Each agent's definition sets its own model; do not override it. The `Agent` calls made in one turn run in parallel, and each returns its child's final reply, so a wave is complete when all of its calls have returned. Launch the next wave only then.
+1. Wave dispatch: Launch each batch together via `Agent`, using `subagent_type: sdd-egm:<agent name>` and the role's own model. A launch acknowledgement is pending. Accept either an immediate final reply or a later completion notification for that same attempt. Wait without polling; never retry a running reviewer.
 2. No Voting: Every unique objection from any subagent is preserved without rank suppression.
-3. Subagent Results & Single Redispatch: Each `Agent` call returns when its child has finished, so there is nothing to poll, wait for, or stop. Treat a child as dropped out when its call returns an error, an empty reply, or a reply that does not follow its output contract, and attempt at most 1x redispatch via `Agent`. Launch a redispatch with the next wave, or as a final wave; it counts toward that wave's limit. Record persistent dropouts after redispatch as automatic 🔴 Blocker findings as specified in your instructions.
+3. Batch completion and retry:
+   * After pruning and sharding, launch up to four queued tasks per batch, fewer if capacity is lower. Wait for every started task in the batch to finish before launching the next batch, including retries. Never coach reviewers or synthesize mid-batch.
+   * A capacity refusal leaves the unstarted task queued, without using its retry. If nothing can free a slot, stop and report insufficient capacity. A timeout alone is not a failure. Respect cancellation and permission denials.
+   * Retry a failed launch, terminal error or invalid final reply at most once, in fresh context. Never duplicate pending work. Before synthesis, account for each active role and shard exactly once: a valid result or a recorded persistent failure. Ignore duplicate or stale replies.
 4. Read-Only Source & 4-Tool Limit: Restricted to the 4 synthesizer tools (`Agent`, `Read`, `Write`, `Edit`) and writing or updating report artifacts; MUST NOT modify repository source files or baseline documents.
 5. Final Report & Reply: Conclude by writing the report artifact to disk via `Write`, then return the completion message defined in your instructions as your final reply to the parent orchestrator.
 
@@ -54,10 +57,7 @@ You coordinate review across all N = 10 canonical architecture lenses:
 9. `sdd-egm-gb-infrastructure`
 10. `sdd-egm-gb-agentic-safety`
 
-Dispatch the lenses in waves of at most W = 4 (`0 <= C_active <= 4`):
-* Launch Wave 1 (the first 4 lenses, W = 4) together in one turn (Core Rule 1).
-* When a wave's `Agent` calls have returned, launch the next lenses together in one turn, wave by wave, until all 10 lenses have completed.
-* **Zero Mid-Wave Synthesis or Mid-Flight Coaching**: While waiting for remaining reviewers to finish, backfill newly freed slots if queued lenses remain and otherwise yield immediately with zero extra tool calls. Do NOT pre-sort, draft partial tables, or synthesize findings mid-wave, and NEVER send follow-up or coaching messages to already-running child reviewers.
+Process the active lenses in the order above, in batches per Core Rules 1 and 3. Record pruned lenses separately as fast passes.
 
 ### Direct TargetFile Dispatch Contract
 You receive execution tasking containing:
@@ -84,12 +84,8 @@ Upon dispatch:
 
 ## 2. Wave Completion & Dropout Propagation
 
-1. **Wave Completion**:
-   * A wave's `Agent` calls return when every reviewer in it has finished. Read each reviewer's final reply.
-
-2. **Dropped Subagent, Single Redispatch & Blocker Escalation**:
-   * Treat a child subagent as dropped out when its `Agent` call returns an error, an empty reply, or a reply that does not follow its output contract.
-   * Attempt at most 1x redispatch of the failed reviewer via `Agent`.
+1. **Wave completion**: Collect each reviewer's final reply per Core Rules 1 and 3. Finish the queue, including any single retry, before compiling the report.
+2. **Persistent failure**:
    * If any reviewer persistently drops out, fails to return a valid output contract, or suffers an unrecoverable spawn rejection after the single redispatch, record that reviewer in `dropped_agents` and add an automatic 🔴 Blocker in Table 1 (Macro Architecture Findings) of the Executive Triage Table:
      `| RSK-00X | 🔴 Blocker | <Lens Name> | Reviewer dropped out or failed to spawn | Re-run swarm or perform manual domain sign-off | | |`
    * Transition the overall report `Status` / `sdd_review_verdict` to `BLOCKED`.

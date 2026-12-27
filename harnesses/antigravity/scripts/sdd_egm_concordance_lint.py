@@ -654,10 +654,25 @@ def _validate_design_structure(
         f" must be one of {sorted(VALID_IMPL_STATUSES)}, got {impl_status!r}]"
     )
 
-  # Slice Section 4.1 and Section 4.2 within Section 4.
+  # Slice Section 4.1 and Section 4.2 within Section 4 (ignoring fenced blocks).
   sec4_lines: List[str] = []
   in_sec4 = False
+  in_fence = False
+  fence_char = ""
+  fence_len = 0
   for line in lines:
+    fence_match = _FENCE_RE.match(line)
+    if fence_match:
+      marker = fence_match.group(1)
+      if not in_fence:
+        in_fence = True
+        fence_char = marker[0]
+        fence_len = len(marker)
+      elif marker[0] == fence_char and len(marker) >= fence_len:
+        in_fence = False
+      continue
+    if in_fence:
+      continue
     if re.match(r"^##\s+4(?:\.|\s)", line):
       in_sec4 = True
       continue

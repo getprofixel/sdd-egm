@@ -369,6 +369,60 @@ class _WorkspaceStatusTests:
     data = json.loads(proc.stdout)
     self.assertEqual(data["status"], "PASS")
 
+  def test_health_uses_workspace_root_and_finds_subproject_lock(self):
+    """Checks workspace-root links, subproject locks, and quoted unlock path."""
+    with tempfile.TemporaryDirectory() as raw:
+      ws_root = Path(raw).resolve()
+      (ws_root / "README.md").write_text("# Root\n", encoding="utf-8")
+      sub_doc = ws_root / "sub" / "docs" / "openspec"
+      _write_cut_design(sub_doc, "cut_a", impl_status="NOT_STARTED")
+      design = sub_doc / "specs" / "cut_a" / "design.md"
+      design.write_text(
+          design.read_text(encoding="utf-8")
+          + "\nSee [README](../../../../../README.md).\n",
+          encoding="utf-8",
+      )
+      (sub_doc / "architecture_brief.md").write_text(
+          "---\nsdd_system: demo\nsdd_status: HARDENED\n---\n"
+          "## 1. Architecture & Invariants\n* `CINV-1`: Demo.\n"
+          "## 3. Map\n```mermaid\nflowchart TD\n  cut_a\n```\n"
+          "## 4. Review Decisions\nNone.\n"
+          "## 5. Candidate Subsystem Cuts\n### Cut: `cut_a`\n"
+          "* **Archetype:** `module`\n* **Depends on:** None\n"
+          "* **Upholds:** `CINV-1`\n",
+          encoding="utf-8",
+      )
+      (ws_root / "sub" / ".test_lock.json").write_text("{}", encoding="utf-8")
+      buf = io.StringIO()
+      with contextlib.redirect_stdout(buf):
+        self.ws_status.main([
+            "--mode",
+            "health",
+            "--docroot",
+            str(sub_doc),
+            "--workspace-root",
+            str(ws_root),
+            "--json",
+        ])
+      payload = json.loads(buf.getvalue())
+      self.assertEqual(payload.get("broken_cross_references", []), [])
+      self.assertTrue(
+          any(
+              "sub/.test_lock.json" in item
+              for item in payload.get("stale_test_locks", [])
+          )
+      )
+      lock_script = (
+          Path(self.ws_status.__file__).resolve().parent
+          / "sdd_egm_test_lock.py"
+      )
+      self.assertTrue(
+          any(
+              f'"{lock_script}"' in item
+              for item in payload.get("remediations", [])
+          )
+      )
+
 
 class AntigravityWorkspaceStatusTest(_WorkspaceStatusTests, unittest.TestCase):
   HARNESS = "antigravity"
