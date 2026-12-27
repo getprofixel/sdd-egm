@@ -46,11 +46,15 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         lenses operating in isolated context windows with zero conversational
         history to eliminate context pollution, confirmation bias, and
         hallucinated compromises. Grounded in the **8-skill, 37-subagent**
-        (`8 skills` and `37 subagents`) architecture. The 19 inherited roles
-        use the Codex subagent default or parent model. The 16 lighter reviewers
-        and 2 document remediators can use a listed fast model (`gpt-6.2-sol`
-        under Astra) via `spawn_agent.model`. Respect user choices and host
-        opt-in rules; inherit if unavailable. No effort is pinned.
+        (`8 skills` and `37 subagents`) architecture. Both implementers inherit.
+        The four synthesizers request the lighter model at `xhigh` only when
+        they can explicitly restore the current main model and effort for the
+        13 heavy reviewers; otherwise both levels inherit.
+        With a listed lighter model (prefer `gpt-6.2-sol` under Astra), request
+        `high` for 16 reviewers and `xhigh` for the 2 document remediators
+        (`high` if Extra High is unavailable). Honor user choices and host
+        opt-in rules. Omit unsupported effort; without a lighter model omit both
+        overrides.
 2. **Design as the Single Contract**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
    * `$sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Deliverable Status table (Section 4).
@@ -62,7 +66,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 4.  **8-Goldfish Subsystem Design Review**:
     *   Concurrent macro architecture, execution grounding, and operability
         reviews with domain veto power to eliminate architectural oversights,
-        dispatched in parallel waves via `spawn_agent` (`fork_context: false` or `fork_turns: "none"`, reading `<plugin_root>/agents/<role>.md`), waiting for matching final replies (`wait_agent` and `close_agent` when available).
+        dispatched with rolling concurrency via `spawn_agent` (`fork_context: false` or `fork_turns: "none"`, reading `<plugin_root>/agents/<role>.md`), waiting for matching final replies (`wait_agent` and `close_agent` when available).
 5.  **Two-Phase TDD Audits & Fresh-Worker Lifecycle**:
     *   Pre-Green Test Audit: `sdd_egm_red_implementer` generates failing tests
         from `design.md`, audited by the 4-lens Test Audit Swarm
@@ -72,8 +76,10 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         `sdd_egm_code_auditor_eval_rigor`), followed by SHA-256 test locking
         (`scripts/sdd_egm_test_lock.py`) before production code is authored.
     *   Post-Green Code Audit: `sdd_egm_green_implementer` implements minimal
-        production code under test write-locks (every Green turn runs in a fresh `sdd_egm_green_implementer`, which receives the 4-Part Handover Context after its first turn; Step 5 behavioral repair rounds first add regression tests via a fresh `sdd_egm_red_implementer`),
-        followed by the 7-lens Code Critic Swarm
+        production code under test write-locks. Reuse the same role's worker
+        for inner-loop repairs when supported, otherwise use a fresh worker
+        with a handover. Step 5 repair rounds start fresh. The 7-lens Code
+        Critic Swarm reviews the implementation after Green
         (`sdd_egm_synthesizer_code_critic`).
 
 ---

@@ -18,8 +18,10 @@
 
 Invoke skills with `$sdd-egm-<skill>` or select one in `/skills`.
 
-* **Cannot launch nested reviewers**: Check that subagents are enabled and the model supports delegation. For a four-reviewer batch, try `[agents]` with `max_concurrent_threads_per_session = 6` and `max_depth = 2` (V1 only). See [setup and legacy settings](../README.md#install--setup). A capacity refusal queues the job; a wait timeout alone does not mean a reviewer failed.
+* **Cannot launch nested reviewers**: Check that subagents are enabled and the model supports delegation. For four concurrent reviewers, try `[agents]` with `max_concurrent_threads_per_session = 6` and `max_depth = 2` (V1 only). See [setup and legacy settings](../README.md#install--setup). A capacity refusal queues the job; a wait timeout alone does not mean a reviewer failed.
 * **All reviewers use the same model**: Check that `spawn_agent` exposes `model`, the requested lighter model is listed and the host allows the override. Explicitly request the lighter tier when required. Otherwise inheritance is expected. A global `default_subagent_model` affects inherited roles too.
+* **Synthesizer stays on the main model**: This is expected if the current model ID or effort is unknown, if either launch level lacks the required overrides, or if the lighter model cannot run at Extra High. A model catalog alone cannot identify the active effort. An explicit request does not bypass these checks.
+* **Lighter agents use the default effort**: Check whether `spawn_agent` exposes `reasoning_effort` and the current catalog lists the requested level for that model. Lighter reviewers request High and remediators request Extra High. Missing support or an explicit preference can change the effective level.
 * **Incompatible dispatch**: Use a host with fresh-context launches and automatic final-result delivery. Do not continue a blind review with parent history or treat missing results as a clean pass.
 
 * **Workflow Guides**: [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) · [**Command Cheatsheet**](cheatsheet.md)

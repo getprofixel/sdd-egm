@@ -67,7 +67,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
 4.  **8-Goldfish Subsystem Design Review**:
     *   Concurrent macro architecture, execution grounding, and operability
         reviews with domain veto power to eliminate architectural oversights,
-        dispatched in parallel waves via `invoke_subagent` and supervised via
+        dispatched with rolling concurrency via `invoke_subagent` and supervised via
         `manage_subagents`.
 5.  **Two-Phase TDD Audits & Phase-Scoped Worker Lifecycle**:
     *   Pre-Green Test Audit: `sdd_egm_red_implementer` generates failing tests
@@ -78,11 +78,10 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         `sdd_egm_code_auditor_eval_rigor`), followed by SHA-256 test locking
         (`scripts/sdd_egm_test_lock.py`) before production code is authored.
     *   Post-Green Code Audit: `sdd_egm_green_implementer` implements minimal
-        production code under test write-locks (reusing the active worker within
-        Step 4's inner loop, then appending regression tests via
-        `sdd_egm_red_implementer` and spawning a fresh
-        `sdd_egm_green_implementer` on Step 5 behavioral repair rounds),
-        followed by the 7-lens Code Critic Swarm
+        production code under test write-locks. Reuse the same role's worker
+        for inner-loop repairs when supported, otherwise use a fresh worker
+        with a handover. Step 5 repair rounds start fresh. The 7-lens Code
+        Critic Swarm reviews the implementation after Green
         (`sdd_egm_synthesizer_code_critic`).
 
 ---

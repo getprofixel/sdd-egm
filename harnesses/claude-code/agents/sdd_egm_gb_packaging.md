@@ -16,6 +16,7 @@ name: sdd-egm-gb-packaging
 description: 'Architecture Goldfish: Packaging & Distribution Toolchains Lens. Audits distribution models, install prerequisites, native dependencies, and consumer portability.'
 omitClaudeMd: true
 model: sonnet
+effort: high
 tools:
   - Glob
   - Grep

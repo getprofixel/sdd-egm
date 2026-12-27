@@ -16,6 +16,7 @@ name: sdd-egm-gb-migration
 description: 'Architecture Goldfish: Migration & Backward Compatibility Lens. Audits schema evolution, protocol versioning, rollout safety, and backward compatibility.'
 omitClaudeMd: true
 model: sonnet
+effort: high
 tools:
   - Glob
   - Grep

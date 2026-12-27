@@ -38,7 +38,7 @@ max_concurrent_threads_per_session = 6
 max_depth = 2  # V1 only; V2 ignores this setting
 ```
 
-The limit counts spawned threads, not the main session. One synthesizer and four reviewers need five available slots. Six leaves room for one more thread. Smaller pools use smaller batches if both levels can run.
+The limit counts spawned threads, not the main session. One synthesizer and four reviewers need five available slots. Six leaves room for one more thread. Smaller pools run fewer reviewers at once if both levels can run.
 
 On current clients, `agents.enabled` defaults to true. Older clients may require `features.plugins = true`, `features.multi_agent = true` and the old `max_threads` spelling. `multi_agent` is deprecated; `max_threads` remains an alias. Do not set both spellings or force a backend. See [Codex subagents](https://developers.openai.com/codex/subagents/).
 
@@ -56,16 +56,18 @@ Start a **new `codex` session** after installing so Codex discovers the plugin's
 * **Bundled role personas (`agents/*.md`)**: All 37 specialist agents (4 synthesizers, 29 read-only goldfish reviewers, 2 document remediators, and 2 TDD implementers) live inside `agents/` in the installed plugin bundle.
 * **Fresh-context `spawn_agent` dispatch**: When a skill or synthesizer launches a subagent, it calls `spawn_agent` with fresh-context isolation (`fork_context: false` or `fork_turns: "none"`, matching whichever parameter your Codex version exposes, plus a unique `task_name` per spawn on V2) so parent conversation history is never inherited, and instructs the spawned agent to read `<plugin_root>/agents/<role>.md` first before inspecting target files.
 * **`AGENTS.md` caveat**: Setting `fork_context: false` or `fork_turns: "none"` excludes parent conversation turns, though some Codex CLI versions still load user or repository `AGENTS.md` files in child threads. Keep project-wide spoilers out of `AGENTS.md` when testing blind review isolation.
-* **Completion**: Each batch of up to four waits for matching final results, not just a wake-up or timeout. A smaller pool runs smaller batches. A mode requiring workers to send results explicitly and stop themselves is not supported; stop rather than treating absent reviews as successful.
+* **Completion**: Run up to four reviewers at once. Refill slots as individual results arrive, or use bounded batches when the host only delivers grouped results. Wake-ups and timeouts are not completed reviews. A mode requiring workers to send results explicitly and stop themselves is not supported.
+* **Build repairs**: The main session can continue an idle Red or Green worker via `send_input` (V1) or `followup_task` (V2) within its repair loop. Where unavailable, a fresh worker receives the inputs and failure details. Release idle threads if needed for audits. Never overlap writers. Post-review repair rounds and audits start fresh.
 
 ### Subagent models
 
-SDD-EGM assigns the same roles to two tiers as the Claude Code plugin:
+* **Heavy reviewers (13)**, including the general code reviewer, target the main session's model and effort. Both implementers inherit without overrides.
+* **Lighter reviewers (16)** request High. The two document remediators request Extra High for edits and finalization, falling back to High where supported. The plugin selects a listed lighter coding model, preferring `gpt-6.2-sol` under Astra unless you choose another. If only the effort is unsupported, these roles can use the lighter model's default effort.
+* **Synthesizers (4)** inherit unless Codex exposes the current main model ID and effort, the lighter model supports Extra High, and both pairs can be requested at the appropriate level. For example, with Astra Medium as the main session, a Sol Extra High synthesizer explicitly launches its heavy reviewers on that same Astra ID at Medium. It never retries them on Sol. Rejected or visibly substituted heavy reviewer settings count as missing coverage.
 
-* **Inherit (19)**: all four synthesizers, both implementers and 13 reviewers including the general code reviewer. The caller omits `model`, so Codex uses your configured subagent default or otherwise inherits the parent model.
-* **Lighter (18)**: the two document remediators and [16 focused reviewers](https://github.com/google/sdd-egm/blob/main/docs/reference.md#2-the-29-goldfish-critics--blocker-rubrics). Only these roles get a model override. The main session selects a listed lighter model once per invocation and passes its ID to each synthesizer for its child launches. Unless you specify a lighter model, the plugin looks for a clearly lighter fast coding model in your catalog, preferring `gpt-6.2-sol` under Astra. If there is no clear choice it inherits.
+A catalog lists choices and defaults, not your active settings. If the main pair is uncertain, the synthesizer and its heavy reviewers omit both overrides, so Codex applies its subagent defaults or inherits from the parent. This does not prevent lighter reviewers from using Sol. If model selection itself is unavailable, all roles inherit.
 
-User choices and host rules take precedence. If Codex requires an explicit request, say for example: `$sdd-egm-review payments — use GPT-6.2 Sol for the lighter roles`. To keep the default model throughout, say “inherit for all roles.” If the chosen model is not listed, the catalog cannot be checked or the launch tool lacks a model option, lighter roles inherit too. The plugin does not pin reasoning effort. A model change can change the host's default effort. Avoid setting `default_subagent_model` to a lighter model globally if you want the heavier roles to stay on your session model.
+User choices and host rules take precedence. If explicit opt-in is required, try: `$sdd-egm-review payments — use GPT-6.2 Sol for lighter roles and synthesizers, and explicitly restore my current model and effort for heavy reviewers`. To opt out, say “inherit for all roles.” The plugin does not infer capabilities from your subscription or change global settings.
 
 ### Before Your First Run
 
@@ -103,7 +105,7 @@ In Codex, invoke any skill by mentioning `$sdd-egm-<skill>` in your prompt (for 
 | Phase | Command | Purpose |
 | :--- | :--- | :--- |
 | **1. Architecture (Once per Project)** | `$sdd-egm-architect "<idea>"` | One-at-a-time interview + 3 approved stages producing `docs/openspec/architecture_brief.md` (`DRAFT`) with scope boundaries and ordered subsystem cuts. |
-| **1. Architecture (Once per Project)** | `$sdd-egm-architect-review` | 10 goldfish agents stress-test the architectural brief in parallel waves; after you triage findings in chat, the brief is marked `HARDENED`. |
+| **1. Architecture (Once per Project)** | `$sdd-egm-architect-review` | 10 goldfish agents stress-test the architectural brief with rolling dispatch; after you triage findings in chat, the brief is marked `HARDENED`. |
 | **2. Per Subsystem** | `$sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
 | **2. Per Subsystem** | `$sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan) before tests are written. |
 | **2. Per Subsystem** | `$sdd-egm-build <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` deliverables in the Deliverable Status table of `design.md`. |

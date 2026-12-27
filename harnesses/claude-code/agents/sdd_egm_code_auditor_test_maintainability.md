@@ -15,6 +15,7 @@
 name: sdd-egm-code-auditor-test-maintainability
 description: 'Code Auditor Goldfish: Test Readability & Maintainability Lens. Audits unit test suites and evaluation harnesses for structural test debt (regex/lexer parsers in tests, brittle stdout scrapers, duplicated inline eval validators) and holds them to the rules they are given for test shape, names, and doc comments under a strict Major severity ceiling.'
 model: sonnet
+effort: high
 omitClaudeMd: true
 tools:
 - Glob

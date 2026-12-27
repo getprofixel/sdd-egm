@@ -19,7 +19,9 @@ description: 8-Goldfish technical design review swarm. Dispatches parallel speci
 
 # /sdd-egm:sdd-egm-review: Concurrent 8-Goldfish Review Swarm & Executive Triage
 
-**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-review`). Keep the named agent's model. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply, returned directly or by background notification, before reading its report, retrying or starting dependent work. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On terminal failure, report the missing result rather than assuming success.
+**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-review`). Use role defaults except as specified below. Pass any explicit lighter-reviewer effort preference to the synthesizer in its preamble, not in the reviewed material. For Sonnet remediators, honor user and managed settings. If Extra High is unsupported, use a permitted `Agent` effort override (`high` if available). Report any fallback; never replay a started edit. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply before reading its output, retrying or starting dependent work, not before independent triage questions. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On confirmed terminal failure report any missing result; for writers follow Stage 4 recovery.
+
+**Synthesizers only**: Default to no overrides. Put `HeavyRoute: inherit` in each synthesizer preamble, outside reviewed content. Before each launch check the host's exact current main model ID and active effort (at invocation: `${CLAUDE_EFFORT}`). Never guess from defaults, aliases or files. Only if both are current, Sonnet is lighter and `Agent` at both levels supports both exact pairs under user and host rules, launch with `model: sonnet`, `effort: xhigh` and replace the preamble route with `HeavyRoute: restore <id> <effort>` using the main pair. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
 
 **Usage:** `/sdd-egm:sdd-egm-review [subsystem_id or filesystem_path]`
 
@@ -121,7 +123,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
 
 2. **Executive Blocker Visibility & Non-Blocking Triage**:
    * **Highlight Blockers**: Prominently display unresolved 🔴 Blocker findings in chat to ensure executive awareness and prioritize attention.
-   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern milestone completion and downstream `/sdd-egm:sdd-egm-build` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; immediately process and dispatch every received disposition (including non-blockers while blockers remain open) to `sdd-egm-remediator-design` without buffering or waiting for blocker resolution.
+   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern milestone completion and downstream `/sdd-egm:sdd-egm-build` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; for OpenSpec cuts enqueue confirmed dispositions as received, even while blockers remain open (Stage 4).
 
 3. **Display Consolidated Triage Breakdown**:
    * Present finding counts categorized by severity in chat:
@@ -131,23 +133,23 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * Provide a direct link to `{openspec_root}/specs/<subsystem_id>/goldfish_review_report.md`.
 
 4. **Three-Path Executive Triage Orchestration**:
-   Render the 3 interactive triage options in chat:
+   **Initial triage**: Show counts and an overview of Table 1, Blockers and Majors (ID, table, severity, lens, summary and recommendation). Offer the three modes and wait for the choice before walking findings.
    * **Option 1: Upfront Batching**:
      - Automated default dispositions:
        - Table 2 (Implementation Deferrals) mapped to `DEFERRED_TO_IMPLEMENTATION`
        - Table 3 (Relitigations) mapped to `REJECTED`
        - Table 4 (Minor Formatting) mapped to `ACCEPTED`
      - Table 1 (Macro Architecture) and all 🔴 Blocker findings are presented for explicit human review and disposition.
-     - Dispatches a batch `DesignRemediationTask` with `action: "MUTATE"` containing all staged decision records to `sdd-egm-remediator-design`.
+     - In OpenSpec Cut Mode submit the confirmed batch through Stage 4.
    * **Option 2: Focused Walkthrough (Recommended)**:
      - Interactive turn-by-turn resolution stepping through Table 1, 🔴 Blockers, and 🟡 Majors with orchestrator skepticism stress-tests.
-     - Executes the **Sequential Walkthrough** (defined in Stage 4.3: dispatch Finding k to `sdd-egm-remediator-design`, wait for its `TurnAcknowledgment`, then render Finding k+1).
-     - Concludes with an executive confirmation table batch-resolving remaining Table 2 Implementation Deferrals (`DEFERRED_TO_IMPLEMENTATION`), Table 3 Relitigations (`REJECTED`), and Table 4 🟢 Nits (`ACCEPTED`).
+     - Use the **Pipelined Walkthrough** in Stage 4 for OpenSpec cuts.
+     - Concludes with an executive confirmation table batch-resolving remaining Table 2 Implementation Deferrals (`DEFERRED_TO_IMPLEMENTATION`), Table 3 Relitigations (`REJECTED`), and Table 4 🟢 Nits (`ACCEPTED`). For OpenSpec cuts enqueue once confirmed.
    * **Option 3: Detailed Walkthrough**:
-     - Exhaustive turn-by-turn resolution stepping through every individual finding across all 4 tables one-by-one using the **Sequential Walkthrough**.
+     - Exhaustive turn-by-turn resolution stepping through every individual finding across all 4 tables one-by-one. Use the **Pipelined Walkthrough** for OpenSpec cuts.
 
 5. **Faithful Goldfish Reporting, Proactive Skepticism & Transparent Batching**:
-   * **Dual-Lens Presentation Contract**: Present faithful Goldfish findings (exact ID, severity, lens, hazard, safeguard) alongside independent skeptical critique in clear plain English.
+   * **Self-contained question**: In chat, give the ID, severity and lens. Quote or paraphrase the affected text, explain the concrete failure and proposed safeguard, then give your independent recommendation, rationale and exact proposed edit if accepted. Never require opening a file or following bare line numbers to decide.
    * **Proactive Upfront Scan (Business Decisions vs. Coding Minutiae & Trust-Model Over-Engineering)**: Before walking open findings one-by-one (including when resuming Focused Walkthrough mid-report), proactively scan ALL remaining open findings and surface the distinction upfront—without waiting for the user to push back:
      - **Isolate genuine product, business, governance, or operational decisions first**: Surface the real decisions that require human judgment (such as scope/goal strictness, multi-environment coexistence or rollout behavior, breaking interface contracts, or real operational risks) with plain-English trade-offs and a concrete recommendation.
      - **Call out coding/implementation/doc-cleanup minutiae upfront**: Proactively flag low-level engineering or doc-polish items (such as internal module splits, helper signatures, internal skip-list or log-field mechanics, idempotency wording tweaks, or doc typos) as non-business engineering details and recommend pragmatic handling (`DEFERRED_TO_IMPLEMENTATION` or concise doc cleanup) as a transparent batch rather than dragging the user into heavy one-by-one debates.
@@ -156,13 +158,12 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * Provide an opinionated clinical recommendation (`ACCEPT`, `MODIFY`, `DEFERRED_TO_IMPLEMENTATION`, or `REJECT`) with concrete technical rationale. Recommend `DEFERRED_TO_IMPLEMENTATION` whenever a finding concerns low-level implementation or test-harness mechanics that should be recorded in `goldfish_review_report.md` without bloating `design.md`.
    * **Explicit Per-Finding Batch Presentation**: Whenever proposing any batch for user confirmation (Option 1 Upfront Batching, Option 2 concluding batch, or a proposed minutiae/doc-cleanup batch), display **every individual finding ID (`REV-XXX`)** alongside a clear plain-English summary of what is actually wrong and its proposed disposition—never hide findings behind vague group counts or partial examples (e.g. *"Three are small coding details, e.g. ..."*).
    * **Plain-Chat Triage Rule**: All triage menus, finding breakdowns, dual-lens evaluations, and resolution options MUST be printed directly into the visible chat transcript as standard Markdown (never invoke `AskUserQuestion`).
-   * **Self-Contained, Actionable Presentation (Override CLI Brevity)**: Override default terminal brevity—the engineer must be able to decide every finding in chat without opening `design.md` or `goldfish_review_report.md`. Never write terse line-number shorthand (such as *"REV-004 is real. Line 93 cites..."*).
-     - **Initial Stage 3 Turn**: Render (a) the severity count breakdown, (b) a readable Markdown overview table of all Table 1, 🔴 Blocker, and 🟡 Major findings (`ID | Table | Severity | Lens | Plain-English Summary | Recommended Disposition`), and (c) the 3-option Triage Menu (`Option 1: Upfront Batching`, `Option 2: Focused Walkthrough (Recommended)`, `Option 3: Detailed Walkthrough`), then **stop and wait** for the engineer to pick Option 1, 2, or 3 before walking findings.
-     - **Each Triaged Finding**: Present a self-contained structured block stating: (1) **ID, Severity & Lens**, (2) **Current `design.md` Text** (quote or paraphrase the affected section/contract—never cite bare line numbers alone), (3) **Goldfish Finding & Concrete Failure Mode**, (4) **Orchestrator Critique & Recommended Disposition** (`ACCEPT`, `MODIFY`, `DEFERRED_TO_IMPLEMENTATION`, or `REJECT`), and (5) **Exact Proposed Edit** to `design.md` if accepted.
 
 ---
 
-### Stage 4: Dual-Artifact Remediation & Design Purity
+### Stage 4: Queued Decisions & Dual-Artifact Remediation (OpenSpec cuts only)
+
+In Arbitrary Plan Mode use Stage 1 direct edits instead; no queue or remediator.
 
 1. **Design Purity & Triage Log Isolation**:
    * All review findings, dispositions, and triage decision histories are confined to `goldfish_review_report.md`.
@@ -172,26 +173,25 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * No intermediate ledger files are created or read on disk, and external ledger scripts are never invoked.
    * Triage state is maintained directly between `goldfish_review_report.md` on disk and in-memory `DesignDecisionRecord` payloads dispatched to `sdd-egm-remediator-design`.
 
-3. **Delegation to `sdd-egm-remediator-design` & Sequential Execution**:
-   * Launch a fresh `sdd-egm-remediator-design` for each `DesignRemediationTask` envelope (`action: "MUTATE"` and `decisions: [...]`), passing the envelope as its prompt, and wait for its reply.
+3. **Delegation to `sdd-egm-remediator-design` & Single-Writer Remediation**:
+   * Launch a fresh `sdd-egm-remediator-design` for each `DesignRemediationTask` envelope (`action: "MUTATE"` and `decisions: [...]`), passing the envelope as its prompt. Match its final reply to this launch.
    * **Mandatory Remediator Delegation (Pre-Registered Hidden Subagent)**: In OpenSpec Cut Mode, `sdd-egm-remediator-design` is a pre-registered plugin subagent—invoke it directly via `Agent` without reading `agents/sdd_egm_remediator_design.md`, and NEVER bypass delegation to edit `design.md` or `goldfish_review_report.md` directly.
    * `sdd-egm-remediator-design` executes fresh disk re-reads of `goldfish_review_report.md`, updates triage columns (`Disposition`, `Resolution / Invariant`), updates `design.md` with targeted line edits, reconciles cross-section ripples live on disk, and emits `TurnAcknowledgment`.
-   * **Single In-Flight Remediation (`N_in_flight <= 1`)**:
-     - The orchestrator dispatches remediation for Finding k and waits for its `TurnAcknowledgment` before it presents Finding k+1 to the user.
-     - The orchestrator reads Finding k's `TurnAcknowledgment` from the remediator's reply:
-       - **Happy Path (`status: "ACK"`)**: Proceed. Render Finding k+1 and collect the user's decision.
-       - **Contradiction / Conflict Halt (`status: "SECONDARY_DECISION_REQUIRED"` or `EXECUTION_FAILURE`)**: Halt immediately. Surface Finding k's contradiction or failure to the user in chat and resolve it before rendering Finding k+1.
-       - **Single-Writer Serialization Guard (`C_active <= 1`)**: Never dispatch concurrent mutating tasks to `sdd-egm-remediator-design`. Each dispatch waits for the reply to the one before it.
-       - **Self-Contained Active-Finding Presentation (No Bare ACK Replies)**: If a `TurnAcknowledgment` (`status: "ACK"`) arrives from `sdd-egm-remediator-design` while an open finding is still awaiting the user's decision, never emit a bare status reply like *"REV-029 is saved; ready for your call on REV-030 above"* that forces the user to scroll up. Either wait silently if the active finding was already displayed cleanly in the immediately preceding turn, or re-present the active finding in self-contained plain English (what is wrong, proposal, and recommendation).
+   * **Pipelined Walkthrough (one writer, `N_in_flight <= 1`)**:
+     - Enqueue confirmed decisions in memory in confirmation order for this target and iteration. Skip identical duplicates; clarify conflicting edits to the same ID. Queued and in-flight IDs are pending, not saved. Exclude both from open questions and concluding proposals.
+     - When idle and neither paused nor blocked, immediately move all queued records into one `MUTATE`. Use fenced JSON and a fresh `batch_id` on every attempt, including pre-launch retries. Launch in the background when supported. While it runs, ask the next independent question in the same turn without waiting; keep collecting multiple answers. Never overlap writes. If background interaction is unavailable, wait for each result before asking. Wait on dependencies too.
+     - Only a `TurnAcknowledgment` with `status: "ACK"` from the active writer matching `batch_id` and all finding IDs exactly once in order confirms that batch. When neither paused nor blocked, immediately flush the next batch, even mid-question. Ignore stale replies from earlier attempts; a mismatched final reply for the active attempt is a failure. No bare ACK messages: stay silent or restate the active question fully. A timeout or launch notice is not completion; never duplicate pending work.
+     - On conflict, `EXECUTION_FAILURE`, malformed result or uncertain write, freeze questions and dispatch except for recovery. Preserve the active batch at the head. Hold later explicit answers separately behind it; clarify ambiguous replies. Surface affected IDs. Confirm the attempt has stopped and reconcile all target files. Never replay saved edits. Reconfirm decisions invalidated by changed premises.
+     - For saved IDs missing an ACK, send a separate read-only `MUTATE` (`verify_only: true`). For partial edits stop for human repair, then verify. Resume ordinary writes only after recovery: retry only the unapplied portion of the held batch before later decisions.
+     - On pause, stop all dispatch; distinguish saved, in-flight and queued IDs. On resume reconcile disk, check pending attempts and reconfirm uncertain or lost decisions. Never infer approval from silence.
 
-4. **Contradiction Stop-and-Ask Safety Bound**:
-   * If `sdd-egm-remediator-design` returns `status: "SECONDARY_DECISION_REQUIRED"`, the orchestrator halts immediately, prints the conflicting architectural choices in chat, and prompts the engineer for resolution before proceeding.
-   * If the engineer approves an override, re-dispatch the decision with `[OVERRIDE_CONTRADICTION]` included in the resolution string to override the conflict.
+4. **Contradiction Stop-and-Ask**:
+   * On `SECONDARY_DECISION_REQUIRED` surface the conflict and ask for resolution. Correct the held batch in place before retrying. Only for an explicitly approved contract override, add `[OVERRIDE_CONTRADICTION]` to the affected resolution.
 
-5. **Finalize Session**:
-   * When all triage decisions have been processed, confirm that every remediation turn resolved cleanly with `status: "ACK"`.
-   * Launch a fresh `sdd-egm-remediator-design` with a `DesignRemediationTask` (`action: "FINALIZE"`, `decisions: []`), and append the `TurnAcknowledgment` replies collected in this session so that it can aggregate them.
-   * Remediator performs a final referential audit and emits `RemediationCascadeSummary` with `status: "SUCCESS"`.
+5. **Drain & Finalize Session**:
+   * Drain the queue, including concluding batches. Require an empty queue, no active writer and matching ACKs for all confirmed decisions before `FINALIZE`. Await final `SUCCESS` before Stage 5, rerun or handoff.
+   * Launch a fresh `sdd-egm-remediator-design` with a `DesignRemediationTask` (`action: "FINALIZE"`, `decisions: []`), including the verified `TurnAcknowledgment` replies for aggregation.
+   * Require the final referential audit and `### Remediation Summary` with `* **Status:** SUCCESS`; otherwise halt with diagnostics.
 
 ---
 

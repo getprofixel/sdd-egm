@@ -16,6 +16,7 @@ name: sdd-egm-gb-infrastructure
 description: 'Architecture Goldfish: Declarative Infrastructure & Topology Lens. Audits cloud resource topologies, Single-SUT decoupling, and IaC specifications.'
 omitClaudeMd: true
 model: sonnet
+effort: high
 tools:
   - Glob
   - Grep

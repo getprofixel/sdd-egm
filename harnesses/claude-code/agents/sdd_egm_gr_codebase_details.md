@@ -16,6 +16,7 @@ name: sdd-egm-gr-codebase-details
 description: 'Review Goldfish: Physical Codebase Grounding Lens. Verifies the physical repository file paths, type signatures, and imports that design.md names via code search.'
 omitClaudeMd: true
 model: sonnet
+effort: high
 tools:
   - Glob
   - Grep

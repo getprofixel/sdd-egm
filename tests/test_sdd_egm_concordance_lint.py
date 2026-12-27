@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for the agent tool checks in scripts/sdd_egm_concordance_lint.py.
+"""Tests for document and agent checks in the concordance linter.
 
 Every plugin under harnesses/ ships its own copy of the linter, which checks
 that plugin's tool names. The same tests run against each copy.
@@ -20,6 +20,7 @@ that plugin's tool names. The same tests run against each copy.
 Runs with `python3 -m unittest discover -s tests -t .` or with pytest.
 """
 
+import contextlib
 from pathlib import Path
 import tempfile
 from typing import Sequence
@@ -154,6 +155,97 @@ class _ValidateAgentFrontmatterTests:
     openspec = base / "docs" / "openspec"
     openspec.mkdir(parents=True)
     return openspec
+
+  def test_lint_document_validates_abs_path_links_inside_docroot(self) -> None:
+    with tempfile.TemporaryDirectory() as raw:
+      ws = Path(raw).resolve() / "repo"
+      (ws / ".git").mkdir(parents=True)
+      (ws / "src").mkdir()
+      target_py = ws / "src" / "widget.py"
+      target_py.write_text("x = 1\n", encoding="utf-8")
+      spaced_dir = ws / "My Project"
+      spaced_dir.mkdir()
+      spaced_doc = spaced_dir / "My Report.md"
+      spaced_doc.write_text("# Report\n", encoding="utf-8")
+      design = ws / "docs" / "openspec" / "specs" / "w" / "design.md"
+      design.parent.mkdir(parents=True)
+
+      design.write_text(
+          f"See [widget.py]({target_py.as_posix()}),"
+          f" [line]({target_py.as_posix()}:12),"
+          f" [col]({target_py.as_posix()}:12:4), and"
+          f" [My Report.md](<{spaced_doc.as_posix()}:3>).\n",
+          encoding="utf-8",
+      )
+      self.assertEqual(self.lint.lint_document(design), 0)
+
+      design.write_text(
+          f"See [missing.py]({(ws / 'src' / 'missing.py').as_posix()}:12).\n",
+          encoding="utf-8",
+      )
+      self.assertEqual(self.lint.lint_document(design), 1)
+
+      outside = ws.parent / "outside.md"
+      outside.touch()
+      design.write_text(f"See [outside](<{outside}:1>).\n", encoding="utf-8")
+      self.assertEqual(self.lint.lint_document(design), 1)
+
+  def test_locations_and_literal_colons_are_independent_of_cwd(self) -> None:
+    with tempfile.TemporaryDirectory() as raw:
+      base = Path(raw).resolve()
+      repo = base / "repo"
+      repo.mkdir()
+      docs = self._write_openspec_tree(repo)
+      doc = docs / "notes.md"
+      (docs / "widget.py").touch()
+      (repo / "My Report.md").touch()
+      (docs / "notes:12").touch()
+      (repo / "version:2:4").touch()
+      # Neither a literal in the cwd nor a missing link's basename there counts.
+      (base / "widget.py:5").touch()
+      (base / "missing.md").touch()
+      with contextlib.chdir(base):
+        doc.write_text(
+            "[line](widget.py:5) [column](widget.py:5:2#details)\n"
+            "[report](<My Report.md:8:6>) [plain](<My Report.md>)\n"
+            "[literal](notes:12) [version](version:2:4)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(self.lint.lint_document(doc), 0)
+
+        for link in ("missing.md:5", "<Missing File.md:7:2>", "widget.py:oops"):
+          with self.subTest(link=link):
+            doc.write_text(f"[broken]({link})\n", encoding="utf-8")
+            self.assertEqual(self.lint.lint_document(doc), 1)
+
+  def test_rejects_escaping_links_even_for_planned_designs(self) -> None:
+    with tempfile.TemporaryDirectory() as raw:
+      base = Path(raw).resolve()
+      repo = base / "repo"
+      repo.mkdir()
+      docs = self._write_openspec_tree(repo)
+      outside = base / "outside.md"
+      outside.touch()
+      (docs / "alias.md").symlink_to(outside)
+      (docs / "alias_dir").symlink_to(base)
+      (docs / "literal:3").symlink_to(outside)
+      (docs / "literal").touch()
+      brief = docs / "architecture_brief.md"
+      for link in (
+          "../../../outside.md:1",
+          "<alias.md:3:2>",
+          "alias_dir/planned.md",
+          "literal:3",
+          str(outside),
+      ):
+        with self.subTest(link=link):
+          brief.write_text(
+              "## 5. Candidate Subsystem Cuts\n### Cut: `widget`\n"
+              f"* **Target Design:** [design]({link})\n"
+              "* **Status:** Proposed\n",
+              encoding="utf-8",
+          )
+          self.assertEqual(self.lint.lint_document(brief), 1)
 
   def test_skips_links_inside_fenced_code_blocks(self) -> None:
     with tempfile.TemporaryDirectory() as raw:
@@ -588,38 +680,6 @@ class CodexValidateAgentFrontmatterTest(
   HARNESS = "codex"
   READ_ONLY_TOOLS = ("exec_command", "web_search")
   FORBIDDEN_TOOL = "apply_patch"
-
-  def test_lint_document_validates_abs_path_links_inside_docroot(self) -> None:
-    with tempfile.TemporaryDirectory() as raw:
-      ws = Path(raw).resolve()
-      (ws / ".git").mkdir()
-      (ws / "src").mkdir()
-      target_py = ws / "src" / "widget.py"
-      target_py.write_text("x = 1\n", encoding="utf-8")
-      spaced_dir = ws / "My Project"
-      spaced_dir.mkdir()
-      spaced_doc = spaced_dir / "My Report.md"
-      spaced_doc.write_text("# Report\n", encoding="utf-8")
-      design = ws / "docs" / "openspec" / "specs" / "w" / "design.md"
-      design.parent.mkdir(parents=True)
-
-      design.write_text(
-          f"See [widget.py]({target_py.as_posix()}),"
-          f" [line]({target_py.as_posix()}:12),"
-          f" [col]({target_py.as_posix()}:12:4), and"
-          f" [My Report.md](<{spaced_doc.as_posix()}:3>).\n",
-          encoding="utf-8",
-      )
-      self.assertEqual(self.lint.lint_document(design), 0)
-
-      design.write_text(
-          f"See [missing.py]({(ws / 'src' / 'missing.py').as_posix()}:12).\n",
-          encoding="utf-8",
-      )
-      self.assertEqual(self.lint.lint_document(design), 1)
-
-      design.write_text("See [outside](</etc/hosts:1>).\n", encoding="utf-8")
-      self.assertEqual(self.lint.lint_document(design), 1)
 
 
 if __name__ == "__main__":

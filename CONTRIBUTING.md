@@ -55,6 +55,13 @@ written in its harness's own terms. When a change applies across harnesses, make
 it in every plugin folder in the same pull request, and run
 `python3 -m unittest discover -s tests -t .` before you send it.
 
+Keep shared workflow rules together across the three plugins. The
+[parity tests](tests/test_harness_parity.py) compare named rules, reviewer
+assignments, severity criteria and remediation messages. Keep host-specific
+calls and permissions separate from shared rules. For an intentional difference,
+document the host limitation and test the exception narrowly. Run the same
+helper fixtures on all hosts.
+
 ### Code reviews
 
 All submissions, including submissions by project members, require review. We

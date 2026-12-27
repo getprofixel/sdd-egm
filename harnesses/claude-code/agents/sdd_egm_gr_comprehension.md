@@ -16,6 +16,7 @@ name: sdd-egm-gr-comprehension
 description: 'Review Goldfish: Naive Reader & Comprehension Lens. Audits Sections 1–4 of design.md for document self-containment, clarity, and readability, and checks that the messages and prompts the system shows to people can be understood by them.'
 omitClaudeMd: true
 model: sonnet
+effort: high
 tools:
   - Glob
   - Grep
