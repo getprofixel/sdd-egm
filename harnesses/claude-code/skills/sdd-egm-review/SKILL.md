@@ -133,7 +133,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * Provide a direct link to `{openspec_root}/specs/<subsystem_id>/goldfish_review_report.md`.
 
 4. **Three-Path Executive Triage Orchestration**:
-   Render the 3 interactive triage options in chat:
+   **Initial triage**: Show counts and an overview of Table 1, Blockers and Majors (ID, table, severity, lens, summary and recommendation). Offer the three modes and wait for the choice before walking findings.
    * **Option 1: Upfront Batching**:
      - Automated default dispositions:
        - Table 2 (Implementation Deferrals) mapped to `DEFERRED_TO_IMPLEMENTATION`
@@ -149,7 +149,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
      - Exhaustive turn-by-turn resolution stepping through every individual finding across all 4 tables one-by-one. Use the **Pipelined Walkthrough** for OpenSpec cuts.
 
 5. **Faithful Goldfish Reporting, Proactive Skepticism & Transparent Batching**:
-   * **Dual-Lens Presentation Contract**: Present faithful Goldfish findings (exact ID, severity, lens, hazard, safeguard) alongside independent skeptical critique in clear plain English.
+   * **Self-contained question**: In chat, give the ID, severity and lens. Quote or paraphrase the affected text, explain the concrete failure and proposed safeguard, then give your independent recommendation, rationale and exact proposed edit if accepted. Never require opening a file or following bare line numbers to decide.
    * **Proactive Upfront Scan (Business Decisions vs. Coding Minutiae & Trust-Model Over-Engineering)**: Before walking open findings one-by-one (including when resuming Focused Walkthrough mid-report), proactively scan ALL remaining open findings and surface the distinction upfront—without waiting for the user to push back:
      - **Isolate genuine product, business, governance, or operational decisions first**: Surface the real decisions that require human judgment (such as scope/goal strictness, multi-environment coexistence or rollout behavior, breaking interface contracts, or real operational risks) with plain-English trade-offs and a concrete recommendation.
      - **Call out coding/implementation/doc-cleanup minutiae upfront**: Proactively flag low-level engineering or doc-polish items (such as internal module splits, helper signatures, internal skip-list or log-field mechanics, idempotency wording tweaks, or doc typos) as non-business engineering details and recommend pragmatic handling (`DEFERRED_TO_IMPLEMENTATION` or concise doc cleanup) as a transparent batch rather than dragging the user into heavy one-by-one debates.
@@ -158,9 +158,6 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * Provide an opinionated clinical recommendation (`ACCEPT`, `MODIFY`, `DEFERRED_TO_IMPLEMENTATION`, or `REJECT`) with concrete technical rationale. Recommend `DEFERRED_TO_IMPLEMENTATION` whenever a finding concerns low-level implementation or test-harness mechanics that should be recorded in `goldfish_review_report.md` without bloating `design.md`.
    * **Explicit Per-Finding Batch Presentation**: Whenever proposing any batch for user confirmation (Option 1 Upfront Batching, Option 2 concluding batch, or a proposed minutiae/doc-cleanup batch), display **every individual finding ID (`REV-XXX`)** alongside a clear plain-English summary of what is actually wrong and its proposed disposition—never hide findings behind vague group counts or partial examples (e.g. *"Three are small coding details, e.g. ..."*).
    * **Plain-Chat Triage Rule**: All triage menus, finding breakdowns, dual-lens evaluations, and resolution options MUST be printed directly into the visible chat transcript as standard Markdown (never invoke `AskUserQuestion`).
-   * **Self-Contained, Actionable Presentation (Override CLI Brevity)**: Override default terminal brevity—the engineer must be able to decide every finding in chat without opening `design.md` or `goldfish_review_report.md`. Never write terse line-number shorthand (such as *"REV-004 is real. Line 93 cites..."*).
-     - **Initial Stage 3 Turn**: Render (a) the severity count breakdown, (b) a readable Markdown overview table of all Table 1, 🔴 Blocker, and 🟡 Major findings (`ID | Table | Severity | Lens | Plain-English Summary | Recommended Disposition`), and (c) the 3-option Triage Menu (`Option 1: Upfront Batching`, `Option 2: Focused Walkthrough (Recommended)`, `Option 3: Detailed Walkthrough`), then **stop and wait** for the engineer to pick Option 1, 2, or 3 before walking findings.
-     - **Each Triaged Finding**: Present a self-contained structured block stating: (1) **ID, Severity & Lens**, (2) **Current `design.md` Text** (quote or paraphrase the affected section/contract—never cite bare line numbers alone), (3) **Goldfish Finding & Concrete Failure Mode**, (4) **Orchestrator Critique & Recommended Disposition** (`ACCEPT`, `MODIFY`, `DEFERRED_TO_IMPLEMENTATION`, or `REJECT`), and (5) **Exact Proposed Edit** to `design.md` if accepted.
 
 ---
 

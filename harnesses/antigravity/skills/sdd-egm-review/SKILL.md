@@ -129,7 +129,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * Provide a direct link to `{openspec_root}/specs/<subsystem_id>/goldfish_review_report.md`.
 
 4. **Three-Path Executive Triage Orchestration**:
-   Render the 3 interactive triage options in chat:
+   **Initial triage**: Show counts and an overview of Table 1, Blockers and Majors (ID, table, severity, lens, summary and recommendation). Offer the three modes and wait for the choice before walking findings.
    * **Option 1: Upfront Batching**:
      - Automated default dispositions:
        - Table 2 (Implementation Deferrals) mapped to `DEFERRED_TO_IMPLEMENTATION`
@@ -145,7 +145,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
      - Exhaustive turn-by-turn resolution stepping through every individual finding across all 4 tables one-by-one. Use the **Pipelined Walkthrough** for OpenSpec cuts.
 
 5. **Faithful Goldfish Reporting, Proactive Skepticism & Transparent Batching**:
-   * **Dual-Lens Presentation Contract**: Present faithful Goldfish findings (exact ID, severity, lens, hazard, safeguard) alongside independent skeptical critique in clear plain English.
+   * **Self-contained question**: In chat, give the ID, severity and lens. Quote or paraphrase the affected text, explain the concrete failure and proposed safeguard, then give your independent recommendation, rationale and exact proposed edit if accepted. Never require opening a file or following bare line numbers to decide.
    * **Proactive Upfront Scan (Business Decisions vs. Coding Minutiae & Trust-Model Over-Engineering)**: Before walking open findings one-by-one (including when resuming Focused Walkthrough mid-report), proactively scan ALL remaining open findings and surface the distinction upfront—without waiting for the user to push back:
      - **Isolate genuine product, business, governance, or operational decisions first**: Surface the real decisions that require human judgment (such as scope/goal strictness, multi-environment coexistence or rollout behavior, breaking interface contracts, or real operational risks) with plain-English trade-offs and a concrete recommendation.
      - **Call out coding/implementation/doc-cleanup minutiae upfront**: Proactively flag low-level engineering or doc-polish items (such as internal module splits, helper signatures, internal skip-list or log-field mechanics, idempotency wording tweaks, or doc typos) as non-business engineering details and recommend pragmatic handling (`DEFERRED_TO_IMPLEMENTATION` or concise doc cleanup) as a transparent batch rather than dragging the user into heavy one-by-one debates.

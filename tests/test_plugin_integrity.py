@@ -531,21 +531,6 @@ class ReviewDispatchTest(unittest.TestCase):
             actual.append(name.replace("-", "_"))
       self.assertCountEqual(actual, expected)
 
-  def test_batch_rules_cover_all_synthesizers(self) -> None:
-    for host in ("claude-code", "codex"):
-      agents = harness_plugins.plugin_root(host) / "agents"
-      synthesizers = sorted(agents.glob("sdd_egm_synthesizer_*.md"))
-      self.assertEqual(len(synthesizers), 4)
-      for path in synthesizers:
-        with self.subTest(host=host, agent=path.name):
-          text = path.read_text(encoding="utf-8")
-          self.assertIn("up to four queued tasks per batch", text)
-          self.assertIn("before launching the next batch", text)
-          self.assertIn("role and shard exactly once", text)
-          self.assertIn("A timeout alone is not a failure", text)
-          self.assertNotIn("backfill newly freed slots", text)
-          self.assertNotIn("stalls across repeated", text)
-
 
 class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
   HARNESS = "claude-code"

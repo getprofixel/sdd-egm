@@ -38,7 +38,7 @@ max_concurrent_threads_per_session = 6
 max_depth = 2  # V1 only; V2 ignores this setting
 ```
 
-The limit counts spawned threads, not the main session. One synthesizer and four reviewers need five available slots. Six leaves room for one more thread. Smaller pools use smaller batches if both levels can run.
+The limit counts spawned threads, not the main session. One synthesizer and four reviewers need five available slots. Six leaves room for one more thread. Smaller pools run fewer reviewers at once if both levels can run.
 
 On current clients, `agents.enabled` defaults to true. Older clients may require `features.plugins = true`, `features.multi_agent = true` and the old `max_threads` spelling. `multi_agent` is deprecated; `max_threads` remains an alias. Do not set both spellings or force a backend. See [Codex subagents](https://developers.openai.com/codex/subagents/).
 
@@ -56,7 +56,8 @@ Start a **new `codex` session** after installing so Codex discovers the plugin's
 * **Bundled role personas (`agents/*.md`)**: All 37 specialist agents (4 synthesizers, 29 read-only goldfish reviewers, 2 document remediators, and 2 TDD implementers) live inside `agents/` in the installed plugin bundle.
 * **Fresh-context `spawn_agent` dispatch**: When a skill or synthesizer launches a subagent, it calls `spawn_agent` with fresh-context isolation (`fork_context: false` or `fork_turns: "none"`, matching whichever parameter your Codex version exposes, plus a unique `task_name` per spawn on V2) so parent conversation history is never inherited, and instructs the spawned agent to read `<plugin_root>/agents/<role>.md` first before inspecting target files.
 * **`AGENTS.md` caveat**: Setting `fork_context: false` or `fork_turns: "none"` excludes parent conversation turns, though some Codex CLI versions still load user or repository `AGENTS.md` files in child threads. Keep project-wide spoilers out of `AGENTS.md` when testing blind review isolation.
-* **Completion**: Each batch of up to four waits for matching final results, not just a wake-up or timeout. A smaller pool runs smaller batches. A mode requiring workers to send results explicitly and stop themselves is not supported; stop rather than treating absent reviews as successful.
+* **Completion**: Run up to four reviewers at once. Refill slots as individual results arrive, or use bounded batches when the host only delivers grouped results. Wake-ups and timeouts are not completed reviews. A mode requiring workers to send results explicitly and stop themselves is not supported.
+* **Build repairs**: The main session can continue an idle Red or Green worker via `send_input` (V1) or `followup_task` (V2) within its repair loop. Where unavailable, a fresh worker receives the inputs and failure details. Release idle threads if needed for audits. Never overlap writers. Post-review repair rounds and audits start fresh.
 
 ### Subagent models
 
@@ -104,7 +105,7 @@ In Codex, invoke any skill by mentioning `$sdd-egm-<skill>` in your prompt (for 
 | Phase | Command | Purpose |
 | :--- | :--- | :--- |
 | **1. Architecture (Once per Project)** | `$sdd-egm-architect "<idea>"` | One-at-a-time interview + 3 approved stages producing `docs/openspec/architecture_brief.md` (`DRAFT`) with scope boundaries and ordered subsystem cuts. |
-| **1. Architecture (Once per Project)** | `$sdd-egm-architect-review` | 10 goldfish agents stress-test the architectural brief in parallel waves; after you triage findings in chat, the brief is marked `HARDENED`. |
+| **1. Architecture (Once per Project)** | `$sdd-egm-architect-review` | 10 goldfish agents stress-test the architectural brief with rolling dispatch; after you triage findings in chat, the brief is marked `HARDENED`. |
 | **2. Per Subsystem** | `$sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
 | **2. Per Subsystem** | `$sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan) before tests are written. |
 | **2. Per Subsystem** | `$sdd-egm-build <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` deliverables in the Deliverable Status table of `design.md`. |

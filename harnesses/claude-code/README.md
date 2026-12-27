@@ -50,9 +50,11 @@ The four synthesizers normally inherit. They can run on Sonnet Extra High only w
 
 These are requests, not subscription checks. User choices, provider support and managed settings take precedence. Check `/tasks` for the model and effort actually used.
 
-### Background work and review batches
+### Background work and reviewer scheduling
 
-A launch can return immediately. The plugin waits for the matching final reply before using a report or starting another writer. Reviews run in batches of up to four, smaller on busy hosts. A pending background task is not a failed review. If a review seems stuck, use `/tasks` to check its status before restarting it.
+Up to four reviewers run at once. Each completed review frees a slot for the next one. If Claude Code only returns grouped results, the plugin waits for that group. A pending background task is not a failed review. Check `/tasks` before restarting work.
+
+During a build, the orchestrator uses `SendMessage` to continue an idle Red or Green worker on a related repair when available. It waits for the matching result before starting another writer. If continuation is unavailable, a fresh worker receives the inputs and failure details. Post-review repair rounds and audits start fresh.
 
 ### Permissions
 

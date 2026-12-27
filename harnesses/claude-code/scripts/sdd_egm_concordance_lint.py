@@ -40,13 +40,13 @@ _FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 
 
 def _find_repo_root(start_path: Path) -> Path:
-  """Finds repository root by searching upward for .git marker, defaulting to cwd.
+  """Finds the nearest VCS or plugin root, defaulting to the working directory.
 
   Args:
     start_path: Path from which to start the upward directory traversal.
 
   Returns:
-    Path to directory containing .git, or Path.cwd() if not encountered.
+    The directory containing a VCS marker or plugin manifest, or Path.cwd().
 
   Preconditions:
     start_path is a valid Path instance.
@@ -68,7 +68,7 @@ def _find_repo_root(start_path: Path) -> Path:
         (current_path / ".jj").exists()
         or (current_path / ".git").exists()
         or (current_path / ".hg").exists()
-        or (current_path / "plugin.json").exists()
+        or (current_path / ".claude-plugin" / "plugin.json").exists()
     ):
       return current_path
     current_path = current_path.parent
@@ -183,6 +183,38 @@ def _is_external_or_anchor(link_path: str) -> bool:
       or lower.startswith("mailto:")
       or lower.startswith("file://")
   )
+
+
+def _local_link_targets(
+    raw_link: str, doc_dir: Path, docroot: Path
+) -> Tuple[Path, ...]:
+  """Resolves Markdown paths against the document and repository roots."""
+  link = raw_link.strip()
+  if link.startswith("<") and link.endswith(">"):
+    link = link[1:-1].strip()
+  if _is_external_or_anchor(link) or _is_pruned(link):
+    return ()
+  path = link.split("#", 1)[0].split("?", 1)[0].strip()
+  if not path:
+    return ()
+
+  # A literal filename like `notes:12` wins over a source location. Check
+  # both valid bases, not the working directory of the linter process.
+  bases = (doc_dir,) if Path(path).is_absolute() else (doc_dir, docroot)
+  plain = re.sub(r":\d+(?::\d+)?$", "", path)
+  names = (path, plain) if plain and plain != path else (path,)
+  for name in names:
+    candidates = tuple((base / name).resolve() for base in bases)
+    # Don't let a fallback at the root mask a document-relative symlink
+    # that escapes it, even if a planned file need not exist yet.
+    if doc_dir.is_relative_to(docroot) and not candidates[0].is_relative_to(
+        docroot
+    ):
+      return (candidates[0],)
+    for candidate in candidates:
+      if candidate.is_relative_to(docroot) and candidate.exists():
+        return (candidate,)
+  return candidates
 
 
 SYNTHESIZER_TOOLS: Set[str] = {
@@ -844,8 +876,8 @@ def lint_document(
   """Lints a target document for referential integrity and cut slug concordance.
 
   Validates:
-  1. Physical filesystem existence for all relative markdown file links resolved
-     against the repository docroot and the target document's parent directory.
+  1. Local Markdown links must stay inside the repository docroot. Relative
+     links may refer to the document's parent directory or the docroot.
   2. Planned document exemptions for 'Target Design:' entries (or the legacy
      'Target Spec:' label) declared under
      uncompleted cuts in Section 5 of architecture_brief.md (cuts not marked
@@ -867,15 +899,15 @@ def lint_document(
   Args:
     target_path: Path string or Path object to target markdown document.
     docroot: Optional repository root path. If omitted, dynamically discovered
-      by searching upward for '.git' from target_path, falling back to current
-      working directory.
+      by searching upward from target_path for a VCS or plugin root, falling
+      back to the current working directory.
     cut_slug: Optional specific cut slug to validate against declared Section 5
       cuts.
 
   Returns:
     int: Exit code 0 on clean verification pass; exit code 1 if target file does
     not exist,
-      cannot be read, or contains broken relative links, undeclared cut slugs,
+      cannot be read, or contains broken local links, undeclared cut slugs,
       or unparseable Section 5 cut headings.
 
   Preconditions:
@@ -920,7 +952,6 @@ def lint_document(
       return 1
 
   declared_cut_slugs: Set[str] = set()
-  exempt_planned_paths: Set[str] = set()
   exempt_resolved_targets: Set[Path] = set()
 
   if is_architecture_brief:
@@ -941,14 +972,11 @@ def lint_document(
             or _sibling_design_verified(target, current_cut_slug)
         )
         if current_cut_status and not is_completed and current_target_doc:
-          exempt_planned_paths.add(current_target_doc)
-          if not current_target_doc.startswith("/"):
-            exempt_resolved_targets.add(
-                (docroot_path / current_target_doc).resolve()
-            )
-            exempt_resolved_targets.add(
-                (target.parent / current_target_doc).resolve()
-            )
+          exempt_resolved_targets.update(
+              _local_link_targets(
+                  current_target_doc, target.parent, docroot_path
+              )
+          )
       current_cut_slug = None
       current_cut_status = None
       current_target_doc = None
@@ -1046,42 +1074,24 @@ def lint_document(
         r"\[([^\]]*)\]\(([^)]+)\)", _strip_inline_code_spans(line)
     )
     for _, raw_link in md_links:
-      link = raw_link.strip()
-      if _is_external_or_anchor(link) or _is_pruned(link):
+      candidates = _local_link_targets(raw_link, target.parent, docroot_path)
+      if not candidates:
         continue
 
-      clean_link = link.split("#")[0].split("?")[0].strip()
-      if not clean_link:
-        continue
-
-      if clean_link in exempt_planned_paths:
-        continue
-
-      if clean_link.startswith("/"):
+      # Exemptions allow planned files to be absent, never outside the root.
+      local_targets = [p for p in candidates if p.is_relative_to(docroot_path)]
+      if not local_targets:
         sys.stderr.write(
-            f"[CONCORDANCE_ERROR: {target}:{line_number}: Link '{link}' escapes docroot]\n"
+            f"[CONCORDANCE_ERROR: {target}:{line_number}: "
+            f"Link '{raw_link}' escapes docroot]\n"
         )
         return 1
-
-      docroot_resolved = docroot_path.resolve()
-      docroot_target = (docroot_path / clean_link).resolve()
-      parent_target = (target.parent / clean_link).resolve()
-      if (
-          docroot_target in exempt_resolved_targets
-          or parent_target in exempt_resolved_targets
+      if not any(
+          p in exempt_resolved_targets or p.exists() for p in local_targets
       ):
-        continue
-      docroot_ok = (
-          docroot_target.is_relative_to(docroot_resolved)
-          and docroot_target.exists()
-      )
-      parent_ok = (
-          parent_target.is_relative_to(docroot_resolved)
-          and parent_target.exists()
-      )
-      if not (docroot_ok or parent_ok):
         sys.stderr.write(
-            f"[CONCORDANCE_ERROR: {target}:{line_number}: Broken or out-of-docroot relative link '{link}']\n"
+            f"[CONCORDANCE_ERROR: {target}:{line_number}: "
+            f"Broken or out-of-docroot relative link '{raw_link}']\n"
         )
         return 1
 

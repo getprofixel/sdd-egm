@@ -441,6 +441,26 @@ class _TestLockTests:
     self.assertIn(f"using {head[:12]}", out)
     self.assertEqual((self.tests_dir / "test_alpha.py").read_bytes(), original)
 
+  def test_plugin_root_takes_precedence_over_parent_repository(self) -> None:
+    (self.root.parent / ".git").mkdir()
+    manifest = self.root / harness_plugins.MANIFESTS[self.HARNESS]
+    manifest.parent.mkdir(exist_ok=True)
+    manifest.write_text("{}\n", encoding="utf-8")
+    doc = self.root / "docs" / "notes.md"
+    doc.parent.mkdir()
+    doc.write_text(
+        f"[manifest]({harness_plugins.MANIFESTS[self.HARNESS]})\n",
+        encoding="utf-8",
+    )
+    self.assertEqual(self.concordance_lint.lint_document(doc), 0)
+    (self.root.parent / "outside.md").touch()
+    doc.write_text("[outside](../../outside.md)\n", encoding="utf-8")
+    self.assertEqual(self.concordance_lint.lint_document(doc), 1)
+
+    code, out = self._snapshot(repo_root=None)
+    self.assertEqual(code, 0, out)
+    self.assertEqual(self._manifest()["locked_root"], self.root.as_posix())
+
   def test_hg_and_jj_repo_root_and_ignored_dirs(self) -> None:
     """Mercurial (.hg) and Jujutsu (.jj) roots resolve cleanly and VCS dirs are skipped."""
     for marker in (".hg", ".jj"):

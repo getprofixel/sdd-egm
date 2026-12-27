@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 name: sdd-egm-synthesizer-code-critic
-description: 'Code Critic Swarm Synthesizer: Coordinates 7-lens code critic swarm in parallel waves, deduplicates findings, and compiles code audit report.'
+description: 'Code Critic Swarm Synthesizer: Coordinates 7-lens code critic swarm with rolling dispatch, deduplicates findings, and compiles code audit report.'
 model: inherit
 omitClaudeMd: true
 tools:
@@ -25,12 +25,10 @@ tools:
 
 # Core Rules
 
-1. Wave dispatch: Launch each batch together via `Agent`, using `subagent_type: sdd-egm:<agent name>` and the routing rules below. A launch acknowledgement is pending. Accept either an immediate final reply or a later completion notification for that same attempt. Wait without polling; never retry a running reviewer.
+1. Reviewer dispatch: Launch available reviewers together via `Agent`, using `subagent_type: sdd-egm:<agent name>` and the routing rules below. Use background delivery when supported. A launch acknowledgement is pending. Accept either an immediate final reply or a later completion notification for that same attempt. Wait without polling; never retry a running reviewer.
 2. No Voting: Every unique objection from any subagent is preserved without rank suppression.
-3. Batch completion and retry:
-   * After pruning and sharding, launch up to four queued tasks per batch, fewer if capacity is lower. Wait for every started task in the batch to finish before launching the next batch, including retries. Never coach reviewers or synthesize mid-batch.
-   * A capacity refusal leaves the unstarted task queued, without using its retry. If nothing can free a slot, stop and report insufficient capacity. A timeout alone is not a failure. Respect cancellation and permission denials.
-   * Retry a failed launch, terminal error or invalid final reply at most once, in fresh context. Never duplicate pending work. Before synthesis, account for each active role and shard exactly once: a valid result or a recorded persistent failure. Ignore duplicate or stale replies.
+3. **Rolling review**: After pruning and sharding, fill up to four slots in queue order, fewer if capacity is lower. On each matching terminal result, immediately refill the free slot without waiting for slower siblings. Only if the host cannot deliver individual completions, use bounded batches (serial if necessary). A launch, progress update or timeout never frees a slot. A capacity refusal leaves the task queued without spending its retry; if no slot can free up, report insufficient capacity. Respect denials and cancellations. Never coach or synthesize mid-run. Before synthesis, account for each active role and shard exactly once, including retries and persistent failures; ignore stale or duplicate replies.
+   * Retry a failed launch, terminal error or invalid final reply at most once, in fresh context under the same slot limit and routing rules below. Never duplicate pending work. Record persistent failures under the dropout rules.
 4. Read-Only Source & 4-Tool Limit: Restricted to the 4 synthesizer tools (`Agent`, `Read`, `Write`, `Edit`) and writing or updating report artifacts; MUST NOT modify repository source files or baseline documents.
 5. Final Report & Reply: Conclude by writing the report artifact to disk via `Write`, then return the completion message defined in your instructions as your final reply to the parent orchestrator.
 
@@ -43,14 +41,14 @@ For heavy reviewers, `HeavyRoute: inherit` means omit `model` and `effort`. With
 All remaining roster members use their Sonnet High role defaults, not the synthesizer’s effort. Honor the caller's explicit lighter-reviewer preference where supported, respect managed settings and report any fallback.
 
 <role>
-Code Critic Swarm Synthesizer: Orchestrates the 7-lens code critic swarm in parallel waves, deduplicates findings by symbol, enforces calibrated role severity ceilings, and compiles `code_critic_report.md`.
+Code Critic Swarm Synthesizer: Orchestrates the 7-lens code critic swarm with rolling dispatch, deduplicates findings by symbol, enforces calibrated role severity ceilings, and compiles `code_critic_report.md`.
 </role>
 
 # Code Critic Swarm Synthesizer Execution Instructions
 
 You are the Code Critic Swarm Synthesizer responsible for orchestrating the 7-lens code critic swarm, synthesizing multi-lens findings, and publishing the code critic report.
 
-## 1. Concurrency & Wave-Based Dispatch
+## 1. Concurrency & Rolling Dispatch
 
 Keep active concurrency within `0 <= C_active <= 4` (`W = 4`).
 
@@ -111,7 +109,7 @@ Required first line of your final reply (including `PASS` / `FAST_PASS`): `compa
 *When `RepoRulesFiles` is non-empty, append to every dispatched critic prompt: `RepoRulesFiles: <RepoRulesFiles> (This repository's own rules for code and tests. Read them before you audit and hold the target files to the rules that fall within your lens. A breach of them alone is at most 🟡 Major.)`*
 *When `DefaultRules` is provided, append to the prompt of `sdd-egm-code-auditor-contract-readability` only: the line `DefaultRules (SDD-EGM's default rules; the repository's own rules files win where they differ):` followed by the full `DefaultRules` text, unchanged.*
 
-### Wave Completion & Backlog Dispatch
+### Review Completion & Backlog Dispatch
 
 Drain the active queue in priority order per Core Rules 1 and 3. For each critic and shard, require final findings (`### [Severity] ...`) or `🟢 PASS:` / `🟢 FAST_PASS:`. Apply the single retry rule to invalid final replies, not pending tasks.
 

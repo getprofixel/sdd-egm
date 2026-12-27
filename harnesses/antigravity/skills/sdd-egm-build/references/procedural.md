@@ -18,6 +18,13 @@
 
 This guide drives both code-delivering archetypes (`module` and `container_service`). Rules labeled **`[container_service only]`** apply solely when `sdd_cut_archetype: container_service` (or when `design.md` declares a container recipe such as `Dockerfile` / `Containerfile`).
 
+## Worker protocol (Rule 8)
+
+* **Same-worker repair**: Save each new Red and Green worker's ID separately. After the matching final report, send the next repair only to the idle worker for that role, phase and cut. Include the failed command, exact error or finding, changed inputs and repository rules. Ask it to re-read affected files. Do not forward raw reviewer conversations. Match each report to the new turn; delivery alone is not completion. Ignore stale notifications.
+* **Fresh fallback**: If continuation is unavailable, the ID or context is lost, the worker has exhausted its context or delivery is definitively rejected, replace the worker only after confirming no write is pending. Never retry on a timeout or ambiguous delivery; reconcile status first. Stop on permission denial or cancellation. Never carry a worker into another cut or a new Step 5 or 6 round. If a later round runs the Step 4 checks, use that round's worker, not an earlier ID.
+* **Handover**: On a fresh repair launch, repeat the original role inputs with current paths, design, contracts, Section 4 deliverables, rules and (for Green) read-only test paths. Include the 4-Part Handover Context (`Prior Diff`, `Failed Command`, `Exact Error Trace`, `Prior Hypothesis`); mark unknowns rather than guessing. Save the replacement ID. Keep all test-lock and verification gates.
+* **Continuation**: Use `send_message` with the saved `ConversationId` (`red_worker_id` or `green_worker_id`). Use `invoke_subagent` for new workers.
+
 ## Step 2: Red Phase (Test Compilation & Baseline Verification)
 1. **Unlock Stale Test Lock & Dispatch Red Implementer Subagent (New-File-First Brownfield Scoping)**:
    * Ensure `.test_lock.json` is unlocked before Red compilation: `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" unlock --lock-file .test_lock.json`.
@@ -92,6 +99,7 @@ This guide drives both code-delivering archetypes (`module` and `container_servi
    * Follow `SKILL.md` Step 4 Track A.2 on every iteration (`IMPASSE_BROKEN_TEST`, `IMPASSE_SPEC_AMBIGUITY` via **§Mid-Build Design Amendment** below, and `sdd_egm_test_lock.py verify`).
 3. **Step 4a (Fast Offline Inner Loop: Native Unit Tests & Static Linters)**:
    * Iterate offline unit tests and static linters until `100%` pass while verifying `.test_lock.json` on each iteration:
+   * For a production failure, send the failing command and exact trace to `green_worker_id` per Rule 8, then verify the lock and rerun Step 4a. For a test defect use Step 4.5.
    * Run native unit tests directly:
      `pytest -q --tb=short` (or `npm test`, `cargo test`, `go test ./...`) with `CI=true` (max 10 iterations).
    * **Step 4a Post-Green Pre-Critic Static Linters**:
