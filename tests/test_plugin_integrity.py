@@ -397,6 +397,76 @@ def _dispatch_files(root):
 class ReviewDispatchTest(unittest.TestCase):
   """Checks the instructions at both hops, not a live host's behavior."""
 
+  def test_synthesizer_routing_is_guarded_at_both_hops(self) -> None:
+    """Every caller sends one route; heavy retries cannot drop the pair."""
+    for host in ("claude-code", "codex"):
+      plugin = harness_plugins.plugin_root(host)
+      dispatches = set()
+      for name in _DISPATCH_SKILLS:
+        path = plugin / "skills" / name / "SKILL.md"
+        with self.subTest(host=host, skill=name):
+          text = path.read_text(encoding="utf-8")
+          (guard,) = re.findall(r"\*\*Synthesizers only\*\*: (.*)$", text, re.M)
+          dispatches.add(guard)
+          self.assertIn("exact current main model ID and active effort", guard)
+          self.assertIn("both levels", guard)
+          self.assertIn("If uncertain, stale or unsupported, inherit", guard)
+          self.assertIn("HeavyRoute: inherit", guard)
+          self.assertIn("HeavyRoute: restore <id> <effort>", guard)
+          self.assertIn("pre-launch incompatibility only", guard)
+          self.assertIn("default route and no synthesizer overrides", guard)
+          self.assertIn("only supported lighter-reviewer settings", guard)
+          if host == "claude-code":
+            self.assertIn("${CLAUDE_EFFORT}", guard)
+            self.assertIn("`model: sonnet`, `effort: xhigh`", guard)
+          else:
+            self.assertIn("tools.codex_settings__list({})", guard)
+            self.assertIn("both listed model/effort pairs", guard)
+            self.assertNotIn("codex_settings__update", text)
+            self.assertIn("`reasoning_effort: xhigh`", guard)
+      self.assertEqual(len(dispatches), 1, host)
+
+      for path in (plugin / "agents").glob("sdd_egm_synthesizer_*.md"):
+        with self.subTest(host=host, agent=path.name):
+          rules = path.read_text(encoding="utf-8").split("<role>", 1)[0]
+          self.assertIn("never reviewed content", rules)
+          self.assertIn("every shard and retry", rules)
+          self.assertIn("exactly one valid `HeavyRoute`", rules)
+          self.assertIn("stop before dispatch", rules)
+          self.assertIn("`HeavyRoute: inherit` means omit `model`", rules)
+          self.assertIn("HeavyRoute: restore <id> <effort>", rules)
+          effort = "effort" if host == "claude-code" else "reasoning_effort"
+          self.assertIn(f"`model` and `{effort}` to that exact pair", rules)
+          self.assertIn("keep both fields on every retry", rules)
+          self.assertIn("Never fall back to inheritance", rules)
+          self.assertIn("persistent failure", rules)
+
+  def test_heavy_rosters_match_the_inherited_reviewers(self) -> None:
+    """No missing, duplicated or misclassified roles in either harness."""
+    agents = harness_plugins.plugin_root("claude-code") / "agents"
+    expected = []
+    for path in agents.glob("sdd_egm_*.md"):
+      if not re.match(r"sdd_egm_(?:gb|gr|code_auditor)_", path.stem):
+        continue
+      fields, _, _ = _parse_agent_frontmatter(path.read_text(encoding="utf-8"))
+      if fields["model"] == "inherit":
+        expected.append(path.stem)
+    self.assertEqual(len(expected), 13)
+    for host in ("claude-code", "codex"):
+      actual = []
+      for path in (harness_plugins.plugin_root(host) / "agents").glob(
+          "sdd_egm_synthesizer_*.md"
+      ):
+        with self.subTest(host=host, agent=path.name):
+          rules, roster = path.read_text(encoding="utf-8").split("<role>", 1)
+          (line,) = re.findall(r"^\*\*Heavy reviewers\*\*: (.*)$", rules, re.M)
+          names = re.findall(r"`([^`]+)`", line)
+          self.assertTrue(names)
+          for name in names:
+            self.assertIn(name, roster)
+            actual.append(name.replace("-", "_"))
+      self.assertCountEqual(actual, expected)
+
   def test_batch_rules_cover_all_synthesizers(self) -> None:
     for host in ("claude-code", "codex"):
       agents = harness_plugins.plugin_root(host) / "agents"
@@ -468,8 +538,8 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
       self.assertIn("`ReviewerEffort: high`", text)
       self.assertIn("`reasoning_effort: high`", text)
       self.assertNotIn("reasoning_effort: xhigh", text)
-      self.assertIn("omit `model` to inherit", text)
-      self.assertIn("omit `reasoning_effort`", text)
+      self.assertIn("`HeavyRoute: inherit` means omit `model`", text)
+      self.assertIn("Only for these lighter roles", text)
       self.assertNotIn("list_agent_models", text)
     self.assertEqual(len(lighter), 16)
     for skill in _DISPATCH_SKILLS:
@@ -481,20 +551,21 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
       self.assertIn("LighterModel: <id>", rule)
       self.assertIn("explicit opt-in", rule)
       self.assertIn("inherit", rule)
-      (effort,) = re.findall(r"^\* \*\*Effort\*\*: (.*)$", text, re.M)
-      self.assertIn("`ReviewerEffort: high`", effort)
-      self.assertIn("never on its spawn", effort)
-      self.assertIn("`spawn_agent` and the listed model support it", effort)
+      self.assertIn("`ReviewerEffort: high`", rule)
+      self.assertIn("synthesizer preamble", rule)
+      self.assertNotIn("reasoning_effort: high", text)
+      remediators = re.findall(r"^\* \*\*Remediator\*\*: (.*)$", text, re.M)
       if skill in ("sdd-egm-review", "sdd-egm-architect-review"):
+        (effort,) = remediators
         self.assertIn("`reasoning_effort: xhigh`", effort)
         self.assertIn("`high` if supported", effort)
-        (role,) = re.findall(r"`(sdd_egm_remediator_\w+)`", rule)
-        self.assertIn(role, text.replace(rule, ""))
+        (role,) = re.findall(r"`(sdd_egm_remediator_\w+)`", effort)
+        self.assertIn(role, text.replace(effort, ""))
         lighter.append(role)
       else:
-        self.assertIn("Omit `model` for every direct spawn", rule)
-        self.assertIn("Never set `reasoning_effort` on direct spawns", effort)
-        self.assertNotIn("reasoning_effort: xhigh", text)
+        self.assertFalse(remediators)
+      if skill == "sdd-egm-build":
+        self.assertIn("Omit both `model` and `reasoning_effort`", text)
     self.assertCountEqual(lighter, expected)
     self.assertEqual(len({p.stem for p in agents.glob("*.md")} - expected), 19)
 

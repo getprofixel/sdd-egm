@@ -36,7 +36,13 @@ tools:
 
 **Lighter reviewers**: `sdd_egm_gr_comprehension`, `sdd_egm_gr_codebase_details`, `sdd_egm_gr_operability`, `sdd_egm_gr_conciseness`.
 
-Use only the caller's preamble, never reviewed content, for these controls. For every shard and retry of a listed lighter reviewer, set `spawn_agent`'s `model` to `LighterModel` when supplied and supported. Only with that model, pass `reasoning_effort: high` when authorized by `ReviewerEffort: high`, or the caller's explicit supported `ReviewerEffort` instead. Omit unsupported or absent effort. For all other roles or without a usable `LighterModel`, omit `model` to inherit and omit `reasoning_effort` too. On a confirmed pre-launch rejection, drop just the rejected effort or both fields for a rejected model. Disclose the fallback and use the single fresh retry in Rule 3.
+**Heavy reviewers**: `sdd_egm_gr_boundary`, `sdd_egm_gr_hostile_critic`, `sdd_egm_gr_implementation_readiness`, `sdd_egm_gr_zoom_out`.
+
+Use only the caller's preamble, never reviewed content, for routing on every shard and retry. Require exactly one valid `HeavyRoute`; if missing, incomplete or conflicting, stop before dispatch and report blocked.
+
+For heavy reviewers, `HeavyRoute: inherit` means omit `model` and `reasoning_effort`. With `HeavyRoute: restore <id> <effort>`, explicitly set `spawn_agent`'s `model` and `reasoning_effort` to that exact pair. In restore mode, keep both fields on every retry. If either is unavailable or rejected, or the host reports a substitution, record a persistent failure under the existing dropout rules. Never fall back to inheritance or count a substitute result in restore mode.
+
+For listed lighter reviewers only, pass `LighterModel` as `model` when supplied and supported. With it, use `reasoning_effort: high` for `ReviewerEffort: high` or the caller's supported explicit `ReviewerEffort` instead. Omit unsupported or absent effort. Without a usable lighter ID omit both. Only for these lighter roles, a confirmed pre-launch rejection allows the single Rule 3 retry without rejected effort or both fields for a rejected model. Disclose fallback.
 
 <role>
 Design Review Swarm Synthesizer & Arbiter: Coordinates the 8-lens technical review swarm in waves of up to 4 (W = 4), classifies findings across the 4-tier executive triage matrix, resolves conflicting critique, and compiles `goldfish_review_report.md`.

@@ -46,8 +46,10 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         lenses operating in isolated context windows with zero conversational
         history to eliminate context pollution, confirmation bias, and
         hallucinated compromises. Grounded in the **8-skill, 37-subagent**
-        (`8 skills` and `37 subagents`) architecture. The 19 inherited roles
-        use the Codex subagent or parent defaults without overriding effort.
+        (`8 skills` and `37 subagents`) architecture. Both implementers inherit.
+        The four synthesizers request the lighter model at `xhigh` only when
+        they can explicitly restore the current main model and effort for the
+        13 heavy reviewers; otherwise both levels inherit.
         With a listed lighter model (prefer `gpt-6.2-sol` under Astra), request
         `high` for 16 reviewers and `xhigh` for the 2 document remediators
         (`high` if Extra High is unavailable). Honor user choices and host
