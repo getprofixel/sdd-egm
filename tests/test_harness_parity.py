@@ -306,6 +306,71 @@ class HarnessParityTest(unittest.TestCase):
             r"amend_files\(|--amend\b|jj squash|hg amend|--no-verify",
         )
 
+  def test_test_audit_recheck_and_major_boundaries_match(self) -> None:
+    """Major-only approvals and tiny single-lens test fixes avoid full swarms."""
+    major_rule = self._shared_rule(_WORKERS, "Major-only approval")
+    for phrase in (
+        "`BlockerCount == 0`",
+        "do not automatically enter a Step 3.5 re-audit loop",
+        "strictly strengthens an existing assertion without weakening or removing",
+        "do **not** re-run the test-audit swarm",
+    ):
+      self.assertIn(phrase, major_rule)
+
+    narrow_rule = self._shared_rule(
+        _WORKERS, "Narrow Single-Auditor Test Re-Check (Iteration >= 2 Only)"
+    )
+    for phrase in (
+        "use this lightweight path by default",
+        "`<scratch>/clean_audited_tests.json`",
+        "no new test files",
+        "`tests/eval/`",
+        "`design.md`",
+        "one test-audit lens",
+    ):
+      self.assertIn(phrase, narrow_rule)
+
+    for host in harness_plugins.HARNESSES:
+      with self.subTest(host=host):
+        skill = _read(host, f"{_BUILD}/SKILL.md")
+        procedural = _read(host, _WORKERS)
+        synth = _read(host, "agents/sdd_egm_synthesizer_test_audit.md")
+
+        # Anti-gaming boundary: relax/rewrite runs Step 4.5; strictly
+        # additive or strengthening updates skip re-audit.
+        self.assertIn("Locked-test weakening or rewrite", skill)
+        self.assertIn("Additive or strictly strengthening test updates", skill)
+        self.assertIn("(no re-audit)", skill)
+        self.assertNotIn("Existing-test fixes (editing/relaxing", skill)
+        self.assertNotIn("required re-audit and baseline hash update", skill)
+
+        # Direct heavy recheck roles appear in host routing instructions.
+        norm_skill = skill.replace("-", "_")
+        for role in (
+            "sdd_egm_code_auditor_general",
+            "sdd_egm_code_auditor_test_rigor",
+            "sdd_egm_code_auditor_test_fidelity",
+        ):
+          self.assertIn(role, norm_skill)
+
+        # All three narrow outcomes + fallback guards exist in procedural.md.
+        step3 = procedural.split("## Step 3:", 1)[1].split("## Step 4:", 1)[0]
+        norm_step3 = step3.replace("-", "_")
+        self.assertIn("sdd_egm_code_auditor_test_maintainability", norm_step3)
+        self.assertIn("**skip re-audit**", step3)
+        self.assertIn("sdd_egm_code_auditor_test_rigor", norm_step3)
+        self.assertIn("sdd_egm_code_auditor_test_fidelity", norm_step3)
+        self.assertIn("compacted: true", norm_step3)
+        self.assertIn("SPEC_AMBIGUITY", norm_step3)
+
+        # Synthesizer never turns Major-only results into CHANGES_REQUESTED.
+        self.assertIn(
+            "never emit `CHANGES_REQUESTED` for Major-only or Nit-only", synth
+        )
+        self.assertIn(
+            "never return `CHANGES_REQUESTED` when `BlockerCount == 0`", synth
+        )
+
   def test_remediation_request_and_reply_contracts(self) -> None:
     for role in ("architect", "design"):
       path = f"agents/sdd_egm_remediator_{role}.md"

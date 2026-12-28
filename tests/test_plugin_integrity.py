@@ -566,7 +566,13 @@ class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
     (rule,) = re.findall(r"^\*\*Direct heavy launches\*\*: (.*)$", text, re.M)
     self.assertCountEqual(
         re.findall(r"`sdd-egm-([a-z-]+)`", rule),
-        ["red-implementer", "green-implementer", "code-auditor-general"],
+        [
+            "red-implementer",
+            "green-implementer",
+            "code-auditor-general",
+            "code-auditor-test-rigor",
+            "code-auditor-test-fidelity",
+        ],
     )
     self.assertIn("only under confirmed Fable", rule)
     self.assertIn("`model: opus`, `effort: xhigh`", rule)
@@ -580,11 +586,15 @@ class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
         self.assertIn(
             "Do not pass model overrides to `SendMessage`", instructions
         )
-        self.assertIn(
-            "`sdd-egm-code-auditor-general` alone per "
-            "**Direct heavy launches**",
-            instructions,
-        )
+        for auditor in (
+            "sdd-egm-code-auditor-general",
+            "sdd-egm-code-auditor-test-rigor",
+            "sdd-egm-code-auditor-test-fidelity",
+        ):
+          self.assertIn(
+              f"`{auditor}` alone per **Direct heavy launches**",
+              instructions,
+          )
 
   def test_sonnet_effort_by_role(self) -> None:
     """Only Sonnet reviewers and document remediators set native effort."""
@@ -689,6 +699,10 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
 
   def test_setup_example_uses_current_agent_settings(self) -> None:
     readme = (self.plugin_root / "README.md").read_text(encoding="utf-8")
+    self.assertNotIn("Status (Experimental", readme)
+    self.assertIn(
+        "Codex plugins cannot configure subagent concurrency limits", readme
+    )
     example = readme.split("```toml\n", 1)[1].split("```", 1)[0]
     settings = tomllib.loads(example)["agents"]
     self.assertGreaterEqual(settings["max_concurrent_threads_per_session"], 5)

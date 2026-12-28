@@ -22,15 +22,13 @@ This folder is the **SDD-EGM** plugin for **Codex**. SDD-EGM is a spec-driven de
 
 For what SDD-EGM does and how to work with it, start at the [**main README**](https://github.com/google/sdd-egm/blob/main/README.md).
 
-> **Status (Experimental — Pending Live End-to-End Test):** Offline manifest, concordance, and packaging checks pass, while full live end-to-end session testing in Codex is still pending. If something does not work, please open an [issue](https://github.com/google/sdd-egm/issues).
-
 ---
 
 ## Install & Setup
 
 ### 1. Check nested subagent capacity (`~/.codex/config.toml`)
 
-Current Codex clients normally enable plugins and subagents. Reviews need two levels: your session starts a synthesizer, which starts reviewers. For four parallel reviewers, use these settings in your existing `[agents]` section:
+Codex plugins cannot configure subagent concurrency limits themselves—you must set this in your own `~/.codex/config.toml` (then start a new Codex session). Current Codex clients normally enable plugins and subagents, and reviews need two levels: your session starts a synthesizer, which starts reviewers. For four parallel reviewers, add these settings to your existing `[agents]` section:
 
 ```toml
 [agents]
