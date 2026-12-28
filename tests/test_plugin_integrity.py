@@ -535,6 +535,57 @@ class ReviewDispatchTest(unittest.TestCase):
 class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
   HARNESS = "claude-code"
 
+  def test_fable_routing_leaves_the_main_model_unchanged(self) -> None:
+    """Only a confirmed Fable session selects the Opus Extra High tier."""
+    for path in _dispatch_files(self.plugin_root):
+      with self.subTest(caller=path.name, skill=path.parent.name):
+        text = path.read_text(encoding="utf-8")
+        header = text.split("---\n", 2)[1]
+        self.assertNotRegex(header, r"(?m)^effort:")
+        if path.name == "SKILL.md":
+          self.assertNotRegex(header, r"(?m)^model:")
+          (rule,) = re.findall(r"^\*\*Synthesizers only\*\*: (.*)$", text, re.M)
+          self.assertIn("Never change the main session", rule)
+          self.assertIn("confirmed Fable session", rule)
+          self.assertIn("HeavyRoute: restore opus xhigh", rule)
+          self.assertIn("preserve its exact current ID and effort", rule)
+          self.assertIn("never upgrade them to Opus", rule)
+          self.assertNotIn("heavyroute: restore fable", rule.lower())
+        else:
+          self.assertIn("model: inherit", header)
+          rules = text.split("<role>", 1)[0]
+          self.assertIn("HeavyRoute: restore opus xhigh", rules)
+          self.assertIn("`model: opus`, `effort: xhigh`", rules)
+          self.assertIn("listed heavy reviewers only", rules)
+          self.assertIn("Sonnet High role defaults", rules)
+
+  def test_direct_workers_and_rechecks_share_fable_routing(self) -> None:
+    """Include fresh workers on both tracks, never a second pending writer."""
+    build = self.plugin_root / "skills" / "sdd-egm-build"
+    text = (build / "SKILL.md").read_text(encoding="utf-8")
+    (rule,) = re.findall(r"^\*\*Direct heavy launches\*\*: (.*)$", text, re.M)
+    self.assertCountEqual(
+        re.findall(r"`sdd-egm-([a-z-]+)`", rule),
+        ["red-implementer", "green-implementer", "code-auditor-general"],
+    )
+    self.assertIn("only under confirmed Fable", rule)
+    self.assertIn("`model: opus`, `effort: xhigh`", rule)
+    self.assertIn("Otherwise omit both fields", rule)
+    self.assertIn("ambiguous delivery or a started write", rule)
+    for track in ("procedural", "infra"):
+      reference = build / "references" / f"{track}.md"
+      instructions = reference.read_text(encoding="utf-8")
+      self.assertIn("**Direct heavy launches**", instructions)
+      if track == "procedural":
+        self.assertIn(
+            "Do not pass model overrides to `SendMessage`", instructions
+        )
+        self.assertIn(
+            "`sdd-egm-code-auditor-general` alone per "
+            "**Direct heavy launches**",
+            instructions,
+        )
+
   def test_sonnet_effort_by_role(self) -> None:
     """Only Sonnet reviewers and document remediators set native effort."""
     for path in (self.plugin_root / "agents").glob("*.md"):

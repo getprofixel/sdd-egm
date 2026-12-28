@@ -66,14 +66,17 @@ For example, in a cloud-deployed AI support app, `ticket_classifier` and `reply_
 
 `/sdd-egm-build` works across **Jujutsu (`jj`)**, **`git`**, **Mercurial (`hg`)**, and **plain directories without VCS**:
 
-1. **Pre-flight**: Checks `.jj` before `.git` (so colocated Jujutsu repos use `jj`), then `.hg`, else `none`. On a fresh `DRAFT` subsystem, clears any leftover `.test_lock.json`.
-2. **Red baseline commit**: Once new tests are confirmed failing (`exit code != 0`), records a test-only baseline commit when a VCS is present so production edits stay cleanly separated in your diff:
-   * `jj`: `jj commit <target_test_files> -m "test: red-phase test baseline for <subsystem>"`
-   * `git`: `git add <target_test_files> && git commit --no-verify -m "test: red-phase test baseline for <subsystem>"` (`--no-verify` is intentional so repo lint/test pre-commit hooks do not reject intentionally failing Red stubs).
-   * `hg`: `hg commit <target_test_files> -m "test: red-phase test baseline for <subsystem>"`
-   * `none`: Skips VCS commits; `.test_lock.json.backup/` acts as the sole baseline.
-3. **Path-scoped test amendments**: If the test-audit goldfish, an additive regression test for a code-critic finding, or a confirmed broken-test repair updates a test file, only `<target_test_files>` are amended (`jj squash <target_test_files>`, `git add <target_test_files> && git commit --amend --no-edit --no-verify --only -- <target_test_files>`, or `hg amend <target_test_files>`) before `.test_lock.json` is re-snapshotted—dirty production files are never swept into the test commit.
-4. **Green code left uncommitted**: Passing production code and `[x]` updates in `design.md` remain **unstaged/uncommitted in your working tree** at completion so you can inspect `git diff HEAD` (or `hg diff` / `jj diff`), squash into your Red commit (`git commit -a --amend` or a second commit), and run your normal pre-commit hooks before opening a PR.
+The orchestrator records the starting revision and existing work, then makes separate **local, path-scoped commits** at each completed step with durable changes. It prefers `jj` in colocated repositories, then Git, then Mercurial. Without VCS or when commits are disabled, the build still verifies its work and protects tests. It never initializes a repository or pushes automatically.
+
+| Checkpoint | What the history preserves |
+| --- | --- |
+| Red | Required scaffolding separately, then the original failing tests before any reviewer corrections. |
+| Test audit and repairs | Each changed test-audit report before it is overwritten, followed by test-only corrections and subsequent reports in order. |
+| Green | Passing production code after verification and lock checks. |
+| Code review | Each changed code report, any new regression tests, and verified code repairs in separate commits. |
+| Finalization | Updated deliverable status and other durable documents, including later promotion from `EVAL_PENDING` to `VERIFIED`. |
+
+Use the checkpoint history, not just the final working-tree diff, to inspect a build. For example, the original Red revision shows the test writer's output; the following audit report and test-only repair show what the auditors added. Reviewers use the cut start or pre-repair revision so intermediate commits do not hide changes. Staging unrelated work does not opt it into the build. If a target file mixes user edits with build edits, or a repository hook rejects a checkpoint, the workflow stops for resolution.
 
 ### Recommended `.gitignore` Entries
 Keep `docs/openspec/architecture_brief.md` and `docs/openspec/specs/<subsystem>/{design.md,*_report.md}` tracked as your design/verification record, and ignore transient drafts, local lock backups, and the standalone audit reports that the Claude Code and Codex plugins save in `.sdd_egm_audit/`:

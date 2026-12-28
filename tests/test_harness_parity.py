@@ -111,6 +111,72 @@ class HarnessParityTest(unittest.TestCase):
       )
     return re.findall(r"^\* [🔴🟡🟢] \*\*.*$", text, re.MULTILINE)
 
+  def test_architecture_scope_and_lens_checks_match(self) -> None:
+    """Compare the shared review policy, not provider-specific tool rules."""
+    first, *others = harness_plugins.HARNESSES
+    agents = harness_plugins.plugin_root(first) / "agents"
+    lenses = sorted(agents.glob("sdd_egm_gb_*.md"))
+    self.assertEqual(len(lenses), 10)
+    scopes = set()
+    for lens in lenses:
+      with self.subTest(lens=lens.stem):
+        path = f"agents/{lens.name}"
+        scopes.add(self._shared_rule(path, "Architecture scope"))
+        self._shared_rule(path, "Cut design")
+        checks = []
+        for host in (first, *others):
+          body = _read(host, path).split("## Audit Checks", 1)[1]
+          checks.append(" ".join(body.split("## Settled Decisions")[0].split()))
+          self.assertEqual(checks[-1], checks[0], f"{host}/{path}")
+    self.assertEqual(len(scopes), 1)
+    scope = scopes.pop()
+    self.assertIn("A missing mechanism is not a finding", scope)
+    self.assertIn("missing ownership", scope)
+    self.assertIn("violated hard constraints", scope)
+
+  def test_architecture_triage_preserves_real_risks_not_recipes(self) -> None:
+    gate = self._shared_rule(
+        "agents/sdd_egm_synthesizer_architect.md", "Architecture filter"
+    )
+    self.assertIn("not a finding or a cut deferral", gate)
+    self.assertIn("preserve the underlying risk", gate)
+    self.assertIn("Never downgrade a system hazard", gate)
+    self._shared_rule(
+        "skills/sdd-egm-architect-review/SKILL.md", "Architecture triage"
+    )
+    self._shared_rule(
+        "agents/sdd_egm_remediator_architect.md", "Architecture edits"
+    )
+
+  def test_rollout_and_reuse_without_fixed_recipes(self) -> None:
+    draft = "skills/sdd-egm-architect/SKILL.md"
+    plan = self._shared_rule(draft, "Rollout plan")
+    review = self._shared_rule(
+        "agents/sdd_egm_gb_migration.md", "Rollout review"
+    )
+    for rule in (plan, review):
+      self.assertIn("what ships first", rule)
+      self.assertIn("success or stop signal", rule)
+      self.assertIn("recovery path", rule)
+    reuse = self._shared_rule(
+        "agents/sdd_egm_gb_yagni.md", "Reuse assessment"
+    )
+    self.assertIn("Search the repository", reuse)
+    self.assertIn("maintenance cost", reuse)
+    for host in harness_plugins.HARNESSES:
+      with self.subTest(host=host):
+        template = _read(host, draft).split("## 3. Technical Architecture")[1]
+        self.assertIn("**Rollout:**", template.split("## 4. Review")[0])
+        agents = harness_plugins.plugin_root(host) / "agents"
+        for lens in agents.glob("sdd_egm_gb_*.md"):
+          text = lens.read_text(encoding="utf-8")
+          self.assertNotRegex(
+              text,
+              r"N <= 10|D_max|90%|Mandatory Incremental Testing Plan"
+              r"|Zero-Downtime Rollout & Instant Rollback",
+              lens.name,
+          )
+
   def test_unavailable_research_is_a_coverage_note(self) -> None:
     path = "agents/sdd_egm_gb_algorithm.md"
     rule = self._shared_rule(path, "Research coverage")
@@ -166,6 +232,79 @@ class HarnessParityTest(unittest.TestCase):
         self.assertIn("green_worker_id", live)
         self.assertNotIn("spawns a fresh", red + green)
         self.assertIn("one **fresh**", repairs)
+
+  def test_capacity_check_and_doctor_are_wired_on_every_host(self) -> None:
+    """Check all entry points, including standalones and build re-audits."""
+    reference = "skills/sdd-egm-guide/references/review-capacity.md"
+    self._shared_rule(reference, "Review preflight")
+    self._shared_rule(reference, "Capacity handling")
+    self._shared_rule(reference, "Results")
+    for host in harness_plugins.HARNESSES:
+      for name in (
+          "guide", "review", "architect-review", "build", "test-audit",
+          "code-audit",
+      ):
+        with self.subTest(host=host, skill=name):
+          skill = _read(host, f"skills/sdd-egm-{name}/SKILL.md")
+          self.assertIn(reference, skill)
+          if name == "guide":
+            self.assertIn("before any missing-docroot exit", skill)
+          else:
+            self.assertIn("relay `ReviewDispatch`", skill)
+    codex = _read("codex", reference)
+    self.assertIn("max_concurrent_subagents", codex)
+    self.assertIn("excluding the main session", codex)
+    self.assertIn("reserve one slot for the synthesizer", codex)
+    self.assertIn("max_concurrent_threads_per_session = 6", codex)
+    self.assertNotIn("codex_settings__update", codex)
+    claude = _read("claude-code", reference)
+    self.assertIn("CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS", claude)
+    self.assertIn("CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH", claude)
+
+  def test_dispatch_results_distinguish_capacity_from_batching(self) -> None:
+    """A two-wide rolling review is not evidence of grouped delivery."""
+    for name in _SYNTHESIZERS:
+      path = f"agents/sdd_egm_synthesizer_{name}.md"
+      self._shared_rule(path, "Reviewer window")
+      rule = self._shared_rule(path, "Dispatch reporting")
+      for mode in ("rolling", "batch", "serial", "unknown"):
+        self.assertIn(f"`{mode}`", rule)
+      for host in harness_plugins.HARNESSES:
+        with self.subTest(host=host, agent=name):
+          text = _read(host, path)
+          self.assertIn('review_dispatch: "<ReviewDispatch>"', text)
+          if host == "claude-code":
+            self.assertIn("request background execution", text)
+          if name in ("test_audit", "code_critic"):
+            self.assertGreater(text.count('"ReportPath":'), 0)
+            self.assertEqual(
+                text.count('"ReviewDispatch":'), text.count('"ReportPath":')
+            )
+
+  def test_build_history_keeps_prior_test_and_audit_revisions(self) -> None:
+    """Every track keeps path-scoped checkpoints and base-relative diffs."""
+    self._shared_rule(f"{_BUILD}/SKILL.md", "Local checkpoints")
+    reference = f"{_BUILD}/references/checkpoints.md"
+    first = _read(harness_plugins.HARNESSES[0], reference)
+    for host in harness_plugins.HARNESSES:
+      with self.subTest(host=host):
+        policy = _read(host, reference)
+        self.assertEqual(policy, first)
+        skill = _read(host, f"{_BUILD}/SKILL.md")
+        procedural = _read(host, _WORKERS)
+        infra = _read(host, f"{_BUILD}/references/infra.md")
+        self.assertIn("references/checkpoints.md", skill)
+        self.assertIn("git --literal-pathspecs commit --only", policy)
+        self.assertIn("No VCS", policy)
+        self.assertIn("Keep the original Red commit intact", policy)
+        self.assertIn("CutBase", procedural)
+        self.assertIn("RepairBase", procedural)
+        self.assertIn("Manifest checkpoint", infra)
+        self.assertIn("Checkpoint final status", skill)
+        self.assertNotRegex(
+            "\n".join((skill, procedural, infra, policy)),
+            r"amend_files\(|--amend\b|jj squash|hg amend|--no-verify",
+        )
 
   def test_remediation_request_and_reply_contracts(self) -> None:
     for role in ("architect", "design"):

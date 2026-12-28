@@ -27,6 +27,8 @@ description: 8-Goldfish technical design review swarm. Dispatches parallel speci
 * **Remediator**: With the selected lighter ID, use it for `sdd_egm_remediator_design` (`MUTATE` and `FINALIZE`) with `reasoning_effort: xhigh` (else `high` if supported, else omit effort). Honor user preferences. Only on confirmed pre-launch incompatibility retry once without rejected effort or both fields for a rejected model. Report fallback.
 * **Completion**: For dependent work, not independent triage questions, await this attempt's final reply via `wait_agent` (V1 `targets`, V2 only `timeout_ms`) or host notifications. A launch, progress message, timeout, user input or sibling result isn't completion. Never retry pending work or use stale reports. On terminal failure stop; for writers follow Stage 4 recovery. Use `close_agent` only on finished threads when exposed.
 
+**Reviewer capacity**: Before each swarm follow `<plugin_root>/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
+
 **Usage:** `$sdd-egm-review [subsystem_id or filesystem_path]`
 
 ---

@@ -30,6 +30,7 @@
 
 ## Step 4: Green Phase — Track B: Infrastructure Track (`infra`)
 1. **Manifest Authoring**:
+   * Apply the build skill's **Direct heavy launches** rule to every new Green worker, including terminal remediation.
    * If `red_phase_status` is `NOT_APPLICABLE (PRESERVED_EXISTING)` and not in Option 2 remediation, manifest authoring is bypassed to protect custom configurations.
    * If entering from Step 6 Option 2 (`operational_status: REMEDIATION_PENDING`), bypass guard is explicitly overridden, allowing targeted adjustments.
    * If `red_phase_status` is `VERIFIED_UNSATISFIED_DELTA`, `sdd-egm-green-implementer` performs additive non-destructive delta merging preserving existing resource blocks.
@@ -45,7 +46,7 @@
    * Verify static validation exit code 0.
    * Inspect manifest: physically verify all cloud resource blocks required by `design.md` are present as active, functional code. Empty manifests or commented stubs fail with `SEMANTIC_DIRECTIVE_MISSING: <missing_resources>`.
 4. **Confirmation Bypass**:
-   * Confirmation 2 is bypassed for `infra`, flowing directly to Step 5.
+   * Checkpoint verified changes after static validation and secret screening (Rule 9). Never commit sensitive or unverified manifests. Skip empty steps. Confirmation 2 is bypassed for `infra`; continue to Step 5.
 
 ## Step 5: Post-Green Hygiene — Track C: Infrastructure Track (`infra`)
 1. **Critic Bypass & Inline 4-Point Manifest Hygiene Audit**:
@@ -56,3 +57,4 @@
      - Point 3 (Network Perimeters): Verify explicit network boundaries, VPC perimeters, or authorized CIDR blocks.
      - Point 4 (Deterministic Resource Tags): Verify standard environment metadata tags.
    * Report findings in chat as advisory results.
+   * **Manifest checkpoint**: Before Step 6, checkpoint any further verified changes from the hygiene review per Rule 9. Repeat for each verified remediation.

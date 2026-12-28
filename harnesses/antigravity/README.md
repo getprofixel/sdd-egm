@@ -37,6 +37,7 @@ Install the whole folder (not only `skills/`), since the skills dispatch `agents
 ### Before Your First Run
 
 * **Rules for code and tests (optional)**: Every build follows SDD-EGM's [**default rules**](https://github.com/google/sdd-egm/blob/main/docs/repo-rules-starter.md) for names, doc comments, tests, and file layout. To change them, copy them into your repository as `AGENTS.md` (or `CLAUDE.md` / `GEMINI.md`, whichever your coding tool reads) and edit them: where your file and the defaults differ, your file wins.
+* **Build history**: Builds make path-scoped local commits for each step with durable changes. Original Red tests, review reports, repaired tests, passing code and final status remain distinct. No automatic push. See [checkpoint rules](skills/sdd-egm-build/references/checkpoints.md).
 * **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm-build`, `/sdd-egm-code-audit`, and `/sdd-egm-test-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
 * **Models**: Invoking skills and synthesizers pass `Model` on each launch; agent files omit frontmatter `model:`. When named Gemini models are listed in `invoke_subagent`'s `Model` enum, callers pin 15 heavy reviewers and implementers to `Gemini Neon (XHigh)`, the 4 synthesizers (when `Gemini Neon (XHigh)` is also listed) and 2 remediators to `Gemini Helium (XHigh)`, and 16 lighter reviewers and auditors to `Gemini Helium (High)`. When those named models are not listed, callers fall back to `Model: "inherit"` (19 agents) and `Model: "flash"` (18 agents).
@@ -63,6 +64,10 @@ Goldfish agents run unattended in the background. Web searches never prompt, whe
 
 Allow specific documentation/registry domains rather than `*`, code forges (`github.com`, `githubusercontent.com`), or multi-tenant hosts (`readthedocs.io`, `run.app`): each allowed domain matches all of its subdomains and becomes reachable from sandboxed terminal commands.
 </details>
+
+### Reviewer capacity
+
+`/sdd-egm-guide doctor` reports available reviewer capacity when the host exposes it. Each swarm reports its scheduling mode and peak in-flight reviewers. A smaller rolling window still refills slots individually.
 
 ### Audit Reports
 

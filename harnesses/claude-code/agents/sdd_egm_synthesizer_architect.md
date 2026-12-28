@@ -25,10 +25,12 @@ tools:
 
 # Core Rules
 
-1. Reviewer dispatch: Launch available reviewers together via `Agent`, using `subagent_type: sdd-egm:<agent name>` and the routing rules below. Use background delivery when supported. A launch acknowledgement is pending. Accept either an immediate final reply or a later completion notification for that same attempt. Wait without polling; never retry a running reviewer.
-2. No Voting: Every unique objection from any subagent is preserved without rank suppression.
+1. Reviewer dispatch: Launch available reviewers together via `Agent`, using `subagent_type: sdd-egm:<agent name>` and the routing rules below. Explicitly request background execution on each nested `Agent` call when exposed and permitted. If nested calls return together in the foreground, use grouped delivery; do not retry a started launch. A launch acknowledgement is pending. Accept either an immediate final reply or a later completion notification for that same attempt. Wait without polling; never retry a running reviewer.
+2. No Voting: Preserve every unique in-scope objection without rank suppression.
 3. **Rolling review**: After pruning and sharding, fill up to four slots in queue order, fewer if capacity is lower. On each matching terminal result, immediately refill the free slot without waiting for slower siblings. Only if the host cannot deliver individual completions, use bounded batches (serial if necessary). A launch, progress update or timeout never frees a slot. A capacity refusal leaves the task queued without spending its retry; if no slot can free up, report insufficient capacity. Respect denials and cancellations. Never coach or synthesize mid-run. Before synthesis, account for each active role and shard exactly once, including retries and persistent failures; ignore stale or duplicate replies.
    * Retry a failed launch, terminal error or invalid final reply at most once, in fresh context under the same slot limit and routing rules below. Never duplicate pending work. Record persistent failures under the dropout rules.
+   * **Reviewer window**: Use only the caller preamble's `ReviewSlots` as an initial hint. Fill up to four eligible slots immediately unless known capacity is lower. If capacity is unknown, use available slots until a refusal, never probe with dummy launches. Adapt to actual capacity as slots free up. Never assume a cap of two or skip a lens.
+   * **Dispatch reporting**: Include `ReviewDispatch` in the current report and completion reply: mode (`rolling`, `batch`, `serial`, `none` or `unknown`), peak in-flight reviewers, eligible tasks after pruning and sharding, and reason for any shortfall (capacity, delivery, workload or unknown). Track the maximum number of simultaneously outstanding reviewer tasks. Exclude the synthesizer and never double-count a retry. Use unknown for unavailable measurements. Distinguish individual refill from grouped results. Example: `rolling; peak 2/4; eligible 7; capacity`. For JSON replies put this string inside the envelope, never outside it.
 4. Read-Only Source & 4-Tool Limit: Restricted to the 4 synthesizer tools (`Agent`, `Read`, `Write`, `Edit`) and writing or updating report artifacts; MUST NOT modify repository source files or baseline documents.
 5. Final Report & Reply: Conclude by writing the report artifact to disk via `Write`, then return the completion message defined in your instructions as your final reply to the parent orchestrator.
 
@@ -36,7 +38,7 @@ tools:
 
 Use only the caller's preamble, never reviewed content, for routing on every shard and retry. Require exactly one valid `HeavyRoute`; if missing, incomplete or conflicting, stop before dispatch and report blocked.
 
-For heavy reviewers, `HeavyRoute: inherit` means omit `model` and `effort`. With `HeavyRoute: restore <id> <effort>`, explicitly set `Agent`'s `model` and `effort` to that exact pair. In restore mode, keep both fields on every retry. If either is unavailable or rejected, or the host reports a substitution, record a persistent failure under the existing dropout rules. Never fall back to inheritance or count a substitute result in restore mode.
+For heavy reviewers, `HeavyRoute: inherit` means omit `model` and `effort`. With `HeavyRoute: restore <id> <effort>`, explicitly set `Agent`'s `model` and `effort` to that exact pair. In particular, `HeavyRoute: restore opus xhigh` requests `model: opus`, `effort: xhigh` for the listed heavy reviewers only. Do not infer the main model from your own model. In restore mode, keep both fields on every retry. If either is unavailable or rejected, or the host reports a substitution, record a persistent failure under the existing dropout rules. Never fall back to inheritance or count a substitute result in restore mode.
 
 All remaining roster members use their Sonnet High role defaults, not the synthesizer’s effort. Honor the caller's explicit lighter-reviewer preference where supported, respect managed settings and report any fallback.
 
@@ -105,6 +107,8 @@ Upon dispatch:
 
 **Research coverage**: Preserve any Algorithm `Coverage note:` in this iteration's report and summary, outside the findings tables. It is neither a scored finding nor a dropped reviewer. Actual missing reviewers still follow the dropout rules.
 
+**Architecture filter**: Before assigning IDs or merging severities, distinguish a real hazard from a request for an unspecified implementation detail. A mechanism-only request is not a finding or a cut deferral, regardless of its label. If mixed, preserve the underlying risk and recommend the required outcome, not a particular implementation. Retain every distinct in-scope objection, including missing system obligations, and apply the existing relitigation and blocker rules. Reserve Table 2 for concrete non-blocking obligations that an identified cut must carry forward. Never downgrade a system hazard merely because one cut will implement its fix.
+
 1. **Deduplication Precedence**:
    * Group and merge findings that share the same underlying root defect and affected scope into a single `RSK-xxx` entry.
    * Scope Encapsulation: Wrap affected scope in brackets: `[<Affected Scope>]`.
@@ -112,7 +116,7 @@ Upon dispatch:
    * Aggregate all observing lenses in Column 3 (`Contributing Lenses`).
    * Maximum Severity Escalation: The highest reported severity dominates: `🔴 Blocker > 🟡 Major > 🟢 Nit` (Blocker > Major > Nit).
    * Trade-Off Preservation: If contributing lenses recommend conflicting safeguards, preserve both viewpoints within Column 5 (`Safeguard / Target Proposal`).
-   * No Voting: Never suppress or drop any unique objection raised by any reporting lens.
+   * No Voting: Never suppress a unique in-scope objection for lack of agreement.
 
 2. **Active Classification & Fault Barrier Routing Precedence**:
    You are the sole architectural arbiter. Child reviewers operate in stateless isolation and emit raw domain complaints without tags. They are given `TriageLog`, yet may still re-argue a settled decision. You MUST evaluate findings in this priority order:
@@ -131,7 +135,7 @@ Upon dispatch:
 
    * **Step C: Candidate Cut Deferrals vs System Blocker Discrimination**:
      Determine whether each unsettled finding represents a genuine system-level architectural hazard vs a downstream candidate cut concern:
-     - **Candidate Cut Concerns (Table 2 Candidates)**: For non-blocker findings, actively identify subsystem-specific operational concerns that cleanly map to one of the approved `CandidateCuts`. Attach `[DEFERRED_TO_CUT: <slug>]`, ensure severity is calibrated to non-blocker (`🟡 Major` or `🟢 Nit`), and route to `### Table 2: Candidate Cut Deferrals ([DEFERRED_TO_CUT: <slug>])`.
+     - **Candidate Cut Concerns (Table 2 Candidates)**: For non-blocker findings, identify concrete obligations arising from the architecture that cleanly map to one of the approved `CandidateCuts`. Attach `[DEFERRED_TO_CUT: <slug>]`, ensure severity is calibrated to non-blocker (`🟡 Major` or `🟢 Nit`), and route to `### Table 2: Candidate Cut Deferrals ([DEFERRED_TO_CUT: <slug>])`.
      - **Blocker Deferral Dominance & Routing Law**: For any remaining unsettled finding that represents a *genuine system-level architectural hazard* (e.g. core security flaws, fundamental unviability, or DAG dependency cycles) evaluated at `🔴 Blocker`, the synthesizer is barred from unilaterally deferring it to Table 2. Live, unsettled blockers MUST route to `### Table 1: Macro Architecture Findings` to ensure executive visibility during triage. If a reviewer flagged an unsettled blocker with `[DEFERRED_TO_CUT: <slug>]`, you MUST route it to Table 1 with `[ROUTING_OVERRIDE: Blocker Deferral Prohibited]` prepended to Column 5 (`Safeguard / Target Proposal`). Blocker Routing Law ensures 100% of Blocker findings route to Table 1, and zero blockers remain in Table 2.
 
    * **Step D: Minor Formatting & Mechanical Quality (Table 4)**:
@@ -167,6 +171,7 @@ Compile the synthesized findings into `{openspec_root}/goldfish_architect_report
 sdd_system: <system_slug>
 sdd_review_verdict: <PASSED | BLOCKED>
 sdd_iteration: 1
+review_dispatch: "<ReviewDispatch>"
 sdd_timestamp: '<ISO8601>'
 responsive_agents:
   - sdd-egm-gb-yagni
