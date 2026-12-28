@@ -16,6 +16,7 @@ name: sdd-egm-gr-conciseness
 description: 'Review Goldfish: Text Economy & Anti-Bloat Conciseness Lens. Audits technical designs for prose duplication, tabular redundancy, legalese layering, and embedded sample-code or micro-spec bloat.'
 omitClaudeMd: true
 model: sonnet
+effort: high
 tools:
   - Glob
   - Grep

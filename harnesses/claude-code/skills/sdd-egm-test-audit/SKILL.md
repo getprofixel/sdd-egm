@@ -28,7 +28,11 @@ description: >-
 
 # /sdd-egm:sdd-egm-test-audit: Standalone Test & Eval Audit Engine
 
-**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-test-audit`). Keep the named agent's model. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply, returned directly or by background notification, before reading its report, retrying or starting dependent work. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On terminal failure, report the missing result rather than assuming success.
+**Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-test-audit`). Use role defaults except as specified below. Pass any explicit lighter-reviewer effort preference to the synthesizer in its preamble, not in the reviewed material. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply, returned directly or by background notification, before reading its report, retrying or starting dependent work. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On terminal failure, report the missing result rather than assuming success.
+
+**Synthesizers only**: Never change the main session. Before each launch check the host's exact current main model ID and active effort (at invocation: `${CLAUDE_EFFORT}`). Honor user choices and managed limits; never infer a model from files or subscription. Default to no overrides and `HeavyRoute: inherit` in the caller preamble, outside reviewed content. For a confirmed Fable session, target Opus Extra High for heavy reviewers (`HeavyRoute: restore opus xhigh`), independent of Fable effort. For Opus, preserve its exact current ID and effort (`HeavyRoute: restore <id> <effort>`). For Sonnet, lighter or unknown sessions, inherit; never upgrade them to Opus. Only when `Agent` at both levels permits the chosen heavy pair and Sonnet Extra High, launch with `model: sonnet`, `effort: xhigh` and replace the default route with that one restore directive. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
+
+**Reviewer capacity**: Before each swarm follow `${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
 
 **Usage:**
 
@@ -172,6 +176,7 @@ written:
 * **Date**: `<YYYY-MM-DD>` | **Target**: `<target_path>` (`<repository_or_branch>`) | **Mode**: `<Whole Codebase | Pending Changes>`
 * **Overall Verdict**: **[🟢 APPROVED | 🔴 CHANGES REQUESTED]** (<total> Findings: <B> Blockers, <M> Majors, <N> Nits)
 * **Sub-Report**: `<ReportPath>`
+* **Review dispatch**: `<ReviewDispatch>`
 
 ## 1. Scope & Executive Summary
 * **Files Audited**: Audited test and eval files and the production files they exercise, noting if the Test Rigor Audit applied its Zero-Test Guardrail and any `CompactedAgents` or `UnknownCompactionAgents` if non-empty. Defects in production code are not covered (`/sdd-egm:sdd-egm-code-audit`).

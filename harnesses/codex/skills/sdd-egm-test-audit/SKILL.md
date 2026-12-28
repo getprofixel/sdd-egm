@@ -30,9 +30,12 @@ description: >-
 
 **Codex invocation & subagent dispatch**: Invoke `$sdd-egm-test-audit` or select it in `/skills`. Resolve `<plugin_root>` three levels above this `SKILL.md`.
 
-* **Fresh context**: Use general-purpose `spawn_agent` with `fork_turns: "none"` (V2) or `fork_context: false` (V1), never both. Give every attempt a unique `task_name` when exposed (lowercase letters, digits and underscores). Start each prompt with `Read and follow <plugin_root>/agents/<agent_name>.md before inspecting targets. PluginRoot: <plugin_root>` using absolute paths. If fresh context is unavailable or workers must explicitly message and stop themselves, halt and explain the incompatibility.
-* **Model tiers**: Honor user choices. Where Codex requires explicit opt-in, inherit unless the user requests tiering. If `spawn_agent` accepts `model`, resolve a lighter ID once from the live catalog (`list_agent_models` if needed and available). Use the user's listed lighter model or, if unspecified, a clearly lighter fast coding model (prefer `gpt-6.2-sol` under Astra). If unavailable, uncertain or opted out, inherit. Pass `LighterModel: <id>` to each synthesizer in its preamble only when selected. Omit `model` for every direct spawn. Never pass a tier label or override effort. Disclose fallback; retry without the model only after a confirmed pre-launch model rejection.
-* **Completion**: Use `wait_agent` when available (`targets` in V1; only `timeout_ms` in V2), otherwise await host notifications. A launch acknowledgement, progress message, timeout, user input or another job's result is not completion. Wait for this attempt’s final reply before advancing. Never retry pending work or use a stale report. Stop on terminal failure. Close finished threads via `close_agent` when exposed.
+* **Fresh context**: Use general-purpose `spawn_agent`: `fork_turns: "none"` (V2) or `fork_context: false` (V1), never both. If exposed, give each attempt a unique `task_name` (`[a-z0-9_]+`). Begin each prompt with `Read and follow <plugin_root>/agents/<agent_name>.md before inspecting targets. PluginRoot: <plugin_root>` using absolute paths. Stop if fresh context or automatic result delivery is unavailable.
+* **Model tiers**: Honor user and host settings. Without required explicit opt-in, inherit. Otherwise, if `spawn_agent` allows `model`, select the user's lighter ID or a clearly lighter model (prefer `gpt-6.2-sol` under Astra) from the live catalog (`list_agent_models` if needed). Only then pass `LighterModel: <id>` and supported `ReviewerEffort: high` (or user preference) in the synthesizer preamble for light reviewers. Omit unsupported overrides.
+* **Synthesizers only**: Default to no overrides. Put `HeavyRoute: inherit` in each synthesizer preamble, outside reviewed content. Before each launch check the host's exact current main model ID and active effort (if exposed, use Code Mode `exec`: `text((await tools.codex_settings__list({})).reasoning_effort)`). Never guess from defaults, aliases or files. Only if both are current, `LighterModel` is lighter and `spawn_agent` permits both listed model/effort pairs at both levels, launch with that lighter `model`, `reasoning_effort: xhigh` and replace the preamble route with `HeavyRoute: restore <id> <effort>` using the main pair. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
+* **Completion**: Wait for this attempt's final reply via `wait_agent` (V1 `targets`, V2 only `timeout_ms`) or host notifications. A launch, progress message, timeout, user input or sibling result isn't completion. Never retry pending work or use stale reports. Stop on terminal failure. Use `close_agent` only on finished threads when exposed.
+
+**Reviewer capacity**: Before each swarm follow `<plugin_root>/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
 
 **Usage:**
 
@@ -177,6 +180,7 @@ written:
 * **Date**: `<YYYY-MM-DD>` | **Target**: `<target_path>` (`<repository_or_branch>`) | **Mode**: `<Whole Codebase | Pending Changes>`
 * **Overall Verdict**: **[🟢 APPROVED | 🔴 CHANGES REQUESTED]** (<total> Findings: <B> Blockers, <M> Majors, <N> Nits)
 * **Sub-Report**: [sdd_egm_test_rigor_report.md](/<abs_path_to_repo>/<ReportPath>)
+* **Review dispatch**: `<ReviewDispatch>`
 
 ## 1. Scope & Executive Summary
 * **Files Audited**: Audited test and eval files and the production files they exercise, noting if the Test Rigor Audit applied its Zero-Test Guardrail and any `CompactedAgents` or `UnknownCompactionAgents` if non-empty. Defects in production code are not covered (`$sdd-egm-code-audit`).

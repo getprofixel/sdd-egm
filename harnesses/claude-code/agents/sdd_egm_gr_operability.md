@@ -16,6 +16,7 @@ name: sdd-egm-gr-operability
 description: Cross-Tier Operational Architecture Review Specialist
 omitClaudeMd: true
 model: sonnet
+effort: high
 tools:
   - Glob
   - Grep

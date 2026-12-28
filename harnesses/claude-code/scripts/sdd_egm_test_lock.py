@@ -108,7 +108,7 @@ def _find_repo_root(
     Filesystem read access to parent directories from start_dir or cwd.
 
   Side Effects:
-    Reads directory entries on the local filesystem to detect .git or plugin.json.
+    Reads directory entries to detect VCS markers or the Claude Code manifest.
 
   Thread-Safety Invariant:
     Stateless and thread-safe when process working directory is unmodified.
@@ -128,7 +128,7 @@ def _find_repo_root(
         (parent / ".git").exists()
         or (parent / ".hg").exists()
         or (parent / ".jj").exists()
-        or (parent / "plugin.json").exists()
+        or (parent / ".claude-plugin" / "plugin.json").exists()
     ):
       return parent
 

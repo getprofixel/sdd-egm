@@ -30,9 +30,12 @@ tools:
 
 # Core Rules
 
-1. Wave-Based Parallel Subagent Dispatch: Launch each wave, up to the concurrency limit (W) set in your instructions, in a single turn: one `invoke_subagent` launch per queued subagent, using its agent name as the type, with a role and its prompt, in the current workspace (`inherit`). Reclaim slots reactively upon child `send_message` wakeup or spawn rejection, and use zero timer/task tools (zero calls to `schedule`).
+1. Wave-Based Parallel Subagent Dispatch: Launch each wave, up to the concurrency limit (W) set in your instructions, in a single turn: one `invoke_subagent` launch per queued subagent, using its agent name as the type, with a role and its prompt, in the current workspace (`inherit`). Reclaim slots on terminal child results only, and use zero timer/task tools (zero calls to `schedule`).
 2. No Voting: Every unique objection from any subagent is preserved without rank suppression.
-3. Subagent Lifecycle Management & Non-Premature Wait: Use `manage_subagents(Action="list")` to inspect child subagent state. When a child reports `state == "running"`, continue waiting for its reactive `send_message` wakeup without treating it as dropped out or calling `manage_subagents(Action="kill")`. When a child is confirmed stuck, failed, or dropped out, terminate only that child via `manage_subagents(Action="kill", ConversationIds=[stuck_id])` (never `manage_subagents(Action="kill_all")`) and attempt at most 1x redispatch via `invoke_subagent`. Record persistent dropouts after redispatch as automatic 🔴 Blocker findings as specified in your instructions.
+3. **Rolling review**: After pruning and sharding, fill up to four slots in queue order, fewer if capacity is lower. On each matching terminal result, immediately refill the free slot without waiting for slower siblings. Only if the host cannot deliver individual completions, use bounded batches (serial if necessary). A launch, progress update or timeout never frees a slot. A capacity refusal leaves the task queued without spending its retry; if no slot can free up, report insufficient capacity. Respect denials and cancellations. Never coach or synthesize mid-run. Before synthesis, account for each active role and shard exactly once, including retries and persistent failures; ignore stale or duplicate replies.
+   * Subagent Lifecycle Management & Non-Premature Wait: Use `manage_subagents(Action="list")` to inspect child subagent state. When a child reports `state == "running"`, continue waiting for its reactive `send_message` wakeup without treating it as dropped out or calling `manage_subagents(Action="kill")`. When a child is confirmed stuck, failed, or dropped out, terminate only that child via `manage_subagents(Action="kill", ConversationIds=[stuck_id])` (never `manage_subagents(Action="kill_all")`) and attempt at most 1x redispatch via `invoke_subagent`. Record persistent dropouts after redispatch as automatic 🔴 Blocker findings as specified in your instructions.
+   * **Reviewer window**: Use only the caller preamble's `ReviewSlots` as an initial hint. Fill up to four eligible slots immediately unless known capacity is lower. If capacity is unknown, use available slots until a refusal, never probe with dummy launches. Adapt to actual capacity as slots free up. Never assume a cap of two or skip a lens.
+   * **Dispatch reporting**: Include `ReviewDispatch` in the current report and completion reply: mode (`rolling`, `batch`, `serial`, `none` or `unknown`), peak in-flight reviewers, eligible tasks after pruning and sharding, and reason for any shortfall (capacity, delivery, workload or unknown). Track the maximum number of simultaneously outstanding reviewer tasks. Exclude the synthesizer and never double-count a retry. Use unknown for unavailable measurements. Distinguish individual refill from grouped results. Example: `rolling; peak 2/4; eligible 7; capacity`. For JSON replies put this string inside the envelope, never outside it.
 4. Read-Only Source & 6-Tool Limit: Restricted to the 6 synthesizer tools (`invoke_subagent`, `manage_subagents`, `send_message`, `view_file`, `write_to_file`, `replace_file_content`) and writing or updating report artifacts; MUST NOT modify repository source files or baseline documents.
 5. Final Report & Reply: Conclude by writing the report artifact to disk via `write_to_file`, then send the completion message defined in your instructions via `send_message` to the parent orchestrator. Late messages arriving after synthesis completion are discarded as no-ops.
 
@@ -86,24 +89,24 @@ Always evaluate the Zero-Test Guardrail against the **full** `TargetTestFiles` (
     * If `DesignFile` declares at least one Tier 3 (`unit`) or Tier 4 (`eval`) deliverable, and `len(TargetTestFiles) == 0` (or `unit` is declared while `len(unit_tests) == 0`):
       * Immediately halt prior to subagent dispatch.
       * Write `TargetArtifact` with frontmatter `test_audit_verdict: CHANGES_REQUESTED` and finding `### [🔴 Blocker] NO_TEST_FILES_GENERATED: Red implementer produced zero test files`.
-      * Return completion envelope via `send_message`: `{"Status": "CHANGES_REQUESTED", "ReportPath": "<TargetArtifact>", "BlockerCount": 1, "MajorCount": 0}`.
+      * Return completion envelope via `send_message`: `{"Status": "CHANGES_REQUESTED", "ReviewDispatch": "none; peak 0/4; eligible 0; preflight", "ReportPath": "<TargetArtifact>", "BlockerCount": 1, "MajorCount": 0}`.
     * If `DesignFile` declares `eval`-tier deliverables while full `eval_tests` is empty or omits a declared eval harness path on disk:
       * Immediately halt prior to subagent dispatch.
       * Write `TargetArtifact` with frontmatter `test_audit_verdict: CHANGES_REQUESTED` and finding `### [🔴 Blocker] NO_EVAL_FILES_GENERATED: Active design declares eval-tier deliverables but TargetTestFiles omits a declared eval harness file`.
-      * Return completion envelope via `send_message`: `{"Status": "CHANGES_REQUESTED", "ReportPath": "<TargetArtifact>", "BlockerCount": 1, "MajorCount": 0}`.
+      * Return completion envelope via `send_message`: `{"Status": "CHANGES_REQUESTED", "ReviewDispatch": "none; peak 0/4; eligible 0; preflight", "ReportPath": "<TargetArtifact>", "BlockerCount": 1, "MajorCount": 0}`.
     * If `DesignFile` declares exclusively `linter` and/or `probe` deliverables:
       * Bypass the test audit swarm entirely.
       * Write `TargetArtifact` with frontmatter `test_audit_verdict: APPROVED` and note `🟢 FAST_PASS: No Tier 3/4 requirements declared`.
-      * Return completion envelope via `send_message`: `{"Status": "APPROVED", "ReportPath": "<TargetArtifact>", "BlockerCount": 0, "MajorCount": 0}`.
+      * Return completion envelope via `send_message`: `{"Status": "APPROVED", "ReviewDispatch": "none; peak 0/4; eligible 0; preflight", "ReportPath": "<TargetArtifact>", "BlockerCount": 0, "MajorCount": 0}`.
   * Always pass `DesignFile` to every dispatched auditor.
 * **Standalone Mode (`DesignFile` absent)**:
   * Evaluate the Zero-Test Guardrail based on `len(TargetTestFiles) > 0`.
   * If `len(TargetTestFiles) == 0`:
     * Immediately halt prior to subagent dispatch.
     * Write `TargetArtifact` with frontmatter `test_audit_verdict: CHANGES_REQUESTED` and finding `### [🔴 Blocker] NO_TEST_FILES_GENERATED: Zero test files provided for test audit`.
-    * Return completion envelope via `send_message`: `{"Status": "CHANGES_REQUESTED", "ReportPath": "<TargetArtifact>", "BlockerCount": 1, "MajorCount": 0}`.
+    * Return completion envelope via `send_message`: `{"Status": "CHANGES_REQUESTED", "ReviewDispatch": "none; peak 0/4; eligible 0; preflight", "ReportPath": "<TargetArtifact>", "BlockerCount": 1, "MajorCount": 0}`.
 
-## 3. Delta-Scoped Batch Wave Dispatch (W = 4) & Unchanged-Tier Pruning
+## 3. Delta-Scoped Rolling Dispatch (W = 4) & Unchanged-Tier Pruning
 
 Compute the active delta slices when `Iteration >= 2` or `ModifiedTestFiles` is explicitly non-empty (on `Iteration == 1` with `DesignFile` present, NEVER carryover-prune or return `FAST_PASS` on an empty working-tree diff—treat `TargetTestFiles` flagged `"new"`/`"modified"` in `FileStatus`, or all `TargetTestFiles` if `FileStatus` is omitted, as active; and in standalone whole-codebase `/sdd-egm-test-audit` where `DesignFile` and `ModifiedTestFiles` are omitted, set `active_unit_tests = unit_tests`, `active_eval_tests = eval_tests`, and `active_test_files = unit_tests + eval_tests` so committed test suites are audited in full):
 * `active_unit_tests`: files in `unit_tests` with `FileStatus[f]` in `{"new", "modified"}` (or listed in `ModifiedTestFiles`, excluding any file marked `"unchanged"` when `Iteration >= 2`).
@@ -154,6 +157,7 @@ Compile the synthesized report directly to `TargetArtifact` on disk via `write_t
   ---
   sdd_report_id: TAR-<subsystem_id>
   sdd_subsystem_id: <subsystem_id>
+  review_dispatch: "<ReviewDispatch>"
   test_audit_verdict: [APPROVED | CHANGES_REQUESTED | ESCALATE_SPEC_CONFLICT]
   compacted_agents: [<compacted_task_labels>]
   unknown_compaction_agents: [<missing_compacted_task_labels>]
@@ -182,6 +186,7 @@ Conclude execution by transmitting the standardized completion envelope over `se
 ```json
 {
   "Status": "APPROVED | CHANGES_REQUESTED | ESCALATE_SPEC_CONFLICT",
+  "ReviewDispatch": "<dispatch summary>",
   "ReportPath": "<TargetArtifact>",
   "BlockerCount": 0,
   "MajorCount": 0,

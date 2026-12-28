@@ -42,13 +42,30 @@ Validate a local clone with `claude plugin validate /path/to/sdd-egm/harnesses/c
 ### Before Your First Run
 
 * **Rules for code and tests (optional)**: Every `/sdd-egm:sdd-egm-build` run follows SDD-EGM's [**default rules**](https://github.com/google/sdd-egm/blob/main/docs/repo-rules-starter.md) for names, doc comments, tests, and file layout. To change them, copy them into your repository as `CLAUDE.md` (the build also accepts `AGENTS.md`) and edit them: where your file and the defaults differ, your file wins.
+* **Build history**: Builds make path-scoped local commits for each step with durable changes. Original Red tests, review reports, repaired tests, passing code and final status remain distinct. No automatic push. See [checkpoint rules](skills/sdd-egm-build/references/checkpoints.md).
 * **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm:sdd-egm-build`, `/sdd-egm:sdd-egm-code-audit`, and `/sdd-egm:sdd-egm-test-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
-* **Models**: 19 agents run on the model of your session (`model: inherit`). The 18 lighter agents run on `sonnet`.
 
-### Background work and review batches
+### Subagent models and effort
 
-A launch can return immediately. The plugin waits for the matching final reply before using a report or starting another writer. Reviews run in batches of up to four, smaller on busy hosts. A pending background task is not a failed review. If a review seems stuck, use `/tasks` to check its status before restarting it.
+You choose the main conversation's model and effort. SDD-EGM never changes them. With per-launch overrides available, the plugin requests:
+
+| Role | Fable session | Opus session | Sonnet, lighter or unknown session |
+| --- | --- | --- | --- |
+| Heavy reviewers (13) and Red/Green implementers (2) | Opus Extra High | Selected Opus model and effort | Inherit |
+| Synthesizers (4) | Sonnet Extra High | Sonnet Extra High | Inherit |
+| Design and architecture remediators (2) | Sonnet Extra High | Sonnet Extra High | Sonnet Extra High |
+| Lighter reviewers (16) | Sonnet High | Sonnet High | Sonnet High |
+
+For example, selecting Fable Max does not request Max for the reviewers. The synthesizer requests `model: opus` and `effort: xhigh` for heavy reviewers, while the build skill requests the same pair for new implementers and direct general rechecks. A resumed worker keeps its existing session.
+
+These are defaults, not guarantees. The `opus` and `sonnet` aliases follow your provider. User preferences and managed settings take precedence. If the intended heavy model and effort cannot be set for nested reviewers, both synthesizer and heavy reviewers inherit instead; that can use Fable. If a heavy override fails **after** launching a lighter synthesizer, the review is marked incomplete instead of retrying on Sonnet. Remediators can fall back to High. Check `/tasks` for the actual model and effort.
+
+### Background work and reviewer scheduling
+
+Up to four reviewers run at once. Each completed review frees a slot for the next one. The synthesizer requests background reviewers where supported. If Claude Code only returns nested results in groups, the plugin waits for that group. Each swarm reports its observed peak and scheduling mode. Run `/sdd-egm:sdd-egm-guide doctor` to check nesting and concurrency settings. Check `/tasks` before restarting work; a pending background task is not a failed review.
+
+During a build, the orchestrator uses `SendMessage` to continue an idle Red or Green worker on a related repair when available. It waits for the matching result before starting another writer. If continuation is unavailable, a fresh worker receives the inputs and failure details. Post-review repair rounds and audits start fresh.
 
 ### Permissions
 

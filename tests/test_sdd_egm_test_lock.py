@@ -412,6 +412,56 @@ class _TestLockTests:
     self.assertIn(f"LOCK_COMMIT: {head}", out)
 
   @unittest.skipIf(GIT is None, "git is not installed")
+  def test_build_checkpoints_preserve_red_and_lock_after_green(self):
+    """Red and audit history survive subsequent repairs and Green commits."""
+    _git(self.root, "init", "-q")
+    unrelated = self.root / "unrelated.txt"
+    unrelated.write_text("already staged\n", encoding="utf-8")
+    _git(self.root, "add", "--", unrelated.name)
+
+    def checkpoint(path: Path, message: str) -> str:
+      """Exercise the literal path forms documented by the build skill."""
+      name = path.relative_to(self.root).as_posix()
+      _git(self.root, "--literal-pathspecs", "add", "--", name)
+      _git(
+          self.root, "--literal-pathspecs", "commit", "--only", "-m", message,
+          "--", name,
+      )
+      return _git(self.root, "rev-parse", "HEAD")
+
+    test_file = self.tests_dir / "test_alpha.py"
+    test_file.write_text("assert actual == 1\n", encoding="utf-8")
+    red = checkpoint(test_file, "test: step 2 original Red")
+    report = self.root / "test_audit_report.md"
+    report.write_text("CHANGES_REQUESTED\n", encoding="utf-8")
+    audit = checkpoint(report, "docs: step 3 first audit")
+    test_file.write_text("assert actual == 2\n", encoding="utf-8")
+    repair = checkpoint(test_file, "test: step 3.5 correction")
+    report.write_text("APPROVED\n", encoding="utf-8")
+    approved = checkpoint(report, "docs: step 3 re-audit")
+    self.assertEqual(self._snapshot()[0], 0)
+    self.assertEqual(self._manifest()["locked_commit"], approved)
+    production = self.root / "production [1].py"
+    production.write_text("actual = 2\n", encoding="utf-8")
+    checkpoint(production, "feat: step 4 Green")
+
+    self.assertEqual(self._verify()[0], 0)
+    self.assertEqual(
+        _git(self.root, "show", f"{red}:tests/test_alpha.py"),
+        "assert actual == 1",
+    )
+    self.assertEqual(
+        _git(self.root, "show", f"{audit}:{report.name}"), "CHANGES_REQUESTED"
+    )
+    self.assertEqual(
+        _git(self.root, "diff", "--name-only", audit, repair),
+        "tests/test_alpha.py",
+    )
+    self.assertEqual(
+        _git(self.root, "diff", "--cached", "--name-only"), unrelated.name
+    )
+
+  @unittest.skipIf(GIT is None, "git is not installed")
   def test_legacy_1_1_0_lock_still_restores_from_git(self):
     _git(self.root, "init", "-q")
     _git(self.root, "add", "-A")
@@ -440,6 +490,26 @@ class _TestLockTests:
     self.assertEqual(code, 1, out)
     self.assertIn(f"using {head[:12]}", out)
     self.assertEqual((self.tests_dir / "test_alpha.py").read_bytes(), original)
+
+  def test_plugin_root_takes_precedence_over_parent_repository(self) -> None:
+    (self.root.parent / ".git").mkdir()
+    manifest = self.root / harness_plugins.MANIFESTS[self.HARNESS]
+    manifest.parent.mkdir(exist_ok=True)
+    manifest.write_text("{}\n", encoding="utf-8")
+    doc = self.root / "docs" / "notes.md"
+    doc.parent.mkdir()
+    doc.write_text(
+        f"[manifest]({harness_plugins.MANIFESTS[self.HARNESS]})\n",
+        encoding="utf-8",
+    )
+    self.assertEqual(self.concordance_lint.lint_document(doc), 0)
+    (self.root.parent / "outside.md").touch()
+    doc.write_text("[outside](../../outside.md)\n", encoding="utf-8")
+    self.assertEqual(self.concordance_lint.lint_document(doc), 1)
+
+    code, out = self._snapshot(repo_root=None)
+    self.assertEqual(code, 0, out)
+    self.assertEqual(self._manifest()["locked_root"], self.root.as_posix())
 
   def test_hg_and_jj_repo_root_and_ignored_dirs(self) -> None:
     """Mercurial (.hg) and Jujutsu (.jj) roots resolve cleanly and VCS dirs are skipped."""

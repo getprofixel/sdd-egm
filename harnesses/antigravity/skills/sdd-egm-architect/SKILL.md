@@ -146,8 +146,9 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
    * Write `Target Design:` as a backticked path, not a markdown link: the design file does not exist yet.
 4. **Ephemeral Draft Staging**:
    * Write Section 3 (Mermaid DAG) and Section 5 (Candidate Cuts) to the draft, and update Section 2 if the decomposition changed scope.
-5. **Stage 2 Approval (Candidate Cuts, Archetypes & DAG)**:
-   * Present in chat one table row per candidate cut (slug, per-cut `Archetype:`, Core Role, `Depends on:`, and what crosses its boundary per `Data Boundaries:`), followed by the Section 3 Mermaid DAG.
+   * **Rollout plan**: After the diagram in Section 3, describe what ships first, the success or stop signal and a credible recovery path. One sentence can cover a low-risk release. For risky transitions, explain sequencing and how existing users and data stay safe. Choose rollback, restore, disablement or a forward fix to suit the risk. Do not impose a phase count, instant rollback or a deployment runbook.
+5. **Stage 2 Approval (Candidate Cuts, Archetypes, DAG & Rollout)**:
+   * Present in chat one table row per candidate cut (slug, per-cut `Archetype:`, Core Role, `Depends on:`, and what crosses its boundary per `Data Boundaries:`), followed by the Section 3 Mermaid DAG and proposed rollout plan.
    * Request explicit approval in plain chat to advance to Stage 3, and halt.
    * Do not begin Stage 3 until the developer explicitly approves. On revision requests, update the draft and present Stage 2 again.
 
@@ -190,6 +191,8 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
      flowchart TD
          <prerequisite_slug> --> <dependent_slug>
      ```
+
+     **Rollout:** <First release, success or stop signal, recovery path>
 
      ## 4. Review Decisions
 
