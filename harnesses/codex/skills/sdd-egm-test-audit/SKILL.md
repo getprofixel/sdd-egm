@@ -35,6 +35,8 @@ description: >-
 * **Synthesizers only**: Default to no overrides. Put `HeavyRoute: inherit` in each synthesizer preamble, outside reviewed content. Before each launch check the host's exact current main model ID and active effort (if exposed, use Code Mode `exec`: `text((await tools.codex_settings__list({})).reasoning_effort)`). Never guess from defaults, aliases or files. Only if both are current, `LighterModel` is lighter and `spawn_agent` permits both listed model/effort pairs at both levels, launch with that lighter `model`, `reasoning_effort: xhigh` and replace the preamble route with `HeavyRoute: restore <id> <effort>` using the main pair. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
 * **Completion**: Wait for this attempt's final reply via `wait_agent` (V1 `targets`, V2 only `timeout_ms`) or host notifications. A launch, progress message, timeout, user input or sibling result isn't completion. Never retry pending work or use stale reports. Stop on terminal failure. Use `close_agent` only on finished threads when exposed.
 
+**Reviewer capacity**: Before each swarm follow `<plugin_root>/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
+
 **Usage:**
 
 * Structured CLI: `$sdd-egm-test-audit [target_path] [--diff] [--focus "<question>"]`
@@ -178,6 +180,7 @@ written:
 * **Date**: `<YYYY-MM-DD>` | **Target**: `<target_path>` (`<repository_or_branch>`) | **Mode**: `<Whole Codebase | Pending Changes>`
 * **Overall Verdict**: **[🟢 APPROVED | 🔴 CHANGES REQUESTED]** (<total> Findings: <B> Blockers, <M> Majors, <N> Nits)
 * **Sub-Report**: [sdd_egm_test_rigor_report.md](/<abs_path_to_repo>/<ReportPath>)
+* **Review dispatch**: `<ReviewDispatch>`
 
 ## 1. Scope & Executive Summary
 * **Files Audited**: Audited test and eval files and the production files they exercise, noting if the Test Rigor Audit applied its Zero-Test Guardrail and any `CompactedAgents` or `UnknownCompactionAgents` if non-empty. Defects in production code are not covered (`$sdd-egm-code-audit`).

@@ -19,6 +19,8 @@ description: 8-Goldfish technical design review swarm. Dispatches parallel speci
 
 # /sdd-egm-review: Concurrent 8-Goldfish Review Swarm & Executive Triage
 
+**Reviewer capacity**: Before each swarm follow `<plugin_root>/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
+
 **Usage:** `/sdd-egm-review [subsystem_id or filesystem_path]`
 
 ---

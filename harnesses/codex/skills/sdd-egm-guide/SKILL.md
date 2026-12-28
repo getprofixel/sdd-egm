@@ -67,7 +67,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
     *   Concurrent macro architecture, execution grounding, and operability
         reviews with domain veto power to eliminate architectural oversights,
         dispatched with rolling concurrency via `spawn_agent` (`fork_context: false` or `fork_turns: "none"`, reading `<plugin_root>/agents/<role>.md`), waiting for matching final replies (`wait_agent` and `close_agent` when available).
-5.  **Two-Phase TDD Audits & Fresh-Worker Lifecycle**:
+5.  **Two-Phase TDD Audits & Phase-Scoped Worker Lifecycle**:
     *   Pre-Green Test Audit: `sdd_egm_red_implementer` generates failing tests
         from `design.md`, audited by the 4-lens Test Audit Swarm
         (`sdd_egm_synthesizer_test_audit`, `sdd_egm_code_auditor_test_rigor`,
@@ -75,6 +75,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         `sdd_egm_code_auditor_test_maintainability`,
         `sdd_egm_code_auditor_eval_rigor`), followed by SHA-256 test locking
         (`scripts/sdd_egm_test_lock.py`) before production code is authored.
+    *   Build history: The orchestrator checkpoints each completed step locally, keeping original tests, reports, repairs, verified code and final status separate. No automatic push.
     *   Post-Green Code Audit: `sdd_egm_green_implementer` implements minimal
         production code under test write-locks. Reuse the same role's worker
         for inner-loop repairs when supported, otherwise use a fresh worker
@@ -94,6 +95,8 @@ The skill dynamically activates one of 4 operational modes based on developer in
 * **Mode 4 (Documentation Health & Diagnostic Audit)**: Activated for integrity inspection queries (e.g., *"audit"*, *"doctor"*, *"Check spec health"*, *"broken links"*).
 
 **Intent Fallback Rule**: If an incoming query cannot be unambiguously mapped to Modes 2–4, `$sdd-egm-guide` defaults to activating Mode 1 while providing a contextual conversational answer to the developer's query.
+
+**Reviewer capacity**: For Mode 4, run the read-only check in `<plugin_root>/skills/sdd-egm-guide/references/review-capacity.md` before any missing-docroot exit. Report separately from the health banner.
 
 ### Docroot & Plugin-Root Discovery
 

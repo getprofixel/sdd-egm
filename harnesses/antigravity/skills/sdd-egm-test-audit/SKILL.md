@@ -28,6 +28,8 @@ description: >-
 
 # /sdd-egm-test-audit: Standalone Test & Eval Audit Engine
 
+**Reviewer capacity**: Before each swarm follow `<plugin_root>/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
+
 **Usage:**
 
 * Structured CLI: `/sdd-egm-test-audit [target_path] [--diff] [--focus "<question>"]`
@@ -170,6 +172,7 @@ where no conversation artifact folder exists:
 * **Date**: `<YYYY-MM-DD>` | **Target**: `<target_path>` (`<repository_or_branch>`) | **Mode**: `<Whole Codebase | Pending Changes>`
 * **Overall Verdict**: **[🟢 APPROVED | 🔴 CHANGES REQUESTED]** (<total> Findings: <B> Blockers, <M> Majors, <N> Nits)
 * **Sub-Report**: [sdd_egm_test_rigor_report.md](file://<ReportPath>)
+* **Review dispatch**: `<ReviewDispatch>`
 
 ## 1. Scope & Executive Summary
 * **Files Audited**: Audited test and eval files and the production files they exercise, noting if the Test Rigor Audit applied its Zero-Test Guardrail and any `CompactedAgents` or `UnknownCompactionAgents` if non-empty. Defects in production code are not covered (`/sdd-egm-code-audit`).

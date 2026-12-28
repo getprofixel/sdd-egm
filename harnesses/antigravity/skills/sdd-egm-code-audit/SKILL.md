@@ -28,6 +28,8 @@ description: >-
 
 # /sdd-egm-code-audit: Standalone Code, Prompt & Diff Audit Engine
 
+**Reviewer capacity**: Before each swarm follow `<plugin_root>/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
+
 **Usage:**
 
 * Structured CLI: `/sdd-egm-code-audit [target_path] [--diff] [--focus "<question>"]`
@@ -171,6 +173,7 @@ where no conversation artifact folder exists:
 * **Date**: `<YYYY-MM-DD>` | **Target**: `<target_path>` (`<repository_or_branch>`) | **Mode**: `<Whole Codebase | Pending Changes>`
 * **Overall Verdict**: **[🟢 APPROVED | 🔴 CHANGES REQUESTED]** (<total> Findings: <B> Blockers, <M> Majors, <N> Nits)
 * **Sub-Report**: [sdd_egm_code_critic_report.md](file://<ReportPath>)
+* **Review dispatch**: `<ReviewDispatch>`
 
 ## 1. Scope & Executive Summary
 * **Files Audited**: Audited production files, plus modified test files in pending-changes mode (note any `CompactedAgents` or `UnknownCompactionAgents` if non-empty). Test and eval quality is not covered (`/sdd-egm-test-audit`).

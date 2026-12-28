@@ -342,7 +342,16 @@ class _ValidateAgentFrontmatterTests:
       brief.write_text(valid_brief, encoding="utf-8")
       self.assertEqual(self.lint.lint_document(brief, check_structure=True), 0)
 
-      cyclic = valid_brief.replace(
+      # The rollout is prose outside the graph. Older briefs remain readable.
+      with_rollout = valid_brief.replace(
+          "## 4. Review Decisions",
+          "**Rollout:** Pilot cut_b; expand on matching totals, otherwise "
+          "restore the previous build.\n\n## 4. Review Decisions",
+      )
+      brief.write_text(with_rollout, encoding="utf-8")
+      self.assertEqual(self.lint.lint_document(brief, check_structure=True), 0)
+
+      cyclic = with_rollout.replace(
           "* **Depends on:** None", "* **Depends on:** `cut_b`"
       ).replace(
           "    cut_a --> cut_b", "    cut_a --> cut_b\n    cut_b --> cut_a"

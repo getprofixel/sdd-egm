@@ -38,7 +38,7 @@ max_concurrent_threads_per_session = 6
 max_depth = 2  # V1 only; V2 ignores this setting
 ```
 
-The limit counts spawned threads, not the main session. One synthesizer and four reviewers need five available slots. Six leaves room for one more thread. Smaller pools run fewer reviewers at once if both levels can run.
+This `[agents]` limit counts spawned threads, not the main session. One synthesizer and four reviewers need five available slots. Six leaves room for one more thread. With Codex 0.180.0's [V2 default](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/config/mod.rs#L292-L293), four total threads include the main session: the synthesizer leaves room for two reviewers. Settings and client behavior can vary. Run `$sdd-egm-guide doctor` to check the live limit when exposed. The plugin warns before a constrained swarm and reports the observed peak and scheduling mode; it never changes your settings.
 
 On current clients, `agents.enabled` defaults to true. Older clients may require `features.plugins = true`, `features.multi_agent = true` and the old `max_threads` spelling. `multi_agent` is deprecated; `max_threads` remains an alias. Do not set both spellings or force a backend. See [Codex subagents](https://developers.openai.com/codex/subagents/).
 
@@ -73,6 +73,7 @@ User choices and host rules take precedence. If explicit opt-in is required, try
 
 * **Local execution required**: `.codex-plugin/plugin.json` sets `"requires_local_executor": true` because SDD-EGM executes local Python concordance/test-lock scripts, VCS commands, and project test runners.
 * **Rules for code and tests (optional)**: Every `$sdd-egm-build` run follows SDD-EGM's [**default rules**](https://github.com/google/sdd-egm/blob/main/docs/repo-rules-starter.md) for names, doc comments, tests, and file layout. To change them, copy them into your repository as `AGENTS.md` and edit them: where your file and the defaults differ, your file wins.
+* **Build history**: Builds make path-scoped local commits for each step with durable changes. Original Red tests, review reports, repaired tests, passing code and final status remain distinct. No automatic push. See [checkpoint rules](skills/sdd-egm-build/references/checkpoints.md).
 * **Works with `git`, `hg`, `jj`, or plain folders**: `$sdd-egm-build`, `$sdd-egm-code-audit`, and `$sdd-egm-test-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` and `rg` (`ripgrep`), plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
 

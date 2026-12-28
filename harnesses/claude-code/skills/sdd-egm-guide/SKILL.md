@@ -46,12 +46,14 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         lenses operating in isolated context windows with zero conversational
         history to eliminate context pollution, confirmation bias, and
         hallucinated compromises. Grounded in the **8-skill, 37-subagent**
-        (`8 skills` and `37 subagents`) SDD-EGM architecture. Both implementers
-        inherit. Sonnet defaults to `high` for the 16 lighter reviewers and
-        `xhigh` for both document remediators. The four synthesizers request
-        Sonnet `xhigh` only when they can explicitly restore the current main
-        model and effort for the 13 heavy reviewers; otherwise both levels
-        inherit. User choices and host limits take precedence.
+        (`8 skills` and `37 subagents`) SDD-EGM architecture. The Elephant
+        keeps the user's model and effort. With Fable, the 13 heavy reviewers
+        and both implementers target Opus `xhigh`. With Opus they keep its
+        selected effort. Never upgrade lighter sessions to Opus. The four
+        synthesizers use Sonnet `xhigh` only if nested launches can request
+        the heavy pair; otherwise both levels inherit. The 16 lighter reviewers
+        request Sonnet `high` and the two remediators Sonnet `xhigh`.
+        User preferences and host restrictions take precedence.
 2. **Design as the Single Contract**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
    * `/sdd-egm:sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Deliverable Status table (Section 4).
@@ -64,7 +66,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
     *   Concurrent macro architecture, execution grounding, and operability
         reviews with domain veto power to eliminate architectural oversights,
         dispatched with rolling concurrency via `Agent`.
-5.  **Two-Phase TDD Audits & Fresh-Worker Lifecycle**:
+5.  **Two-Phase TDD Audits & Phase-Scoped Worker Lifecycle**:
     *   Pre-Green Test Audit: `sdd-egm-red-implementer` generates failing tests
         from `design.md`, audited by the 4-lens Test Audit Swarm
         (`sdd-egm-synthesizer-test-audit`, `sdd-egm-code-auditor-test-rigor`,
@@ -72,6 +74,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         `sdd-egm-code-auditor-test-maintainability`,
         `sdd-egm-code-auditor-eval-rigor`), followed by SHA-256 test locking
         (`scripts/sdd_egm_test_lock.py`) before production code is authored.
+    *   Build history: The orchestrator checkpoints each completed step locally, keeping original tests, reports, repairs, verified code and final status separate. No automatic push.
     *   Post-Green Code Audit: `sdd-egm-green-implementer` implements minimal
         production code under test write-locks. Reuse the same role's worker
         for inner-loop repairs when supported, otherwise use a fresh worker
@@ -91,6 +94,8 @@ The skill dynamically activates one of 4 operational modes based on developer in
 * **Mode 4 (Documentation Health & Diagnostic Audit)**: Activated for integrity inspection queries (e.g., *"audit"*, *"doctor"*, *"Check spec health"*, *"broken links"*).
 
 **Intent Fallback Rule**: If an incoming query cannot be unambiguously mapped to Modes 2–4, `/sdd-egm:sdd-egm-guide` defaults to activating Mode 1 while providing a contextual conversational answer to the developer's query.
+
+**Reviewer capacity**: For Mode 4, run the read-only check in `${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-guide/references/review-capacity.md` before any missing-docroot exit. Report separately from the health banner.
 
 ### Docroot & Plugin-Root Discovery
 

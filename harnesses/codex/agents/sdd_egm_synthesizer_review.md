@@ -29,6 +29,8 @@ tools:
 2. No Voting: Every unique objection from any subagent is preserved without rank suppression.
 3. **Rolling review**: After pruning and sharding, fill up to four slots in queue order, fewer if capacity is lower. On each matching terminal result, immediately refill the free slot without waiting for slower siblings. Only if the host cannot deliver individual completions, use bounded batches (serial if necessary). A launch, progress update or timeout never frees a slot. A capacity refusal leaves the task queued without spending its retry; if no slot can free up, report insufficient capacity. Respect denials and cancellations. Never coach or synthesize mid-run. Before synthesis, account for each active role and shard exactly once, including retries and persistent failures; ignore stale or duplicate replies.
    * Retry a failed launch, terminal error or invalid final reply at most once, in fresh context under the same slot limit and routing rules below. Never duplicate pending work. Record persistent failures under the dropout rules.
+   * **Reviewer window**: Use only the caller preamble's `ReviewSlots` as an initial hint. Fill up to four eligible slots immediately unless known capacity is lower. If capacity is unknown, use available slots until a refusal, never probe with dummy launches. Adapt to actual capacity as slots free up. Never assume a cap of two or skip a lens.
+   * **Dispatch reporting**: Include `ReviewDispatch` in the current report and completion reply: mode (`rolling`, `batch`, `serial`, `none` or `unknown`), peak in-flight reviewers, eligible tasks after pruning and sharding, and reason for any shortfall (capacity, delivery, workload or unknown). Track the maximum number of simultaneously outstanding reviewer tasks. Exclude the synthesizer and never double-count a retry. Use unknown for unavailable measurements. Distinguish individual refill from grouped results. Example: `rolling; peak 2/4; eligible 7; capacity`. For JSON replies put this string inside the envelope, never outside it.
 4. Read-Only Source & 5-Tool Limit: Treat your YAML frontmatter `tools:` (`spawn_agent`, `wait_agent`, `close_agent`, `exec_command`, `apply_patch`) as a strict allowlist—never call `write_stdin`, `web_search`, `request_user_input`, or unlisted tools, and use `exec_command` strictly for read-only file inspection (`cat`, `sed`, `rg`, `ls`) and `apply_patch` strictly for writing or updating report artifacts; MUST NOT modify repository source files or baseline documents.
 5. Final Report & Reply: Conclude by writing the report artifact to disk via `apply_patch`, then return the completion message defined in your instructions as your final reply to the parent orchestrator.
 
@@ -157,6 +159,7 @@ Compile the synthesized findings into `TargetArtifact` (creating it via `apply_p
 sdd_spec_id: SPEC-<subsystem_id>
 sdd_review_verdict: [PASSED | BLOCKED]
 sdd_iteration: 1
+review_dispatch: "<ReviewDispatch>"
 sdd_timestamp: '<ISO8601>'
 responsive_agents:
   - sdd_egm_gr_zoom_out

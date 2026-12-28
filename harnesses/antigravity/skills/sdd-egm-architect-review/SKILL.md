@@ -19,6 +19,8 @@ description: Dedicated Goldfish review swarm orchestrator and architectural brie
 
 # /sdd-egm-architect-review: Dedicated Goldfish Review Swarm Orchestrator & Architecture Hardening Engine
 
+**Reviewer capacity**: Before each swarm follow `<plugin_root>/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
+
 **Usage:** `/sdd-egm-architect-review`
 
 ---
@@ -111,7 +113,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
 4. **Faithful Goldfish Reporting, Proactive Skepticism & Transparent Batching**:
    * **Initial triage**: Show the four-table overview, including any research coverage note, and the three triage options. Wait for the choice before walking findings.
    * **Self-contained question**: In chat, give the ID, severity and lens. Quote or paraphrase the affected text, explain the concrete failure and proposed safeguard, then give your independent recommendation, rationale and exact proposed edit if accepted. Never require opening a file or following bare line numbers to decide. Stress-test cut boundaries, DAG consistency, completed cuts, YAGNI and realistic threats.
-   * **Proactive Upfront Scan (Architectural/Product Decisions vs. Low-Level Mechanics & Trust-Model Over-Engineering)**: When summarizing open findings or stepping through Focused Walkthrough (Option 2), proactively separate genuine architectural, product, governance, or operational decisions from low-level implementation/doc minutiae and over-engineered adversarial/trust-boundary guardrails (such as heavy defensive gates, identity pinning, or operator-override friction proposed for a small trusted internal team), flagging over-engineered controls upfront with a pragmatic `REJECT` or lightweight recommendation rather than dragging the engineer into heavy debates. (In Option 3 Detailed Walkthrough, still step through Table 1 and Table 2 one-by-one while applying the same skeptical trust-model and YAGNI recommendations.)
+   * **Architecture triage**: Ask what the system must guarantee and which cut owns it. Keep the rollout plan proportionate to risk. Recommend `REJECTED` for a demand that only specifies how a cut should implement a guarantee; do not turn it into a mandatory cut task. For mixed findings, preserve the risk and propose the smallest brief-level correction. Test safeguards against the project's real threats. Keep the selected walkthrough's per-finding approvals.
    * Provide an opinionated clinical recommendation (`ACCEPTED`, `ACCEPTED (MODIFIED)`, `DEFERRED_TO_CUT: <target_cut>`, or `REJECTED`) with concrete technical rationale and the exact proposed edit to `architecture_brief.md` when accepted.
    * **Explicit Per-Finding Batch Presentation**: Whenever proposing any batch for confirmation, display **every individual finding ID (`RSK-XXX`)** alongside a clear plain-English summary of what is actually wrong and its proposed disposition—never hide findings behind vague group counts or partial examples.
    * **Plain-Chat Triage Rule**: All triage menus, finding breakdowns, dual-lens evaluations, and resolution options MUST be printed directly into the visible chat transcript as standard Markdown so the engineer can decide every finding without opening the underlying files.
