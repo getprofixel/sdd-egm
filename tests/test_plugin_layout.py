@@ -185,7 +185,7 @@ class PluginLayoutTest(unittest.TestCase):
         "architect-review",
         "build",
         "code-audit",
-        "draft-and-discuss",
+        "design",
         "guide",
         "review",
         "test-audit",

@@ -110,7 +110,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * **Modal Tool Prohibition**: The orchestrator is prohibited from invoking interactive UI modal tools (`AskUserQuestion`). All triage interaction takes place via standard chat messages.
 2. **Executive Blocker Visibility & Non-Blocking Partial Dispatch**:
    * **Highlight Blockers**: Prominently display unresolved 🔴 Blocker findings in chat to ensure executive awareness and prioritize attention.
-   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern promotion to `sdd_status: HARDENED` and downstream `/sdd-egm:draft-and-discuss` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; enqueue confirmed dispositions as received, even while blockers remain open (Stage 4).
+   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern promotion to `sdd_status: HARDENED` and downstream `/sdd-egm:design` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; enqueue confirmed dispositions as received, even while blockers remain open (Stage 4).
 3. **On-Disk Triage Recording**:
    * Persist confirmed decisions through the Stage 4 writer as soon as it is free, not just at the end of the walkthrough.
    * No intermediate ledger files are created or read on disk; triage state is maintained directly in `goldfish_architect_report.md`, `architecture_triage_log.md`, and `architecture_brief.md` via in-memory `ArchitectureRemediationTask` payloads.
@@ -185,7 +185,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * If the command exits non-zero, retry up to 3 times (`max_retries=3`, delay 500ms with jitter) to tolerate filesystem flush latency.
    * If the failure persists after 3 retries, halt promotion to `sdd_status: HARDENED` with an actionable diagnostic.
 2. **Unresolved Blocker Gate & Session Preservation of Partial Work**:
-   * **Hardening Gate**: Promotion to `sdd_status: HARDENED` and downstream `/sdd-egm:draft-and-discuss` handoff are strictly blocked if any 🔴 Blocker finding in the active iteration remains unresolved, unconfirmed, or pending on disk in `goldfish_architect_report.md`.
+   * **Hardening Gate**: Promotion to `sdd_status: HARDENED` and downstream `/sdd-egm:design` handoff are strictly blocked if any 🔴 Blocker finding in the active iteration remains unresolved, unconfirmed, or pending on disk in `goldfish_architect_report.md`.
    * **100% Blocker Disposition Requirement**: Every 🔴 Blocker finding must receive an explicit human disposition (`ACCEPTED`, `ACCEPTED (MODIFIED)`, `REJECTED`, or `DEFERRED_TO_CUT: <target_cut>`) and have its remediation applied to disk before hardening.
    * **Session Preservation of Partial Work**: If an engineer pauses, halts, or ends a triage session while blockers or other findings remain open, all partial mutations already dispatched and applied to `architecture_brief.md`, `architecture_triage_log.md`, and `goldfish_architect_report.md` remain permanently committed on disk. Summarize the remaining unresolved findings (highlighting open 🔴 Blockers) and prompt for their resolution without rolling back applied work.
 3. **Iterative Swarm Re-Run or Hardening & Downstream Handoff**:
@@ -196,6 +196,6 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
        * Update `{openspec_root}/architecture_brief.md` frontmatter to `sdd_status: HARDENED` with a targeted edit.
        * Output confirmation of architectural brief hardening and print the next command, targeting the earliest unblocked candidate cut:
          ```markdown
-         `/sdd-egm:draft-and-discuss <first_cut_slug>`
+         `/sdd-egm:design <first_cut_slug>`
          ```
-       * If any 🔴 Blocker remains unresolved, suppress hardening and the `/sdd-egm:draft-and-discuss` handoff and list the blocking `RSK-XXX` IDs requiring resolution.
+       * If any 🔴 Blocker remains unresolved, suppress hardening and the `/sdd-egm:design` handoff and list the blocking `RSK-XXX` IDs requiring resolution.

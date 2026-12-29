@@ -65,7 +65,7 @@ Before Phase 1, check `{openspec_root}/` for an earlier architectural brief or w
 
 1. **Canonical brief exists** (`{openspec_root}/architecture_brief.md`): Report its `sdd_status` and Section 5 cut slugs, then offer the options for its status. If a working draft also exists, the canonical brief is the source of truth.
    * `DRAFT` (or no status and no cut directories under `{openspec_root}/specs/`): offer to (a) revise it, by copying it into `.architecture_brief_draft.md` and resuming at the stage the developer wants to change (earlier stages count as approved), or (b) archive it and start fresh.
-   * `HARDENED` (or no status with existing cut directories under `{openspec_root}/specs/`): warn that a new brief starts a new, empty triage log (the current `architecture_triage_log.md` is archived with the brief) and leaves existing `specs/<cut_slug>/` directories unlinked. To add a single cut, recommend `/sdd-egm:draft-and-discuss <new_cut>` instead. Start a new brief only on explicit confirmation, after archiving the current one.
+   * `HARDENED` (or no status with existing cut directories under `{openspec_root}/specs/`): warn that a new brief starts a new, empty triage log (the current `architecture_triage_log.md` is archived with the brief) and leaves existing `specs/<cut_slug>/` directories unlinked. To add a single cut, recommend `/sdd-egm:design <new_cut>` instead. Start a new brief only on explicit confirmation, after archiving the current one.
 2. **Only a working draft exists** (`{openspec_root}/.architecture_brief_draft.md`): Summarize the sections it contains and ask whether to resume (and from which stage) or discard it and start fresh.
 3. **Archiving**: Move `architecture_brief.md`, plus `goldfish_architect_report.md` and `architecture_triage_log.md` if present, into `{openspec_root}/archive/<YYYYMMDD-HHMMSS>/` (or a location the developer names) via `Bash`. Revising or starting fresh overwrites any leftover `.architecture_brief_draft.md`.
 
@@ -116,7 +116,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
 1. **Modular Subsystem Cut Formulation (Single-SUT Purity & Per-Cut Archetypes)**:
    * Decompose the architecture into cohesive candidate subsystem cuts where each cut represents a single System Under Test (SUT).
    * The number and size of cuts is the developer's call. When proposing a decomposition, state the trade-off: each cut gets its own design → review → build cycle, so more cuts mean more cycles, while fewer cuts mean larger designs and reviews.
-   * If the project fits in a single cut, mention that `/sdd-egm:draft-and-discuss "<intent>"` can skip the brief; continue with the brief unless the developer chooses that route.
+   * If the project fits in a single cut, mention that `/sdd-egm:design "<intent>"` can skip the brief; continue with the brief unless the developer chooses that route.
    * Assign each cut a specific per-cut archetype (`Archetype:` in Section 5) and confirm all proposed cut archetypes with the developer in the Stage 2 table:
      - `module`: Code modules, libraries, CLIs, web/API handlers without Docker, data pipelines, and AI agent/prompt workflows (most cuts in a project—including internal cuts inside a larger service or cloud app—belong here so they are not forced through `Dockerfile`, `SIGTERM`, or health-probe checks downstream).
      - `container_service`: A containerized long-running server/daemon entrypoint packaged with a `Dockerfile`/`Containerfile` and requiring `/healthz` + `/readyz` probes and `SIGTERM` draining.

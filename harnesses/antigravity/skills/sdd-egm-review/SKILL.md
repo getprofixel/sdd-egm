@@ -50,10 +50,10 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * **Tier 1 (Omitted Target)**: If `target` is omitted, prompt the user or infer the current cut from active workspace context.
    * **Tier 2 (Bare Cut Slug)**: Discover `{openspec_root}` at `docs/openspec/` with fallback `.openspec/` (or `<subproject>/docs/openspec/` with fallback `<subproject>/.openspec/` in a monorepo). If `target` matches a cut directory `{openspec_root}/specs/<target>/`:
      * Verify whether `design.md` physically exists on disk.
-     * If `design.md` does NOT exist (e.g. only `.design_draft.md` or directory exists), emit a `DESIGN_NOT_FOUND` diagnostic instructing the user to complete or promote drafting via `/sdd-egm-draft-and-discuss <target>` before reviewing:
+     * If `design.md` does NOT exist (e.g. only `.design_draft.md` or directory exists), emit a `DESIGN_NOT_FOUND` diagnostic instructing the user to complete or promote drafting via `/sdd-egm-design <target>` before reviewing:
        ```markdown
        DESIGN_NOT_FOUND: Canonical design document not found at `{openspec_root}/specs/<target>/design.md`.
-       If drafting is in-progress, please complete and promote the draft via `/sdd-egm-draft-and-discuss <target>`.
+       If drafting is in-progress, please complete and promote the draft via `/sdd-egm-design <target>`.
        ```
      * If `design.md` exists, resolve `target` to `{openspec_root}/specs/<target>/design.md` and activate **OpenSpec Cut Mode**.
    * **Tier 3 (Filesystem Path)**: Otherwise, canonicalize and resolve `target` as an absolute filesystem path. If file does not exist, halt with `FileNotFoundError`.

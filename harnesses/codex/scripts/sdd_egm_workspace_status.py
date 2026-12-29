@@ -248,7 +248,7 @@ def _compute_recommendation(
   if impl_status == "EVAL_PENDING" or built == "[EVAL_PEND]":
     return f"Complete (eval pending: /sdd-egm-build {slug})"
   if design in ("[TODO]", "[DRAFT]"):
-    return f"/sdd-egm-draft-and-discuss {slug}"
+    return f"/sdd-egm-design {slug}"
   if design in ("[PROPOSED]", "[NEEDS_REVISION]"):
     return f"/sdd-egm-review {slug}"
   return f"/sdd-egm-build {slug}"
@@ -378,7 +378,7 @@ def compute_status(docroot: Path) -> Tuple[int, Dict[str, object]]:
         "adhoc_cuts": [],
         "next_recommendations": [
             '/sdd-egm-architect "<idea>"',
-            '/sdd-egm-draft-and-discuss "<intent>"',
+            '/sdd-egm-design "<intent>"',
         ],
         "deadlock_cycle": None,
         "terminal_complete": False,
@@ -751,7 +751,7 @@ def compute_health(
   if unpromoted_drafts:
     remediations.append(
         "Resume or promote active draft files with `/sdd-egm-architect` or "
-        "`/sdd-egm-draft-and-discuss <cut>`."
+        "`/sdd-egm-design <cut>`."
     )
   if broken_refs:
     remediations.append(

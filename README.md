@@ -54,7 +54,7 @@ Because many 0-to-1 builds today are **AI agents and LLM-powered apps**, SDD-EGM
 ### Choosing Between [`google/elephant-goldfish-model` (EGM)](https://github.com/google/elephant-goldfish-model) and SDD-EGM
 
 * **Use [`google/elephant-goldfish-model` (EGM)](https://github.com/google/elephant-goldfish-model)** when you want a **lighter-weight, multi-harness design and document workflow**—running across Claude Code, Codex, Cursor, Copilot, and Antigravity, designing feature slices in established codebases (or critiquing non-software proposals with configurable document standards), bootstrapping repo documentation (`/egm-bootstrap`), or checking doc-to-code drift (`/egm-drift-report`).
-* **Use `SDD-EGM`** when you are building **0-to-1 software or AI projects in Antigravity, Claude Code, or Codex** and want an end-to-end build pipeline that decomposes a rough idea into ordered, independently testable **subsystems** (called **cuts** in `architecture_brief.md`) and carries each subsystem through numbered requirements, failing-first tests, locked-test coding, AI evaluations, and code/security audits—or when you want standalone software plan reviews (`/sdd-egm-review <plan.md>`) and code or test audits (`/sdd-egm-code-audit`, `/sdd-egm-test-audit`). *(If you are coming from EGM: EGM's single-feature `/egm-brainstorm` + `/egm-draft` maps to `/sdd-egm-draft-and-discuss` here, while `/sdd-egm-architect` is reserved for multi-subsystem architecture decomposition.)*
+* **Use `SDD-EGM`** when you are building **0-to-1 software or AI projects in Antigravity, Claude Code, or Codex** and want an end-to-end build pipeline that decomposes a rough idea into ordered, independently testable **subsystems** (called **cuts** in `architecture_brief.md`) and carries each subsystem through numbered requirements, failing-first tests, locked-test coding, AI evaluations, and code/security audits—or when you want standalone software plan reviews (`/sdd-egm-review <plan.md>`) and code or test audits (`/sdd-egm-code-audit`, `/sdd-egm-test-audit`). *(If you are coming from EGM: EGM's single-feature `/egm-brainstorm` + `/egm-draft` maps to `/sdd-egm-design` here, while `/sdd-egm-architect` is reserved for multi-subsystem architecture decomposition.)*
 
 ---
 
@@ -73,14 +73,14 @@ Because many 0-to-1 builds today are **AI agents and LLM-powered apps**, SDD-EGM
 
 ## Quick Overview: The 8 Skills
 
-> **Start at `/sdd-egm-draft-and-discuss` for smaller projects:** For self-contained builds—like creating an email bot or a dashboard to display key metrics—starting directly at `/sdd-egm-draft-and-discuss "<idea>"` (followed by `review` → `build`) is likely enough. Reserve `/sdd-egm-architect` for larger, ambiguous projects with multiple subsystems and lots of undetermined parameters.
+> **Start at `/sdd-egm-design` for smaller projects:** For self-contained builds—like creating an email bot or a dashboard to display key metrics—starting directly at `/sdd-egm-design "<idea>"` (followed by `review` → `build`) is likely enough. Reserve `/sdd-egm-architect` for larger, ambiguous projects with multiple subsystems and lots of undetermined parameters.
 
 > **Typing the commands:** This page and the guides write each command as `/sdd-egm-<skill>`, such as `/sdd-egm-code-audit`. Antigravity takes it as written. Claude Code uses `/sdd-egm:<skill>`, such as `/sdd-egm:code-audit`. Codex invokes it with `$sdd-egm-code-audit` (or run `/skills` to pick it from the skills menu).
 
-Pick the entry point that matches your starting state—`/sdd-egm-architect` for a large multi-subsystem build (decomposing the system into ordered, independently testable **subsystems**, called **cuts** in `architecture_brief.md`), `/sdd-egm-draft-and-discuss` for a single project or feature, `/sdd-egm-review <plan.md>` for an existing design doc, or `/sdd-egm-code-audit` and `/sdd-egm-test-audit` on existing code:
+Pick the entry point that matches your starting state—`/sdd-egm-architect` for a large multi-subsystem build (decomposing the system into ordered, independently testable **subsystems**, called **cuts** in `architecture_brief.md`), `/sdd-egm-design` for a single project or feature, `/sdd-egm-review <plan.md>` for an existing design doc, or `/sdd-egm-code-audit` and `/sdd-egm-test-audit` on existing code:
 
 * **1. Architecture Phase (Once per Project)**: `/sdd-egm-architect` → `/sdd-egm-architect-review`
-* **2. Subsystem Loop (Repeat for Each Subsystem)**: `/sdd-egm-draft-and-discuss` → `/sdd-egm-review` → `/sdd-egm-build`
+* **2. Subsystem Loop (Repeat for Each Subsystem)**: `/sdd-egm-design` → `/sdd-egm-review` → `/sdd-egm-build`
 * **Standalone (Run Any Time, Zero Setup)**: `/sdd-egm-code-audit`, `/sdd-egm-test-audit`, `/sdd-egm-guide`
 
 ![SDD-EGM full pipeline: architecture phase, per-cut design-to-code loop, and the standalone code and test audits](docs/assets/diagrams/pipeline-overview.png)
@@ -89,7 +89,7 @@ Pick the entry point that matches your starting state—`/sdd-egm-architect` for
 | :--- | :--- | :--- |
 | **1. Architecture (Once per Project)** | `/sdd-egm-architect "<idea>"` | One-at-a-time interview + 3 approved stages producing `docs/openspec/architecture_brief.md` (`DRAFT`) with scope boundaries and ordered subsystem cuts. |
 | **1. Architecture (Once per Project)** | `/sdd-egm-architect-review` | 10 goldfish agents stress-test the architectural brief in parallel; after you triage findings in chat, the brief is marked `HARDENED`. |
-| **2. Per Subsystem** | `/sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
+| **2. Per Subsystem** | `/sdd-egm-design [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
 | **2. Per Subsystem** | `/sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan) before tests are written. |
 | **2. Per Subsystem** | `/sdd-egm-build <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` deliverables in the Deliverable Status table of `design.md`. |
 | **Standalone (Zero Setup)** | `/sdd-egm-code-audit [path] [--diff] [--focus "<question>"]` | Runs the 7 code goldfish on the code and prompts of a repo, folder, or uncommitted `git`/`hg`/`jj` diff without editing your files ([Audit Guide](docs/audit-guide.md)). |
