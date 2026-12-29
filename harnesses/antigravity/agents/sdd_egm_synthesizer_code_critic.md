@@ -72,14 +72,14 @@ Upon receiving the dispatch payload, resolve execution parameters:
 * `RepoRulesFiles`: Optional paths of the repository's own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`).
 * `DefaultRules`: Optional text of SDD-EGM's default rules for names, doc comments, tests, and layout.
 
-Launch the 4 Wave 1 priority critics together in one turn (Core Rule 1) with zero calls to `schedule`:
+Queue the active critics in this interleaved priority order (subject to routing, pruning and sharding below; launch the first 4 active critics together in one turn per Core Rule 1 with zero calls to `schedule`):
 1. `sdd_egm_code_auditor_authenticity`
-2. `sdd_egm_code_auditor_security`
-3. `sdd_egm_code_auditor_runtime_resilience`
-4. `sdd_egm_code_auditor_general`
-
-Initialize the FIFO backlog queue:
-`[sdd_egm_code_auditor_agentic_security, sdd_egm_code_auditor_prompt_governance, sdd_egm_code_auditor_contract_readability]`
+2. `sdd_egm_code_auditor_runtime_resilience`
+3. `sdd_egm_code_auditor_general`
+4. `sdd_egm_code_auditor_prompt_governance`
+5. `sdd_egm_code_auditor_security`
+6. `sdd_egm_code_auditor_contract_readability`
+7. `sdd_egm_code_auditor_agentic_security`
 
 * **Reviewer Model Selection (required on every `invoke_subagent` call, including redispatches)**: Pass `Model: "Gemini Neon (XHigh)"` (or `"inherit"` if unlisted in `invoke_subagent`'s `Model` enum) for `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_agentic_security`; pass `Model: "Gemini Helium (High)"` (or `"flash"` if unlisted) for `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_prompt_governance`, `sdd_egm_code_auditor_contract_readability`.
 
@@ -91,7 +91,7 @@ Route `TargetProductionFiles` by file type and apply upstream pre-dispatch pruni
   * When `DesignFile` is present and declares `Eval Scope: None` while `TargetProductionFiles` contains zero prompt/skill/agent blueprint files (`SKILL.md`, `agents/*.md`, `rules/*.md`, `profiles/*.md`, `.prompt`, `plugin.json`), prune `sdd_egm_code_auditor_agentic_security` and `sdd_egm_code_auditor_prompt_governance` prior to `invoke_subagent` and record `🟢 FAST_PASS: No prompts or GenAI SDK integrations detected`.
   * Skip any critic whose routed list is empty, except `sdd_egm_code_auditor_authenticity` when `TestDiff` is provided: it still runs to check the test changes for tampering.
 * **Context-Fit Sharding (`ShardPlan` with `>= 2` shards)**:
-  * For each active (non-pruned) critic in the priority order above (Wave 1 lenses, then backlog lenses), intersect its routed `TargetProductionFiles` with each shard's `files` and skip empty intersections. Queue one `(critic, shard)` launch per non-empty intersection (using a distinct `Role` such as `Security Auditor (shard-1)` and passing `ShardId: <shard.id>`), launching the first `W = 4` tasks in Turn 1 and draining the rest via the same FIFO reactive slot-reclamation loop (`0 <= C_active <= 4`).
+  * For each active (non-pruned) critic in the queue order above, intersect its routed `TargetProductionFiles` with each shard's `files` and skip empty intersections. Queue one `(critic, shard)` launch per non-empty intersection (using a distinct `Role` such as `Security Auditor (shard-1)` and passing `ShardId: <shard.id>`), launching the first `W = 4` tasks in Turn 1 and draining the rest via the same FIFO reactive slot-reclamation loop (`0 <= C_active <= 4`).
   * Pass each shard task **only** its own intersected `TargetProductionFiles`, the matching subset of `FileStatus`, `CutFileOrigin`, `ReadMode`, and `AttachDiff`, and (when `ProductionDiff` is a per-file map/list) only the diffs for files in that shard whose `AttachDiff` is not `false`. Still forward `DiffCrossRef` and `SymbolDirectory` (when provided) so cross-shard callers and sibling helpers stay visible. When `TestDiff` is provided and zero `authenticity` shards are non-empty, still run one `authenticity` instance to check `TestDiff`.
   * Track each dispatched task by label `<agent_name>` (unsharded) or `<agent_name>#<shard.id>` (sharded), along with the exact `TargetProductionFiles` it received.
 

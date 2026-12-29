@@ -39,6 +39,22 @@ def plugin_root(harness: str) -> Path:
   return HARNESSES_DIR / harness
 
 
+def skill_dir(harness: str, short_name: str) -> str:
+  """Returns the directory and frontmatter name of a skill in `harness`.
+
+  Claude Code prefixes every plugin skill with `/sdd-egm:`, so its skill
+  folders use the short name (`build`, `review`, ...). Antigravity and Codex
+  keep the `sdd-egm-` prefix (`sdd-egm-build`, `sdd-egm-review`, ...).
+  """
+  short = short_name.removeprefix("sdd-egm-")
+  return short if harness == "claude-code" else f"sdd-egm-{short}"
+
+
+def skill_relpath(harness: str, short_name: str, *parts: str) -> str:
+  """Returns the POSIX path under `skills/` for `short_name` in `harness`."""
+  return "/".join(("skills", skill_dir(harness, short_name), *parts))
+
+
 def load_script(harness: str, name: str) -> types.ModuleType:
   """Loads `scripts/<name>.py` from the plugin of `harness` as a module.
 

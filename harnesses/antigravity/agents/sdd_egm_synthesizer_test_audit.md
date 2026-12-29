@@ -122,14 +122,14 @@ Coordinate the active specialist auditors concurrently in Wave 1 (W = 4), launch
    * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
    * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `invoke_subagent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass` (never flag them as `UNVERIFIED` or emit a Blocker).
    * Else: Dispatch with `TargetTestFiles: active_unit_tests` (omit `DesignFile` if absent).
-2. `sdd_egm_code_auditor_test_fidelity`:
-   * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
-   * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `invoke_subagent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass`.
-   * Else: Dispatch with `TargetTestFiles: active_unit_tests` (omit `DesignFile` if absent).
-3. `sdd_egm_code_auditor_test_maintainability`:
+2. `sdd_egm_code_auditor_test_maintainability`:
    * If both `unit_tests` and `eval_tests` are empty: Prune from dispatch; record `🟢 FAST_PASS: No test files touched`.
    * Else if `active_test_files` is empty (every file in `TargetTestFiles` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `invoke_subagent`); record `🟢 FAST_PASS (Carryover): Unchanged test file(s) carried forward from prior pass`.
    * Else: Dispatch with `TargetTestFiles: active_test_files` (omit `DesignFile` if absent).
+3. `sdd_egm_code_auditor_test_fidelity`:
+   * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
+   * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `invoke_subagent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass`.
+   * Else: Dispatch with `TargetTestFiles: active_unit_tests` (omit `DesignFile` if absent).
 4. `sdd_egm_code_auditor_eval_rigor`:
    * If `eval_tests` is empty (and no `eval`-tier deliverable is declared in `DesignFile`): Prune from dispatch; record `🟢 FAST_PASS: No eval files to audit`.
    * Else if `active_eval_tests` is empty (every file in `eval_tests` exists on disk in `TargetTestFiles` with `FileStatus: "unchanged"`): **Prune `sdd_egm_code_auditor_eval_rigor` from dispatch** (zero `invoke_subagent` calls to `eval_rigor`) and record `🟢 FAST_PASS (Carryover): Unchanged eval suite(s) (<eval_tests>) carried forward from prior pass` in `test_audit_report.md` (never flag them as `UNVERIFIED`, `NO_EVAL_FILES_GENERATED`, or Blocker).
@@ -164,7 +164,7 @@ Compile the synthesized report directly to `TargetArtifact` on disk via `write_t
   clean_full_audited_files: [<files_cleanly_full_audited_this_round>]
   ---
   ```
-  When `SubsystemId` is omitted, format `sdd_subsystem_id: standalone` and `sdd_report_id: TAR-standalone`. Set `test_audit_verdict: ESCALATE_SPEC_CONFLICT` on a spec conflict/ambiguity escalation, `APPROVED` when `BlockerCount == 0`, else `CHANGES_REQUESTED`.
+  When `SubsystemId` is omitted, format `sdd_subsystem_id: standalone` and `sdd_report_id: TAR-standalone`. Set `test_audit_verdict: ESCALATE_SPEC_CONFLICT` on a spec conflict/ambiguity escalation, `APPROVED` when `BlockerCount == 0` (even when `MajorCount > 0`; never emit `CHANGES_REQUESTED` for Major-only or Nit-only findings), else `CHANGES_REQUESTED`.
 * Include any pruned/carryover tier notes (`🟢 FAST_PASS (Carryover): ...`) cleanly in the report summary, then render a compact summary index table (`| ID | Severity | Auditor(s) | Location | One-Line Summary |` indexed by `TEST-001`, `TEST-002`..., with $\le 12$ words in `One-Line Summary` and zero `<br>` tags), followed by plain-English per-finding sections for Blockers and Majors (`🔴 Blocker` -> `🟡 Major`) and a compact 4-column `### Minor / Nit Findings` table (`| ID | Location | What's Wrong | How to Fix |`) for `🟢 Nit` items:
   ````markdown
   ### [🔴 Blocker | 🟡 Major] TEST-001: <Plain-English Title>
@@ -195,7 +195,7 @@ Conclude execution by transmitting the standardized completion envelope over `se
   "CleanFullAuditedFiles": []
 }
 ```
-`Status: "APPROVED"` requires `BlockerCount == 0` and no spec conflict. When `Status == "ESCALATE_SPEC_CONFLICT"`, include `"ConflictSummary": "<concise spec ambiguity or opposing-auditor conflict>"`. Bind `ReportPath` to the full path you wrote.
+`Status: "APPROVED"` requires `BlockerCount == 0` and no spec conflict (even when `MajorCount > 0`; never return `CHANGES_REQUESTED` when `BlockerCount == 0`). When `Status == "ESCALATE_SPEC_CONFLICT"`, include `"ConflictSummary": "<concise spec ambiguity or opposing-auditor conflict>"`. Bind `ReportPath` to the full path you wrote.
 
 # Re-Audit Reading & Prior-Context Policy (Iteration >= 2)
 When `Iteration >= 2` and `TestDiff`, `TestDiffIndex`, `ReadMode`, or `PriorAuditContext` is supplied:

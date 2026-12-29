@@ -12,33 +12,33 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-name: sdd-egm-architect
+name: architect
 disable-model-invocation: true
-description: "Forward-engineering system architecture scoping and 3-stage interactive brief drafting. Decomposes multi-subsystem systems into candidate cuts with an acyclic dependency DAG and publishes architecture_brief.md (sdd_status: DRAFT) for /sdd-egm:sdd-egm-architect-review. Use when an ambiguous project must be split into several independently testable cuts; for a single self-contained feature or project, use /sdd-egm:sdd-egm-draft-and-discuss instead."
+description: Break a large multi-subsystem project into an ordered architecture brief.
 ---
 
-# /sdd-egm:sdd-egm-architect: Forward-Engineering System Architecture & Brief Drafting
+# /sdd-egm:architect: Forward-Engineering System Architecture & Brief Drafting
 
-**Usage:** `/sdd-egm:sdd-egm-architect [system description]`
+**Usage:** `/sdd-egm:architect [system description]`
 
 ---
 
 ## Overview
 
-The `/sdd-egm:sdd-egm-architect` skill governs the forward-engineering system scoping and architectural decomposition phase for the Elephant-Goldfish Spec-Driven Development (SDD-EGM) framework.
+The `/sdd-egm:architect` skill governs the forward-engineering system scoping and architectural decomposition phase for the Elephant-Goldfish Spec-Driven Development (SDD-EGM) framework.
 
 It executes a two-phase interactive workflow that separates multi-turn Socratic discovery from 3-stage architectural brief drafting:
 * **Phase 1 (Socratic Architecture & Scope Discovery)**: Conducts multi-turn, 1-by-1 Socratic questioning to explore the problem hypothesis, target workflows, functional goals, explicit non-goals (YAGNI), hard constraints, and high-level subsystem decomposition boundaries until explicit developer consensus is reached—before staging `.architecture_brief_draft.md` or requesting stage approval.
 * **Phase 2 (3-Stage Architectural Brief Drafting & Stage Approvals)**:
   * **Stage 1 (Intent, Scope & Hard Constraints)**: Stages the agreed problem statement, goals, non-goals, and hard constraints into `.architecture_brief_draft.md` for Stage 1 approval.
   * **Stage 2 (Architecture, Per-Cut Archetypes & Candidate Cuts)**: Establishes candidate subsystem cuts, assigns each cut its own per-cut delivery archetype (`module`, `container_service`, or `infra`), and builds the acyclic dependency DAG for Stage 2 approval.
-  * **Stage 3 (Invariants & Synthesis)**: Confirms cross-cut invariants with the developer and presents the complete synthesized architectural brief at Stage 3, publishing canonical `architecture_brief.md` in `sdd_status: DRAFT` and handing off to `/sdd-egm:sdd-egm-architect-review`.
+  * **Stage 3 (Invariants & Synthesis)**: Confirms cross-cut invariants with the developer and presents the complete synthesized architectural brief at Stage 3, publishing canonical `architecture_brief.md` in `sdd_status: DRAFT` and handing off to `/sdd-egm:architect-review`.
 
 Every Phase 2 drafting stage ends at an explicit developer stage approval in chat (Stages 1–3). The orchestrator never enters Phase 2 until Phase 1 Socratic discovery reaches consensus, and never advances to the next stage or publishes the canonical brief without explicit approval. Anything short of explicit approval (questions, partial feedback, requested edits) is treated as a revision request. Always show the content being approved in chat and request stage approval in plain chat rather than via `AskUserQuestion` modal prompts.
 
 Before Phase 1, the Existing State Preflight resolves any earlier brief or working draft with the developer, so prior work is never silently overwritten.
 
-Do not dispatch review subagents, run executive triage, or perform a self-review pass on the brief: independent multi-lens review, triage, and remediation belong to the downstream `/sdd-egm:sdd-egm-architect-review` skill.
+Do not dispatch review subagents, run executive triage, or perform a self-review pass on the brief: independent multi-lens review, triage, and remediation belong to the downstream `/sdd-egm:architect-review` skill.
 
 ---
 
@@ -65,7 +65,7 @@ Before Phase 1, check `{openspec_root}/` for an earlier architectural brief or w
 
 1. **Canonical brief exists** (`{openspec_root}/architecture_brief.md`): Report its `sdd_status` and Section 5 cut slugs, then offer the options for its status. If a working draft also exists, the canonical brief is the source of truth.
    * `DRAFT` (or no status and no cut directories under `{openspec_root}/specs/`): offer to (a) revise it, by copying it into `.architecture_brief_draft.md` and resuming at the stage the developer wants to change (earlier stages count as approved), or (b) archive it and start fresh.
-   * `HARDENED` (or no status with existing cut directories under `{openspec_root}/specs/`): warn that a new brief starts a new, empty triage log (the current `architecture_triage_log.md` is archived with the brief) and leaves existing `specs/<cut_slug>/` directories unlinked. To add a single cut, recommend `/sdd-egm:sdd-egm-draft-and-discuss <new_cut>` instead. Start a new brief only on explicit confirmation, after archiving the current one.
+   * `HARDENED` (or no status with existing cut directories under `{openspec_root}/specs/`): warn that a new brief starts a new, empty triage log (the current `architecture_triage_log.md` is archived with the brief) and leaves existing `specs/<cut_slug>/` directories unlinked. To add a single cut, recommend `/sdd-egm:design <new_cut>` instead. Start a new brief only on explicit confirmation, after archiving the current one.
 2. **Only a working draft exists** (`{openspec_root}/.architecture_brief_draft.md`): Summarize the sections it contains and ask whether to resume (and from which stage) or discard it and start fresh.
 3. **Archiving**: Move `architecture_brief.md`, plus `goldfish_architect_report.md` and `architecture_triage_log.md` if present, into `{openspec_root}/archive/<YYYYMMDD-HHMMSS>/` (or a location the developer names) via `Bash`. Revising or starting fresh overwrites any leftover `.architecture_brief_draft.md`.
 
@@ -116,7 +116,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
 1. **Modular Subsystem Cut Formulation (Single-SUT Purity & Per-Cut Archetypes)**:
    * Decompose the architecture into cohesive candidate subsystem cuts where each cut represents a single System Under Test (SUT).
    * The number and size of cuts is the developer's call. When proposing a decomposition, state the trade-off: each cut gets its own design → review → build cycle, so more cuts mean more cycles, while fewer cuts mean larger designs and reviews.
-   * If the project fits in a single cut, mention that `/sdd-egm:sdd-egm-draft-and-discuss "<intent>"` can skip the brief; continue with the brief unless the developer chooses that route.
+   * If the project fits in a single cut, mention that `/sdd-egm:design "<intent>"` can skip the brief; continue with the brief unless the developer chooses that route.
    * Assign each cut a specific per-cut archetype (`Archetype:` in Section 5) and confirm all proposed cut archetypes with the developer in the Stage 2 table:
      - `module`: Code modules, libraries, CLIs, web/API handlers without Docker, data pipelines, and AI agent/prompt workflows (most cuts in a project—including internal cuts inside a larger service or cloud app—belong here so they are not forced through `Dockerfile`, `SIGTERM`, or health-probe checks downstream).
      - `container_service`: A containerized long-running server/daemon entrypoint packaged with a `Dockerfile`/`Containerfile` and requiring `/healthz` + `/readyz` probes and `SIGTERM` draining.
@@ -129,7 +129,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
      - Use each cut slug as its Mermaid node ID; node labels are free text.
      - Draw each edge from the prerequisite to the cut that depends on it (`<prerequisite_slug> --> <dependent_slug>`), so the edges mirror every cut's `Depends on:` list exactly.
 3. **Section 5 Candidate Cut Definitions**:
-   * Render every candidate cut in exactly this format. `/sdd-egm:sdd-egm-architect-review`, `scripts/sdd_egm_concordance_lint.py`, and `/sdd-egm:sdd-egm-guide` parse it verbatim, so keep the `### Cut:` heading with the backticked slug, the `* **Label:**` bullets, and the label names unchanged:
+   * Render every candidate cut in exactly this format. `/sdd-egm:architect-review`, `scripts/sdd_egm_concordance_lint.py`, and `/sdd-egm:guide` parse it verbatim, so keep the `### Cut:` heading with the backticked slug, the `* **Label:**` bullets, and the label names unchanged:
      ```markdown
      ### Cut: `<cut_slug>`
      * **Target Design:** `{openspec_root}/specs/<cut_slug>/design.md`
@@ -201,7 +201,7 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
      ## 5. Candidate Subsystem Cuts
      <One `### Cut:` block per cut, in the exact Stage 2 format>
      ````
-   * Section 4 only links to the triage log, the file where `/sdd-egm:sdd-egm-architect-review` records triage decisions: in a new brief, write it exactly as shown. When revising an existing brief, carry its Section 4 forward unchanged. Cross-cut invariants belong in Section 1, not Section 4.
+   * Section 4 only links to the triage log, the file where `/sdd-egm:architect-review` records triage decisions: in a new brief, write it exactly as shown. When revising an existing brief, carry its Section 4 forward unchanged. Cross-cut invariants belong in Section 1, not Section 4.
    * After publishing, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdd_egm_triage_log.py" --brief "{openspec_root}/architecture_brief.md"`. It creates `{openspec_root}/architecture_triage_log.md` if it is missing, and moves any decision rows that a brief from an earlier plugin version carried in Section 4 into that file. Never write decision rows into the brief yourself.
    * Verify the published file before handing off:
      - Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdd_egm_concordance_lint.py" --target "{openspec_root}/architecture_brief.md" --structure` and fix any reported error; it rejects cut headings it cannot parse and checks frontmatter, Section 3 Mermaid edges, Section 5 dependencies, and `Upholds:` invariants.
@@ -209,5 +209,5 @@ Conduct focused, multi-turn 1-by-1 Socratic interviews to align the problem hypo
 4. **Downstream Handoff**:
    * Conclude the session by outputting the next slash command link to launch the dedicated review swarm:
      ```markdown
-     `/sdd-egm:sdd-egm-architect-review`
+     `/sdd-egm:architect-review`
      ```

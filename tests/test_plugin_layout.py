@@ -166,10 +166,71 @@ class PluginLayoutTest(unittest.TestCase):
         )
     )
     codex_extra = [f"skills/{skill}/agents/openai.yaml" for skill in skills]
+    claude_expected = sorted(
+        re.sub(r"^skills/sdd-egm-", "skills/", rel) for rel in expected
+    )
     for other in others:
       with self.subTest(harness=other):
-        want = sorted([*expected, *codex_extra]) if other == "codex" else expected
+        if other == "codex":
+          want = sorted([*expected, *codex_extra])
+        elif other == "claude-code":
+          want = claude_expected
+        else:
+          want = expected
         self.assertEqual(_plugin_files(other), want)
+
+  def test_skill_names_and_single_line_descriptions(self) -> None:
+    expected_shorts = [
+        "architect",
+        "architect-review",
+        "build",
+        "code-audit",
+        "design",
+        "guide",
+        "review",
+        "test-audit",
+    ]
+    descriptions_by_short: Dict[str, str] = {}
+    for harness in harness_plugins.HARNESSES:
+      skills_dir = harness_plugins.plugin_root(harness) / "skills"
+      skill_files = sorted(skills_dir.glob("*/SKILL.md"))
+      expected_dirs = [
+          harness_plugins.skill_dir(harness, s) for s in expected_shorts
+      ]
+      self.assertEqual(
+          [p.parent.name for p in skill_files], expected_dirs, harness
+      )
+      for short, skill_file in zip(expected_shorts, skill_files):
+        with self.subTest(harness=harness, skill=skill_file.parent.name):
+          fm = skill_file.read_text(encoding="utf-8").split("---\n", 2)[1]
+          self.assertEqual(
+              _NAME_KEY.findall(fm), [harness_plugins.skill_dir(harness, short)]
+          )
+          desc_lines = [
+              line for line in fm.splitlines() if line.startswith("description:")
+          ]
+          self.assertEqual(len(desc_lines), 1)
+          desc = desc_lines[0].split("description:", 1)[1].strip()
+          self.assertTrue(desc)
+          self.assertNotIn(desc, {">", ">-", "|", "|-"})
+          self.assertLessEqual(len(desc), 90)
+          self.assertNotIn("Goldfish", desc)
+          self.assertNotIn("sdd-egm", desc)
+          prev = descriptions_by_short.setdefault(short, desc)
+          self.assertEqual(desc, prev)
+
+    # No doubled /sdd-egm:sdd-egm-* command names anywhere in docs or plugins.
+    for path in (
+        list((REPO_ROOT / "harnesses").rglob("*.md"))
+        + list((REPO_ROOT / "docs").glob("*.md"))
+        + [REPO_ROOT / "README.md"]
+    ):
+      text = path.read_text(encoding="utf-8")
+      self.assertNotIn(
+          "/sdd-egm:sdd-egm-",
+          text,
+          f"Doubled Claude Code command in {path.relative_to(REPO_ROOT)}",
+      )
 
   def test_skills_disable_implicit_model_invocation(self) -> None:
     for harness in harness_plugins.HARNESSES:

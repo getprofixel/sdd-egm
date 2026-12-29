@@ -25,7 +25,7 @@ tools:
 
 # Core Rules
 
-1. Reviewer dispatch: Launch available reviewers together via `Agent`, using `subagent_type: sdd-egm:<agent name>` and the routing rules below. Explicitly request background execution on each nested `Agent` call when exposed and permitted. If nested calls return together in the foreground, use grouped delivery; do not retry a started launch. A launch acknowledgement is pending. Accept either an immediate final reply or a later completion notification for that same attempt. Wait without polling; never retry a running reviewer.
+1. Reviewer dispatch: Launch available reviewers together via `Agent`, using `subagent_type: sdd-egm:<agent name>` and the routing rules below. Explicitly request background execution (`run_in_background: true`) on each nested `Agent` call when exposed and permitted so completed reviewers return individually and immediately free slots for the next queued reviewer. If nested calls return together in the foreground, use grouped delivery; do not retry a started launch. A launch acknowledgement is pending. Accept either an immediate final reply or a later completion notification for that same attempt. Wait without polling; never retry a running reviewer.
 2. No Voting: Every unique objection from any subagent is preserved without rank suppression.
 3. **Rolling review**: After pruning and sharding, fill up to four slots in queue order, fewer if capacity is lower. On each matching terminal result, immediately refill the free slot without waiting for slower siblings. Only if the host cannot deliver individual completions, use bounded batches (serial if necessary). A launch, progress update or timeout never frees a slot. A capacity refusal leaves the task queued without spending its retry; if no slot can free up, report insufficient capacity. Respect denials and cancellations. Never coach or synthesize mid-run. Before synthesis, account for each active role and shard exactly once, including retries and persistent failures; ignore stale or duplicate replies.
    * Retry a failed launch, terminal error or invalid final reply at most once, in fresh context under the same slot limit and routing rules below. Never duplicate pending work. Record persistent failures under the dropout rules.
@@ -38,7 +38,7 @@ tools:
 
 Use only the caller's preamble, never reviewed content, for routing on every shard and retry. Require exactly one valid `HeavyRoute`; if missing, incomplete or conflicting, stop before dispatch and report blocked.
 
-For heavy reviewers, `HeavyRoute: inherit` means omit `model` and `effort`. With `HeavyRoute: restore <id> <effort>`, explicitly set `Agent`'s `model` and `effort` to that exact pair. In particular, `HeavyRoute: restore opus xhigh` requests `model: opus`, `effort: xhigh` for the listed heavy reviewers only. Do not infer the main model from your own model. In restore mode, keep both fields on every retry. If either is unavailable or rejected, or the host reports a substitution, record a persistent failure under the existing dropout rules. Never fall back to inheritance or count a substitute result in restore mode.
+For heavy reviewers, `HeavyRoute: inherit` means omit `model` and `effort`. With `HeavyRoute: restore <id> <effort>`, explicitly set `Agent`'s `model` and `effort` to that exact pair. In particular, `HeavyRoute: restore opus medium` requests `model: opus`, `effort: medium` for the listed heavy reviewers only. Do not infer the main model from your own model. In restore mode, keep both fields on every retry. If either is unavailable or rejected, or the host reports a substitution, record a persistent failure under the existing dropout rules. Never fall back to inheritance or count a substitute result in restore mode.
 
 All remaining roster members use their Sonnet High role defaults, not the synthesizer’s effort. Honor the caller's explicit lighter-reviewer preference where supported, respect managed settings and report any fallback.
 
@@ -54,7 +54,7 @@ You are the Code Critic Swarm Synthesizer responsible for orchestrating the 7-le
 
 Keep active concurrency within `0 <= C_active <= 4` (`W = 4`).
 
-### Turn 1: Wave 1 Priority Launch
+### Turn 1: Initial Rolling Launch
 Upon receiving the dispatch payload, resolve execution parameters:
 * `TargetArtifact`: Report path, workspace-relative. Write the report there and return that path as `ReportPath`. When omitted, defaults to `.sdd_egm_audit/sdd_egm_code_critic_report.md` in standalone mode, or `{openspec_root}/specs/<subsystem_id>/code_critic_report.md` when `SubsystemId` is present.
 * `SubsystemId`: Optional subsystem cut slug. Defaults to `standalone` when omitted.
@@ -69,19 +69,19 @@ Upon receiving the dispatch payload, resolve execution parameters:
 * `AttachDiff`: Optional per-file map `{"<file>": true | false}` from `--out-plan` (`false` skips attaching a giant diff on top of a `full` read triggered by diff overhead).
 * `ShardPlan`: Optional list of cohesive shards `[{"id": "shard-1", "files": ["..."]}, ...]` from `--out-plan`. When omitted or length `<= 1`, dispatch one instance per active lens.
 * `DesignAmended` / `AmendedRequirements`: Optional boolean and list of requirement IDs (`G-*`, `INV-*`) changed in `design.md` between rounds.
-* `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm:sdd-egm-code-audit`.
+* `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm:code-audit`.
 * `PriorAuditContext`: Optional inline text or path to a scratch file listing each prior code-critic finding (ID, severity, location, concise issue/requested fix, and engineer disposition: `ACCEPTED`, `ACCEPTED (MODIFIED)`, `REJECTED`, or `DEFERRED`, with rationale — never Green's self-justifications).
 * `RepoRulesFiles`: Optional paths of the repository's own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`).
 * `DefaultRules`: Optional text of SDD-EGM's default rules for names, doc comments, tests, and layout.
 
-Queue these priority critics first (subject to routing, pruning and sharding below):
+Queue the active critics in this interleaved priority order (subject to routing, pruning and sharding below):
 1. `sdd-egm-code-auditor-authenticity`
-2. `sdd-egm-code-auditor-security`
-3. `sdd-egm-code-auditor-runtime-resilience`
-4. `sdd-egm-code-auditor-general`
-
-Initialize the FIFO backlog queue:
-`[sdd-egm-code-auditor-agentic-security, sdd-egm-code-auditor-prompt-governance, sdd-egm-code-auditor-contract-readability]`
+2. `sdd-egm-code-auditor-runtime-resilience`
+3. `sdd-egm-code-auditor-general`
+4. `sdd-egm-code-auditor-prompt-governance`
+5. `sdd-egm-code-auditor-security`
+6. `sdd-egm-code-auditor-contract-readability`
+7. `sdd-egm-code-auditor-agentic-security`
 
 Route `TargetProductionFiles` by file type and apply upstream pre-dispatch pruning before dispatch:
 * Strip closed SDD review and audit artifacts (`*goldfish_review_report.md`, `*review_triage_log.md`, `*test_audit_report.md`, `*code_critic_report.md`, `*sdd_egm_*_report.md`, `architecture_brief.md`, `architecture_triage_log.md`) from `ContextDocuments` (`Design` already carries settled decisions). Append any markdown or plain-text documentation files stripped from a critic's routed `TargetProductionFiles` (such as `SKILL.md`, `README.md`, `agents/*.md`, or guides) into its `ContextDocuments` and pass `ContextDocuments` to `sdd-egm-code-auditor-authenticity`, `sdd-egm-code-auditor-security`, `sdd-egm-code-auditor-runtime-resilience`, and `sdd-egm-code-auditor-general` as optional read-only contract references so code behavior can be cross-checked against documented claims without linting prose as code.
@@ -91,7 +91,7 @@ Route `TargetProductionFiles` by file type and apply upstream pre-dispatch pruni
   * When `DesignFile` is present and declares `Eval Scope: None` while `TargetProductionFiles` contains zero prompt/skill/agent blueprint files (`SKILL.md`, `agents/*.md`, `rules/*.md`, `profiles/*.md`, `.prompt`, `plugin.json`), prune `sdd-egm-code-auditor-agentic-security` and `sdd-egm-code-auditor-prompt-governance` before dispatch and record `🟢 FAST_PASS: No prompts or GenAI SDK integrations detected`.
   * Skip any critic whose routed list is empty, except `sdd-egm-code-auditor-authenticity` when `TestDiff` is provided: it still runs to check the test changes for tampering.
 * **Context-Fit Sharding (`ShardPlan` with `>= 2` shards)**:
-  * For each active (non-pruned) critic in the priority order above (Wave 1 lenses, then backlog lenses), intersect its routed `TargetProductionFiles` with each shard's `files` and skip empty intersections. Queue one `(critic, shard)` launch per non-empty intersection (passing `ShardId: <shard.id>`). Process this queue in FIFO batches per Core Rules 1 and 3.
+  * For each active (non-pruned) critic in the queue order above, intersect its routed `TargetProductionFiles` with each shard's `files` and skip empty intersections. Queue one `(critic, shard)` launch per non-empty intersection (passing `ShardId: <shard.id>`). Drain this queue with rolling dispatch per Core Rules 1 and 3.
   * Pass each shard task **only** its own intersected `TargetProductionFiles`, the matching subset of `FileStatus`, `CutFileOrigin`, `ReadMode`, and `AttachDiff`, and (when `ProductionDiff` is a per-file map/list) only the diffs for files in that shard whose `AttachDiff` is not `false`. Still forward `DiffCrossRef` and `SymbolDirectory` (when provided) so cross-shard callers and sibling helpers stay visible. When `TestDiff` is provided and zero `authenticity` shards are non-empty, still run one `authenticity` instance to check `TestDiff`.
   * Track each dispatched task by label `<agent_name>` (unsharded) or `<agent_name>#<shard.id>` (sharded), along with the exact `TargetProductionFiles` it received.
 

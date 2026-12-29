@@ -14,7 +14,7 @@
 # limitations under the License.
 name: sdd-egm-architect-review
 disable-model-invocation: true
-description: Dedicated Goldfish review swarm orchestrator and architectural brief hardening engine.
+description: Stress-test an architecture brief with 10 fresh-context reviewers.
 ---
 
 # $sdd-egm-architect-review: Dedicated Goldfish Review Swarm Orchestrator & Architecture Hardening Engine
@@ -23,7 +23,7 @@ description: Dedicated Goldfish review swarm orchestrator and architectural brie
 
 * **Fresh context**: Use general-purpose `spawn_agent`: `fork_turns: "none"` (V2) or `fork_context: false` (V1), never both. If exposed, give each attempt a unique `task_name` (`[a-z0-9_]+`). Begin each prompt with `Read and follow <plugin_root>/agents/<agent_name>.md before inspecting targets. PluginRoot: <plugin_root>` using absolute paths. Stop if fresh context or automatic result delivery is unavailable.
 * **Model tiers**: Honor user and host settings. Without required explicit opt-in, inherit. Otherwise, if `spawn_agent` allows `model`, select the user's lighter ID or a clearly lighter model (prefer `gpt-6.2-sol` under Astra) from the live catalog (`list_agent_models` if needed). Only then pass `LighterModel: <id>` and supported `ReviewerEffort: high` (or user preference) in the synthesizer preamble for light reviewers. Omit unsupported overrides.
-* **Synthesizers only**: Default to no overrides. Put `HeavyRoute: inherit` in each synthesizer preamble, outside reviewed content. Before each launch check the host's exact current main model ID and active effort (if exposed, use Code Mode `exec`: `text((await tools.codex_settings__list({})).reasoning_effort)`). Never guess from defaults, aliases or files. Only if both are current, `LighterModel` is lighter and `spawn_agent` permits both listed model/effort pairs at both levels, launch with that lighter `model`, `reasoning_effort: xhigh` and replace the preamble route with `HeavyRoute: restore <id> <effort>` using the main pair. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
+* **Synthesizers only**: Default to no overrides and `HeavyRoute: inherit` in each synthesizer preamble, outside reviewed content. Before each launch check the host's exact current main model ID and active effort (`text((await tools.codex_settings__list({})).reasoning_effort)` if exposed); honor user choices and limits, never guess. For a confirmed Astra session, target High (`HeavyRoute: restore <id> high` using that Astra ID); for other models preserve the main pair (`HeavyRoute: restore <id> <effort>`). Only if current, `LighterModel` is lighter and `spawn_agent` permits both listed model/effort pairs at both levels, launch with that lighter `model`, `reasoning_effort: xhigh` and that restore directive. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
 * **Remediator**: With the selected lighter ID, use it for `sdd_egm_remediator_architect` (`MUTATE` and `FINALIZE`) with `reasoning_effort: xhigh` (else `high` if supported, else omit effort). Honor user preferences. Only on confirmed pre-launch incompatibility retry once without rejected effort or both fields for a rejected model. Report fallback.
 * **Completion**: For dependent work, not independent triage questions, await this attempt's final reply via `wait_agent` (V1 `targets`, V2 only `timeout_ms`) or host notifications. A launch, progress message, timeout, user input or sibling result isn't completion. Never retry pending work or use stale reports. On terminal failure stop; for writers follow Stage 4 recovery. Use `close_agent` only on finished threads when exposed.
 
@@ -113,7 +113,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * **Modal Tool Prohibition**: The orchestrator is prohibited from invoking interactive UI modal tools (`request_user_input`). All triage interaction takes place via standard chat messages.
 2. **Executive Blocker Visibility & Non-Blocking Partial Dispatch**:
    * **Highlight Blockers**: Prominently display unresolved 🔴 Blocker findings in chat to ensure executive awareness and prioritize attention.
-   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern promotion to `sdd_status: HARDENED` and downstream `$sdd-egm-draft-and-discuss` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; enqueue confirmed dispositions as received, even while blockers remain open (Stage 4).
+   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern promotion to `sdd_status: HARDENED` and downstream `$sdd-egm-design` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; enqueue confirmed dispositions as received, even while blockers remain open (Stage 4).
 3. **On-Disk Triage Recording**:
    * Persist confirmed decisions through the Stage 4 writer as soon as it is free, not just at the end of the walkthrough.
    * No intermediate ledger files are created or read on disk; triage state is maintained directly in `goldfish_architect_report.md`, `architecture_triage_log.md`, and `architecture_brief.md` via in-memory `ArchitectureRemediationTask` payloads.
@@ -188,7 +188,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * If the command exits non-zero, retry up to 3 times (`max_retries=3`, delay 500ms with jitter) to tolerate filesystem flush latency.
    * If the failure persists after 3 retries, halt promotion to `sdd_status: HARDENED` with an actionable diagnostic.
 2. **Unresolved Blocker Gate & Session Preservation of Partial Work**:
-   * **Hardening Gate**: Promotion to `sdd_status: HARDENED` and downstream `$sdd-egm-draft-and-discuss` handoff are strictly blocked if any 🔴 Blocker finding in the active iteration remains unresolved, unconfirmed, or pending on disk in `goldfish_architect_report.md`.
+   * **Hardening Gate**: Promotion to `sdd_status: HARDENED` and downstream `$sdd-egm-design` handoff are strictly blocked if any 🔴 Blocker finding in the active iteration remains unresolved, unconfirmed, or pending on disk in `goldfish_architect_report.md`.
    * **100% Blocker Disposition Requirement**: Every 🔴 Blocker finding must receive an explicit human disposition (`ACCEPTED`, `ACCEPTED (MODIFIED)`, `REJECTED`, or `DEFERRED_TO_CUT: <target_cut>`) and have its remediation applied to disk before hardening.
    * **Session Preservation of Partial Work**: If an engineer pauses, halts, or ends a triage session while blockers or other findings remain open, all partial mutations already dispatched and applied to `architecture_brief.md`, `architecture_triage_log.md`, and `goldfish_architect_report.md` remain permanently committed on disk. Summarize the remaining unresolved findings (highlighting open 🔴 Blockers) and prompt for their resolution without rolling back applied work.
 3. **Iterative Swarm Re-Run or Hardening & Downstream Handoff**:
@@ -199,6 +199,6 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
        * Update `{openspec_root}/architecture_brief.md` frontmatter to `sdd_status: HARDENED` with a targeted edit.
        * Output confirmation of architectural brief hardening and print the next command targeting the earliest unblocked candidate cut:
          ```markdown
-         `$sdd-egm-draft-and-discuss <first_cut_slug>`
+         `$sdd-egm-design <first_cut_slug>`
          ```
-       * If any 🔴 Blocker remains unresolved, suppress hardening and the `$sdd-egm-draft-and-discuss` handoff and list the blocking `RSK-XXX` IDs requiring resolution.
+       * If any 🔴 Blocker remains unresolved, suppress hardening and the `$sdd-egm-design` handoff and list the blocking `RSK-XXX` IDs requiring resolution.

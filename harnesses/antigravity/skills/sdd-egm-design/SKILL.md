@@ -12,20 +12,20 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-name: sdd-egm-draft-and-discuss
+name: sdd-egm-design
 disable-model-invocation: true
-description: Consolidated Socratic requirement discovery and 3-stage structured technical design drafting. Explores boundaries through single-question Socratic pacing and directly authors design.md with stage approvals.
+description: Talk through a feature or subsystem and write its technical design.
 ---
 
-# /sdd-egm-draft-and-discuss: Consolidated Problem Discovery & Architecture Drafting
+# /sdd-egm-design: Consolidated Problem Discovery & Architecture Drafting
 
-**Usage:** `/sdd-egm-draft-and-discuss [cut_id or natural language intent]`
+**Usage:** `/sdd-egm-design [cut_id or natural language intent]`
 
 ---
 
 ## Overview
 
-The `/sdd-egm-draft-and-discuss` skill unifies interactive Socratic requirements discovery and formal 3-stage technical design drafting into a single continuous pipeline for the SDD-EGM Spec-Driven Development (SDD) framework.
+The `/sdd-egm-design` skill unifies interactive Socratic requirements discovery and formal 3-stage technical design drafting into a single continuous pipeline for the SDD-EGM Spec-Driven Development (SDD) framework.
 
 It eliminates intermediate summary artifact friction by chaining Phase 1 Socratic discovery directly into Phase 2 staged technical drafting within `{openspec_root}/specs/<subsystem_id>/.design_draft.md`, promoting to canonical `design.md` upon explicit human sign-off.
 

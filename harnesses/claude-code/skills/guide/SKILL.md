@@ -12,25 +12,22 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-name: sdd-egm-guide
+name: guide
 disable-model-invocation: true
-description: >-
-  Interactive onboarding mentor, cheatsheet lookup, and milestone status router for SDD-EGM.
-  Use ONLY when the user explicitly asks about SDD-EGM, asks for command help, or runs /sdd-egm:sdd-egm-guide.
-  Do NOT use during active workflows like /sdd-egm:sdd-egm-architect, /sdd-egm:sdd-egm-draft-and-discuss, or /sdd-egm:sdd-egm-build.
+description: Get help, check subsystem status, and see what to run next.
 ---
 
-# /sdd-egm:sdd-egm-guide: Interactive SDD Onboarding Mentor, Workspace Milestone Router & Diagnostic Q&A
+# /sdd-egm:guide: Interactive SDD Onboarding Mentor, Workspace Milestone Router & Diagnostic Q&A
 
-**Usage:** `/sdd-egm:sdd-egm-guide [optional natural query]`
+**Usage:** `/sdd-egm:guide [optional natural query]`
 
 ---
 
 ## Overview & Core Philosophy
 
-The `/sdd-egm:sdd-egm-guide` skill serves as the conversational onboarding mentor, dynamic milestone progress router, conceptual tutor, and documentation diagnostic tool for the **Elephant-Goldfish Spec-Driven Development (SDD-EGM)** ecosystem.
+The `/sdd-egm:guide` skill serves as the conversational onboarding mentor, dynamic milestone progress router, conceptual tutor, and documentation diagnostic tool for the **Elephant-Goldfish Spec-Driven Development (SDD-EGM)** ecosystem.
 
-Rather than forcing developers to memorize rigid command-line flags (such as `--status`, `--doctor`, or `--next`), `/sdd-egm:sdd-egm-guide` uses **dynamic intent recognition** through natural language understanding and workspace context inspection to determine how best to assist the developer.
+Rather than forcing developers to memorize rigid command-line flags (such as `--status`, `--doctor`, or `--next`), `/sdd-egm:guide` uses **dynamic intent recognition** through natural language understanding and workspace context inspection to determine how best to assist the developer.
 
 ### Foundational Tenets
 
@@ -38,25 +35,27 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
     *   **Elephant (Root Orchestrator)**: Maintains long-horizon context,
         project memory, user communication, and sequential stage transitions
         across the entire SDD lifecycle using **8 user-facing skills**
-        (`/sdd-egm:sdd-egm-architect`, `/sdd-egm:sdd-egm-architect-review`,
-        `/sdd-egm:sdd-egm-draft-and-discuss`, `/sdd-egm:sdd-egm-review`,
-        `/sdd-egm:sdd-egm-build`, `/sdd-egm:sdd-egm-code-audit`, `/sdd-egm:sdd-egm-test-audit`,
-        `/sdd-egm:sdd-egm-guide`).
+        (`/sdd-egm:architect`, `/sdd-egm:architect-review`,
+        `/sdd-egm:design`, `/sdd-egm:review`,
+        `/sdd-egm:build`, `/sdd-egm:code-audit`, `/sdd-egm:test-audit`,
+        `/sdd-egm:guide`).
     *   **Goldfish (Ephemeral Subagents)**: Hyper-focused, read-only analytical
         lenses operating in isolated context windows with zero conversational
         history to eliminate context pollution, confirmation bias, and
         hallucinated compromises. Grounded in the **8-skill, 37-subagent**
         (`8 skills` and `37 subagents`) SDD-EGM architecture. The Elephant
-        keeps the user's model and effort. With Fable, the 13 heavy reviewers
-        and both implementers target Opus `xhigh`. With Opus they keep its
-        selected effort. Never upgrade lighter sessions to Opus. The four
-        synthesizers use Sonnet `xhigh` only if nested launches can request
-        the heavy pair; otherwise both levels inherit. The 16 lighter reviewers
-        request Sonnet `high` and the two remediators Sonnet `xhigh`.
-        User preferences and host restrictions take precedence.
+        keeps the user's model and effort. With Fable, the 2 architecture-review
+        heavy reviewers and both implementers target Opus `high`, and the 11
+        design, code, and test heavy reviewers target
+        Opus `medium`. With Opus they keep its selected effort. Never upgrade
+        lighter sessions to Opus. The four synthesizers use Sonnet `xhigh` only
+        if nested launches can request the heavy pair; otherwise both levels
+        inherit. The 16 lighter reviewers request Sonnet `high` and the two
+        remediators Sonnet `xhigh`. User preferences and host restrictions take
+        precedence.
 2. **Design as the Single Contract**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
-   * `/sdd-egm:sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Deliverable Status table (Section 4).
+   * `/sdd-egm:build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Deliverable Status table (Section 4).
 3.  **10-Lens Architecture Review Swarm**:
     *   Multi-perspective forward-engineering shootdowns across YAGNI,
         algorithms, agentic safety, DAG cuts, economics, migration, SRE,
@@ -93,13 +92,13 @@ The skill dynamically activates one of 4 operational modes based on developer in
 * **Mode 3 (Fast Command Reference & Parameter Guidance)**: Activated for syntax, cheatsheet, or command reference queries (e.g., *"How do I run review?"*, *"What are the flags for draft?"*, *"Command cheatsheet"*).
 * **Mode 4 (Documentation Health & Diagnostic Audit)**: Activated for integrity inspection queries (e.g., *"audit"*, *"doctor"*, *"Check spec health"*, *"broken links"*).
 
-**Intent Fallback Rule**: If an incoming query cannot be unambiguously mapped to Modes 2–4, `/sdd-egm:sdd-egm-guide` defaults to activating Mode 1 while providing a contextual conversational answer to the developer's query.
+**Intent Fallback Rule**: If an incoming query cannot be unambiguously mapped to Modes 2–4, `/sdd-egm:guide` defaults to activating Mode 1 while providing a contextual conversational answer to the developer's query.
 
-**Reviewer capacity**: For Mode 4, run the read-only check in `${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-guide/references/review-capacity.md` before any missing-docroot exit. Report separately from the health banner.
+**Reviewer capacity**: For Mode 4, run the read-only check in `${CLAUDE_PLUGIN_ROOT}/skills/guide/references/review-capacity.md` before any missing-docroot exit. Report separately from the health banner.
 
 ### Docroot & Plugin-Root Discovery
 
-1.  **Docroot Resolution**: `/sdd-egm:sdd-egm-guide` discovers `{openspec_root}` by
+1.  **Docroot Resolution**: `/sdd-egm:guide` discovers `{openspec_root}` by
     inspecting `docs/openspec/` with fallback to `.openspec/` (defaulting to
     `docs/openspec/`), or `<subproject>/docs/openspec/` with fallback
     `<subproject>/.openspec/` when scoped to a subproject in a monorepo. When
@@ -120,20 +119,22 @@ Discover `{openspec_root}` and resolve `${CLAUDE_PLUGIN_ROOT}` (above), then run
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdd_egm_workspace_status.py" --mode status --docroot "{openspec_root}"
 ```
 
+When rendering commands from the script output in Claude Code, rewrite `/sdd-egm-<skill>` to `/sdd-egm:<skill>` (for example, `/sdd-egm:build <cut>`).
+
 ### 1. SDD Lifecycle Router & Status Resolution
 
-`/sdd-egm:sdd-egm-guide` Mode 1 recognizes the SDD lifecycle across roadmap, standalone, and greenfield modes:
+`/sdd-egm:guide` Mode 1 recognizes the SDD lifecycle across roadmap, standalone, and greenfield modes:
 
 #### Architecture Brief Inspection & Status Routing:
 
 1. **Explicit `sdd_status: DRAFT`**:
     -   If `{openspec_root}/architecture_brief.md` declares `sdd_status: DRAFT`,
-        recommend `/sdd-egm:sdd-egm-architect-review`.
+        recommend `/sdd-egm:architect-review`.
 2. **Explicit `sdd_status: HARDENED`**:
     -   If `{openspec_root}/architecture_brief.md` declares
         `sdd_status: HARDENED`, evaluate cut milestones in Section 5 and route
         to the earliest unblocked subsystem cut under
-        `/sdd-egm:sdd-egm-draft-and-discuss <cut>` (or downstream review/build
+        `/sdd-egm:design <cut>` (or downstream review/build
         commands).
 3. **Misspelled Status Frontmatter Guard**:
     -   If `sdd_status` frontmatter is present in `architecture_brief.md` but is
@@ -150,12 +151,12 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdd_egm_workspace_status.py" --mode statu
     -   **Tier 2 (Candidate Cuts Declared -> DRAFT)**: If
         `{openspec_root}/specs/` is empty or absent, but Section 5 declares
         candidate cuts, infer status as `DRAFT` and route to
-        `/sdd-egm:sdd-egm-architect-review`.
+        `/sdd-egm:architect-review`.
     -   **Tier 3 (No Deliverables, No Cuts -> WORKSPACE_INCONSISTENT)**: If
         `{openspec_root}/specs/` is empty or absent and Section 5 declares zero
         candidate cuts, classify workspace state as `WORKSPACE_INCONSISTENT`,
         suppress recommendations, and direct the user to run
-        `/sdd-egm:sdd-egm-architect` to resume drafting.
+        `/sdd-egm:architect` to resume drafting.
 5.  **Missing Architecture Brief Handling & State Classification**:
     -   **Standalone Spec Suite (`STANDALONE_SPEC_SUITE`)**:
         -   When `architecture_brief.md` is absent entirely while
@@ -164,11 +165,11 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdd_egm_workspace_status.py" --mode statu
         -   Never flag `WORKSPACE_INCONSISTENT` on standalone spec suites.
         -   Inspect each cut directory:
         *   If `design.md` exists: check `goldfish_review_report.md`; if
-            unreviewed or has open blockers, recommend `/sdd-egm:sdd-egm-review <cut>`;
+            unreviewed or has open blockers, recommend `/sdd-egm:review <cut>`;
             if clean, evaluate its `sdd_impl_status` or recommend
-            `/sdd-egm:sdd-egm-build <cut>`.
+            `/sdd-egm:build <cut>`.
         *   If only `.design_draft.md` or directory exists: recommend
-            `/sdd-egm:sdd-egm-draft-and-discuss <cut>`.
+            `/sdd-egm:design <cut>`.
         -   **Topological Dependency Resolution**: Parse `sdd_depends_on` from
             `design.md` YAML frontmatter (falling back to `.design_draft.md` if
             `design.md` does not yet exist).
@@ -185,9 +186,9 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdd_egm_workspace_status.py" --mode statu
         -   Classify workspace state as `GREENFIELD_ZERO_STATE`.
         -   Present dual greenfield pathways:
         *   **Multi-Cut Architecture Systems**: Recommend
-            `/sdd-egm:sdd-egm-architect "<idea>"`.
+            `/sdd-egm:architect "<idea>"`.
         *   **Single Features / Standalone Capabilities**: Recommend
-            `/sdd-egm:sdd-egm-draft-and-discuss "<intent>"`.
+            `/sdd-egm:design "<intent>"`.
 
 ### 2. Section 5 Cut Discovery, Sentinel Normalization & Archetype Resolution
 
@@ -231,18 +232,18 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
     diagnostic alert.
 * **Blocked Cuts & EVAL_PENDING DAG Unblocking**: Both `sdd_impl_status: VERIFIED` and `sdd_impl_status: EVAL_PENDING` (`sdd_impl_status in {"VERIFIED", "EVAL_PENDING"}`) in `design.md` satisfy roadmap DAG prerequisite completion to unblock downstream dependent cuts. If any normalized prerequisite cut has not yet reached `sdd_impl_status in {"VERIFIED", "EVAL_PENDING"}`, format Column 6 as `Blocked (waiting on: <unmet_prereqs>)` and suppress actionable commands.
 * **Unblocked Cuts**: When all prerequisites are complete (`sdd_impl_status in {"VERIFIED", "EVAL_PENDING"}`), Column 6 displays:
-  * Design `[TODO]` or `.design_draft.md` in progress: `/sdd-egm:sdd-egm-draft-and-discuss <cut_slug>`
-  * Design `[PROPOSED]` or `[NEEDS_REVISION]`: `/sdd-egm:sdd-egm-review <cut_slug>`
-  * Design `[DONE]` and Built is `[TODO]` or `[PENDING]`: `/sdd-egm:sdd-egm-build <cut_slug>`
-  * Built is `[EVAL_PEND]` (`sdd_impl_status: EVAL_PENDING`): `Complete (eval pending: /sdd-egm:sdd-egm-build <subsystem_id>)` (substituting the cut's `<cut_slug>` / `<subsystem_id>`)
+  * Design `[TODO]` or `.design_draft.md` in progress: `/sdd-egm:design <cut_slug>`
+  * Design `[PROPOSED]` or `[NEEDS_REVISION]`: `/sdd-egm:review <cut_slug>`
+  * Design `[DONE]` and Built is `[TODO]` or `[PENDING]`: `/sdd-egm:build <cut_slug>`
+  * Built is `[EVAL_PEND]` (`sdd_impl_status: EVAL_PENDING`): `Complete (eval pending: /sdd-egm:build <subsystem_id>)` (substituting the cut's `<cut_slug>` / `<subsystem_id>`)
   * Built is `[DONE]` (`sdd_impl_status: VERIFIED`): `Complete`
-  Below the table, recommend the next slash command for the single earliest unblocked cut in Section 5 declaration order (or topologically resolved standalone order) that has not yet reached `[DONE]` or `[EVAL_PEND]` (or surface the `/sdd-egm:sdd-egm-build <subsystem_id>` promotion command when only `[EVAL_PEND]` cuts remain).
+  Below the table, recommend the next slash command for the single earliest unblocked cut in Section 5 declaration order (or topologically resolved standalone order) that has not yet reached `[DONE]` or `[EVAL_PEND]` (or surface the `/sdd-egm:build <subsystem_id>` promotion command when only `[EVAL_PEND]` cuts remain).
 *   **Deadlock Circuit Breaker**: If uncompleted cuts remain in Section 5 but
     zero candidate cuts are unblocked (e.g., circular prerequisites), suppress
     slash command recommendations, format Column 6 as Blocked, output a clinical
     diagnostic identifying the exact cycle or unresolved slugs, and direct the
     engineer to repair `Depends on:` in Section 5 of `architecture_brief.md`.
-* **Terminal Project Completion**: When all declared cuts reach Built `[DONE]`, display `Complete` in Column 6 across all rows, suppress slash command recommendations, emit a completion banner, and direct the engineer to run the project's full test suite or `/sdd-egm:sdd-egm-guide audit`. If all declared cuts are in `{"VERIFIED", "EVAL_PENDING"}` with one or more `[EVAL_PEND]` rows, render `Complete (eval pending: /sdd-egm:sdd-egm-build <subsystem_id>)` in Column 6 for each `[EVAL_PEND]` row and prompt the engineer to run `/sdd-egm:sdd-egm-build <subsystem_id>` with live credentials to promote those cuts to `VERIFIED`.
+* **Terminal Project Completion**: When all declared cuts reach Built `[DONE]`, display `Complete` in Column 6 across all rows, suppress slash command recommendations, emit a completion banner, and direct the engineer to run the project's full test suite or `/sdd-egm:guide audit`. If all declared cuts are in `{"VERIFIED", "EVAL_PENDING"}` with one or more `[EVAL_PEND]` rows, render `Complete (eval pending: /sdd-egm:build <subsystem_id>)` in Column 6 for each `[EVAL_PEND]` row and prompt the engineer to run `/sdd-egm:build <subsystem_id>` with live credentials to promote those cuts to `VERIFIED`.
 
 ---
 
@@ -263,7 +264,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
 
 ## Mode 3: Fast Command Reference & Parameter Guidance
 
-**Trigger**: Activated for syntax or cheatsheet inquiries (e.g., *"How do I run sdd-egm-review?"*, *"Command cheatsheet"*).
+**Trigger**: Activated for syntax or cheatsheet inquiries (e.g., *"How do I run /sdd-egm:review?"*, *"Command cheatsheet"*).
 
 **Execution Steps**:
 

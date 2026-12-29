@@ -149,7 +149,7 @@ class _WorkspaceStatusTests:
     self.assertEqual(payload["state"], "GREENFIELD_ZERO_STATE")
     text = self.ws_status.format_status_text(payload)
     self.assertIn('/sdd-egm-architect "<idea>"', text)
-    self.assertIn('/sdd-egm-draft-and-discuss "<intent>"', text)
+    self.assertIn('/sdd-egm-design "<intent>"', text)
 
   def test_standalone_spec_suite_with_missing_dependency_warning(self) -> None:
     _write_cut_design(
@@ -171,7 +171,7 @@ class _WorkspaceStatusTests:
     self.assertEqual(payload["cuts"][0]["next_command"], "/sdd-egm-build beta")
     self.assertEqual(payload["cuts"][1]["slug"], "alpha")
     self.assertEqual(
-        payload["cuts"][1]["next_command"], "/sdd-egm-draft-and-discuss alpha"
+        payload["cuts"][1]["next_command"], "/sdd-egm-design alpha"
     )
 
   def test_misspelled_frontmatter_is_inconsistent(self) -> None:
