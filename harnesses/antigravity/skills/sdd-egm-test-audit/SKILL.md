@@ -14,16 +14,7 @@
 # limitations under the License.
 name: sdd-egm-test-audit
 disable-model-invocation: true
-description: >-
-  Audits unit tests and AI evaluations in files, packages, directories,
-  repositories, or uncommitted diffs by dispatching the Test Rigor Goldfish
-  swarm. Use whenever the user asks to audit (or run a test, eval, or
-  test-quality audit on) the tests of a file, folder, package, codebase, or
-  diff instead of auditing tests ad-hoc in the main thread. Don't use for
-  auditing production code or prompt and plugin definitions
-  (/sdd-egm-code-audit), reviewing architecture_brief.md
-  (/sdd-egm-architect-review), reviewing design.md (/sdd-egm-review), or
-  inside an active /sdd-egm-build run.
+description: Audit unit tests and AI evaluations with 4 reviewers (read-only).
 ---
 
 # /sdd-egm-test-audit: Standalone Test & Eval Audit Engine

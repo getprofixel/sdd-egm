@@ -122,14 +122,14 @@ Coordinate the active specialist auditors concurrently in Wave 1 (W = 4), launch
    * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
    * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `invoke_subagent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass` (never flag them as `UNVERIFIED` or emit a Blocker).
    * Else: Dispatch with `TargetTestFiles: active_unit_tests` (omit `DesignFile` if absent).
-2. `sdd_egm_code_auditor_test_fidelity`:
-   * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
-   * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `invoke_subagent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass`.
-   * Else: Dispatch with `TargetTestFiles: active_unit_tests` (omit `DesignFile` if absent).
-3. `sdd_egm_code_auditor_test_maintainability`:
+2. `sdd_egm_code_auditor_test_maintainability`:
    * If both `unit_tests` and `eval_tests` are empty: Prune from dispatch; record `🟢 FAST_PASS: No test files touched`.
    * Else if `active_test_files` is empty (every file in `TargetTestFiles` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `invoke_subagent`); record `🟢 FAST_PASS (Carryover): Unchanged test file(s) carried forward from prior pass`.
    * Else: Dispatch with `TargetTestFiles: active_test_files` (omit `DesignFile` if absent).
+3. `sdd_egm_code_auditor_test_fidelity`:
+   * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
+   * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `invoke_subagent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass`.
+   * Else: Dispatch with `TargetTestFiles: active_unit_tests` (omit `DesignFile` if absent).
 4. `sdd_egm_code_auditor_eval_rigor`:
    * If `eval_tests` is empty (and no `eval`-tier deliverable is declared in `DesignFile`): Prune from dispatch; record `🟢 FAST_PASS: No eval files to audit`.
    * Else if `active_eval_tests` is empty (every file in `eval_tests` exists on disk in `TargetTestFiles` with `FileStatus: "unchanged"`): **Prune `sdd_egm_code_auditor_eval_rigor` from dispatch** (zero `invoke_subagent` calls to `eval_rigor`) and record `🟢 FAST_PASS (Carryover): Unchanged eval suite(s) (<eval_tests>) carried forward from prior pass` in `test_audit_report.md` (never flag them as `UNVERIFIED`, `NO_EVAL_FILES_GENERATED`, or Blocker).

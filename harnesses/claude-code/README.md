@@ -31,7 +31,7 @@ For what SDD-EGM does and how to work with it, start at the [**main README**](ht
 | **From GitHub** | `claude plugin marketplace add google/sdd-egm && claude plugin install sdd-egm@sdd-egm` |
 | **From a local clone** | `claude --plugin-dir /path/to/sdd-egm/harnesses/claude-code` |
 
-Validate a local clone with `claude plugin validate /path/to/sdd-egm/harnesses/claude-code/.claude-plugin/plugin.json`, then run `/sdd-egm:sdd-egm-guide` to confirm.
+Validate a local clone with `claude plugin validate /path/to/sdd-egm/harnesses/claude-code/.claude-plugin/plugin.json`, then run `/sdd-egm:guide` to confirm.
 
 ### Requirements
 
@@ -41,9 +41,9 @@ Validate a local clone with `claude plugin validate /path/to/sdd-egm/harnesses/c
 
 ### Before Your First Run
 
-* **Rules for code and tests (optional)**: Every `/sdd-egm:sdd-egm-build` run follows SDD-EGM's [**default rules**](https://github.com/google/sdd-egm/blob/main/docs/repo-rules-starter.md) for names, doc comments, tests, and file layout. To change them, copy them into your repository as `CLAUDE.md` (the build also accepts `AGENTS.md`) and edit them: where your file and the defaults differ, your file wins.
-* **Build history**: Builds make path-scoped local commits for each step with durable changes. Original Red tests, review reports, repaired tests, passing code and final status remain distinct. No automatic push. See [checkpoint rules](skills/sdd-egm-build/references/checkpoints.md).
-* **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm:sdd-egm-build`, `/sdd-egm:sdd-egm-code-audit`, and `/sdd-egm:sdd-egm-test-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
+* **Rules for code and tests (optional)**: Every `/sdd-egm:build` run follows SDD-EGM's [**default rules**](https://github.com/google/sdd-egm/blob/main/docs/repo-rules-starter.md) for names, doc comments, tests, and file layout. To change them, copy them into your repository as `CLAUDE.md` (the build also accepts `AGENTS.md`) and edit them: where your file and the defaults differ, your file wins.
+* **Build history**: Builds make path-scoped local commits for each step with durable changes. Original Red tests, review reports, repaired tests, passing code and final status remain distinct. No automatic push. See [checkpoint rules](skills/build/references/checkpoints.md).
+* **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm:build`, `/sdd-egm:code-audit`, and `/sdd-egm:test-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
 
 ### Subagent models and effort
@@ -52,18 +52,19 @@ You choose the main conversation's model and effort. SDD-EGM never changes them.
 
 | Role | Fable session | Opus session | Sonnet, lighter or unknown session |
 | --- | --- | --- | --- |
-| Heavy reviewers (13) and Red/Green implementers (2) | Opus Extra High | Selected Opus model and effort | Inherit |
+| Architecture Review heavy reviewers (2: Algorithm & Subsystem DAG) and Red/Green implementers (2) | Opus High | Selected Opus model and effort | Inherit |
+| Design, Code, and Test heavy reviewers (11) and direct heavy critic rechecks | Opus Medium | Selected Opus model and effort | Inherit |
 | Synthesizers (4) | Sonnet Extra High | Sonnet Extra High | Inherit |
 | Design and architecture remediators (2) | Sonnet Extra High | Sonnet Extra High | Sonnet Extra High |
 | Lighter reviewers (16) | Sonnet High | Sonnet High | Sonnet High |
 
-For example, selecting Fable Max does not request Max for the reviewers. The synthesizer requests `model: opus` and `effort: xhigh` for heavy reviewers, while the build skill requests the same pair for new implementers and direct general rechecks. A resumed worker keeps its existing session.
+For example, selecting Fable Max does not request Max for the reviewers. The Architecture Review synthesizer requests `model: opus` and `effort: high` for its 2 heavy reviewers, the Design, Code, and Test synthesizers request `model: opus` and `effort: medium` for their 11 heavy reviewers, and the build skill requests `model: opus` with `effort: high` for new Red/Green implementers and `effort: medium` for direct heavy critic rechecks. A resumed worker keeps its existing session.
 
 These are defaults, not guarantees. The `opus` and `sonnet` aliases follow your provider. User preferences and managed settings take precedence. If the intended heavy model and effort cannot be set for nested reviewers, both synthesizer and heavy reviewers inherit instead; that can use Fable. If a heavy override fails **after** launching a lighter synthesizer, the review is marked incomplete instead of retrying on Sonnet. Remediators can fall back to High. Check `/tasks` for the actual model and effort.
 
 ### Background work and reviewer scheduling
 
-Up to four reviewers run at once. Each completed review frees a slot for the next one. The synthesizer requests background reviewers where supported. If Claude Code only returns nested results in groups, the plugin waits for that group. Each swarm reports its observed peak and scheduling mode. Run `/sdd-egm:sdd-egm-guide doctor` to check nesting and concurrency settings. Check `/tasks` before restarting work; a pending background task is not a failed review.
+Up to four reviewers run at once, queued in interleaved heavy/light order so both model tiers start immediately. Each completed review frees a slot for the next one. The synthesizer passes `run_in_background: true` on nested `Agent` calls where supported so results return individually as each reviewer finishes. If Claude Code only returns nested results in groups, the plugin waits for that group. Each swarm reports its observed peak and scheduling mode. Run `/sdd-egm:guide doctor` to check nesting and concurrency settings. Check `/tasks` before restarting work; a pending background task is not a failed review.
 
 During a build, the orchestrator uses `SendMessage` to continue an idle Red or Green worker on a related repair when available. It waits for the matching result before starting another writer. If continuation is unavailable, a fresh worker receives the inputs and failure details. Post-review repair rounds and audits start fresh.
 
@@ -73,7 +74,7 @@ Claude Code asks before it runs a tool that you have not allowed. SDD-EGM uses t
 
 | What runs | Who runs it | Tool |
 | :--- | :--- | :--- |
-| Test, lint, and build commands | Your main conversation, the test writer, and the coder in `/sdd-egm:sdd-egm-build` | `Bash` |
+| Test, lint, and build commands | Your main conversation, the test writer, and the coder in `/sdd-egm:build` | `Bash` |
 | Plugin scripts (`python3 <plugin folder>/scripts/...`) and version control commands | Your main conversation | `Bash` |
 | Web searches and page fetches | Your main conversation, review and audit agents, the test writer, and the coder | `WebSearch`, `WebFetch` |
 | Reads of the plugin's own reference files and docs | Your main conversation | `Read` |
@@ -126,7 +127,7 @@ You can answer each prompt as it comes, or allow the tools ahead of time. To cha
 
 ### Audit Reports
 
-`/sdd-egm:sdd-egm-code-audit` and `/sdd-egm:sdd-egm-test-audit` save their reports in `.sdd_egm_audit/` at the root of your repository and edit no other file. Add `.sdd_egm_audit/` to your `.gitignore` to keep the reports out of version control.
+`/sdd-egm:code-audit` and `/sdd-egm:test-audit` save their reports in `.sdd_egm_audit/` at the root of your repository and edit no other file. Add `.sdd_egm_audit/` to your `.gitignore` to keep the reports out of version control.
 
 ---
 
@@ -136,16 +137,16 @@ Claude Code puts the plugin name in front of each skill name, so every command s
 
 | Phase | Command | Purpose |
 | :--- | :--- | :--- |
-| **1. Architecture (Once per Project)** | `/sdd-egm:sdd-egm-architect "<idea>"` | One-at-a-time interview + 3 approved stages producing `docs/openspec/architecture_brief.md` (`DRAFT`) with scope boundaries and ordered subsystem cuts. |
-| **1. Architecture (Once per Project)** | `/sdd-egm:sdd-egm-architect-review` | 10 goldfish agents stress-test the architectural brief in parallel; after you triage findings in chat, the brief is marked `HARDENED`. |
-| **2. Per Subsystem** | `/sdd-egm:sdd-egm-draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
-| **2. Per Subsystem** | `/sdd-egm:sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan) before tests are written. |
-| **2. Per Subsystem** | `/sdd-egm:sdd-egm-build <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` deliverables in the Deliverable Status table of `design.md`. |
-| **Standalone (Zero Setup)** | `/sdd-egm:sdd-egm-code-audit [path] [--diff] [--focus "<question>"]` | Runs the 7 code goldfish on the code and prompts of a repo, folder, or uncommitted `git`/`hg`/`jj` diff, and saves its reports in `.sdd_egm_audit/`. |
-| **Standalone (Zero Setup)** | `/sdd-egm:sdd-egm-test-audit [path] [--diff] [--focus "<question>"]` | Runs the 4 test goldfish on the unit tests and AI evals of a repo, folder, or uncommitted `git`/`hg`/`jj` diff, and saves its reports in `.sdd_egm_audit/`. |
-| **Standalone (Zero Setup)** | `/sdd-egm:sdd-egm-guide [query]` | Explains how the plugin and its skills work, shows a live per-subsystem progress table with the next command to run, looks up flags, or runs `doctor` link checks. |
+| **1. Architecture (Once per Project)** | `/sdd-egm:architect "<idea>"` | One-at-a-time interview + 3 approved stages producing `docs/openspec/architecture_brief.md` (`DRAFT`) with scope boundaries and ordered subsystem cuts. |
+| **1. Architecture (Once per Project)** | `/sdd-egm:architect-review` | 10 goldfish agents stress-test the architectural brief in parallel; after you triage findings in chat, the brief is marked `HARDENED`. |
+| **2. Per Subsystem** | `/sdd-egm:draft-and-discuss [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
+| **2. Per Subsystem** | `/sdd-egm:review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan) before tests are written. |
+| **2. Per Subsystem** | `/sdd-egm:build <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` deliverables in the Deliverable Status table of `design.md`. |
+| **Standalone (Zero Setup)** | `/sdd-egm:code-audit [path] [--diff] [--focus "<question>"]` | Runs the 7 code goldfish on the code and prompts of a repo, folder, or uncommitted `git`/`hg`/`jj` diff, and saves its reports in `.sdd_egm_audit/`. |
+| **Standalone (Zero Setup)** | `/sdd-egm:test-audit [path] [--diff] [--focus "<question>"]` | Runs the 4 test goldfish on the unit tests and AI evals of a repo, folder, or uncommitted `git`/`hg`/`jj` diff, and saves its reports in `.sdd_egm_audit/`. |
+| **Standalone (Zero Setup)** | `/sdd-egm:guide [query]` | Explains how the plugin and its skills work, shows a live per-subsystem progress table with the next command to run, looks up flags, or runs `doctor` link checks. |
 
-The guides in the main folder write each command in its short form, such as `/sdd-egm-code-audit`. In Claude Code, type `/sdd-egm:sdd-egm-code-audit`.
+The guides in the main folder write each command as `/sdd-egm-<skill>`, such as `/sdd-egm-code-audit`. In Claude Code, type `/sdd-egm:<skill>`, such as `/sdd-egm:code-audit`.
 
 ---
 

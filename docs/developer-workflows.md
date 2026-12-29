@@ -20,7 +20,7 @@ Practical how-to guide for **developers, FDEs, solo engineers, and small teams**
 
 * **Repo & Diff Audits**: [**Standalone Audit Guide**](audit-guide.md) · **Quick flag lookup**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **29 Goldfish Rubrics & Schemas**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors & Halts**: **Troubleshooting** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · **Slides**: [**28-Slide Deck (PDF)**](assets/sdd-egm-overview.pdf)
 
-> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-code-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-code-audit`. Codex invokes it with `$sdd-egm-code-audit` (or run `/skills` to pick it from the skills menu).
+> **Typing the commands:** This guide writes each command as `/sdd-egm-<skill>`, such as `/sdd-egm-code-audit`. Antigravity takes it as written. Claude Code uses `/sdd-egm:<skill>`, such as `/sdd-egm:code-audit`. Codex invokes it with `$sdd-egm-code-audit` (or run `/skills` to pick it from the skills menu).
 
 ---
 

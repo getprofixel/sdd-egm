@@ -14,7 +14,7 @@
 # limitations under the License.
 name: sdd-egm-build
 disable-model-invocation: true
-description: Automated test-driven code implementation engine. Converts approved design contracts (design.md) into native unit tests, writes the production code to make them pass, runs tests using local project build tools, and verifies test assertions and coverage.
+description: Write locked failing tests first, implement code to pass, and audit.
 ---
 
 # /sdd-egm-build: Red-Green TDD Engine & SHA-256 Test Lock

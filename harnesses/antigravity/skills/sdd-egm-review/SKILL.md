@@ -14,7 +14,7 @@
 # limitations under the License.
 name: sdd-egm-review
 disable-model-invocation: true
-description: 8-Goldfish technical design review swarm. Dispatches parallel specialist reviewers across macro architecture, execution details, and operability, aggregating prioritized findings into structured executive triage (fast-path batching or interactive multi-turn walkthroughs).
+description: Stress-test a design document or standalone plan with 8 reviewers.
 ---
 
 # /sdd-egm-review: Concurrent 8-Goldfish Review Swarm & Executive Triage

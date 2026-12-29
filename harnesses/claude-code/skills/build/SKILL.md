@@ -12,22 +12,22 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-name: sdd-egm-build
+name: build
 disable-model-invocation: true
-description: Automated test-driven code implementation engine. Converts approved design contracts (design.md) into native unit tests, writes the production code to make them pass, runs tests using local project build tools, and verifies test assertions and coverage.
+description: Write locked failing tests first, implement code to pass, and audit.
 ---
 
-# /sdd-egm:sdd-egm-build: Red-Green TDD Engine & SHA-256 Test Lock
+# /sdd-egm:build: Red-Green TDD Engine & SHA-256 Test Lock
 
 **Subagent dispatch**: Launch new subagents with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-red-implementer`). Use role defaults except as specified below. For follow-ups see Rule 8. Pass any explicit lighter-reviewer effort preference to the synthesizer in its preamble, not in the reviewed material. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply, returned directly or by background notification, before reading its report, retrying or starting dependent work. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On terminal failure, report the missing result rather than assuming success.
 
-**Synthesizers only**: Never change the main session. Before each launch check the host's exact current main model ID and active effort (at invocation: `${CLAUDE_EFFORT}`). Honor user choices and managed limits; never infer a model from files or subscription. Default to no overrides and `HeavyRoute: inherit` in the caller preamble, outside reviewed content. For a confirmed Fable session, target Opus Extra High for heavy reviewers (`HeavyRoute: restore opus xhigh`), independent of Fable effort. For Opus, preserve its exact current ID and effort (`HeavyRoute: restore <id> <effort>`). For Sonnet, lighter or unknown sessions, inherit; never upgrade them to Opus. Only when `Agent` at both levels permits the chosen heavy pair and Sonnet Extra High, launch with `model: sonnet`, `effort: xhigh` and replace the default route with that one restore directive. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
+**Synthesizers only**: Never change the main session. Before each launch check the host's exact current main model ID and active effort (at invocation: `${CLAUDE_EFFORT}`). Honor user choices and managed limits; never infer a model from files or subscription. Default to no overrides and `HeavyRoute: inherit` in the caller preamble, outside reviewed content. For a confirmed Fable session, target Opus Medium for heavy reviewers (`HeavyRoute: restore opus medium`), independent of Fable effort. For Opus, preserve its exact current ID and effort (`HeavyRoute: restore <id> <effort>`). For Sonnet, lighter or unknown sessions, inherit; never upgrade them to Opus. Only when `Agent` at both levels permits the chosen heavy pair and Sonnet Extra High, launch with `model: sonnet`, `effort: xhigh` and replace the default route with that one restore directive. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
 
-**Direct heavy launches**: For every new `sdd-egm-red-implementer`, `sdd-egm-green-implementer`, or standalone `sdd-egm-code-auditor-general`, `sdd-egm-code-auditor-test-rigor`, or `sdd-egm-code-auditor-test-fidelity` recheck, only under confirmed Fable request `model: opus`, `effort: xhigh` via `Agent` when supported and permitted. Otherwise omit both fields, preserving the user's selection. Honor explicit preferences and managed limits. Disclose any fallback. Retry once without overrides only on confirmed pre-launch incompatibility, never on denial, ambiguous delivery or a started write. Do not respawn a worker to change its model.
+**Direct heavy launches**: Only under confirmed Fable, request `model: opus`, `effort: high` via `Agent` for every new `sdd-egm-red-implementer` or `sdd-egm-green-implementer`, and `model: opus`, `effort: medium` for every standalone `sdd-egm-code-auditor-general`, `sdd-egm-code-auditor-test-rigor`, or `sdd-egm-code-auditor-test-fidelity` recheck when supported and permitted. Otherwise omit both fields, preserving the user's selection. Honor explicit preferences and managed limits. Disclose any fallback. Retry once without overrides only on confirmed pre-launch incompatibility, never on denial, ambiguous delivery or a started write. Do not respawn a worker to change its model.
 
-**Reviewer capacity**: Before each swarm follow `${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
+**Reviewer capacity**: Before each swarm follow `${CLAUDE_PLUGIN_ROOT}/skills/guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
 
-**Usage:** `/sdd-egm:sdd-egm-build <subsystem_id>`
+**Usage:** `/sdd-egm:build <subsystem_id>`
 
 Where `<subsystem_id>` is a required positional argument matching regex `^[a-zA-Z0-9_-]+$`.
 
@@ -35,7 +35,7 @@ Where `<subsystem_id>` is a required positional argument matching regex `^[a-zA-
 
 ## Overview
 
-The `/sdd-egm:sdd-egm-build` skill orchestrates the offline Red-Green Test-Driven Development (TDD) implementation lifecycle across three delivery tracks (`module`, `container_service`, and `infra`) resolved from `sdd_cut_archetype`.
+The `/sdd-egm:build` skill orchestrates the offline Red-Green Test-Driven Development (TDD) implementation lifecycle across three delivery tracks (`module`, `container_service`, and `infra`) resolved from `sdd_cut_archetype`.
 
 ---
 
@@ -87,12 +87,12 @@ The `/sdd-egm:sdd-egm-build` skill orchestrates the offline Red-Green Test-Drive
 2. **Archetype Ingestion & Toolchain Pre-Flight**:
    * Parse `sdd_cut_archetype` from opening frontmatter lines 1–10 of `design.md` (stripping enclosing quotes and whitespace, `.lower()`), defaulting to `module`.
    * Route across `{module, container_service, infra}`, read the matching track reference once, and verify required host binaries before Step 2:
-     - `module`: read `"${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-build/references/procedural.md"`.
-     - `container_service`: if `design.md` Section 4 lists a `Dockerfile` or `Containerfile` deliverable, verify `command -v hadolint` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`); then read `"${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-build/references/procedural.md"`.
-     - `infra`: if `design.md` declares zero cloud resource blocks, halt immediately with `SPEC_NO_DECLARATIVE_DIRECTIVES`; if `design.md` Section 4 lists `*.tf` or `*.tofu` manifest deliverables, verify `command -v terraform || command -v tofu` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`); then read `"${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-build/references/infra.md"`.
+     - `module`: read `"${CLAUDE_PLUGIN_ROOT}/skills/build/references/procedural.md"`.
+     - `container_service`: if `design.md` Section 4 lists a `Dockerfile` or `Containerfile` deliverable, verify `command -v hadolint` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`); then read `"${CLAUDE_PLUGIN_ROOT}/skills/build/references/procedural.md"`.
+     - `infra`: if `design.md` declares zero cloud resource blocks, halt immediately with `SPEC_NO_DECLARATIVE_DIRECTIVES`; if `design.md` Section 4 lists `*.tf` or `*.tofu` manifest deliverables, verify `command -v terraform || command -v tofu` succeeds (else halt immediately with `HOST_TOOLCHAIN_MISSING`); then read `"${CLAUDE_PLUGIN_ROOT}/skills/build/references/infra.md"`.
 3. **Eval Execution Mode Selection & `EVAL_PENDING` Resume / Promotion Fast-Path**:
    * **Engineer Eval Mode Choice**: When `design.md` Section 4 declares one or more `eval`-tier deliverables, Step 1 captures the engineer's choice to either **Run Live LLM Evaluations** (default when credentials are available) or **Skip Live LLM Evaluations (`EVAL_PENDING`)**. Initial cuts (`sdd_impl_status: NOT_STARTED`) still run Steps 2–5.
-   * **Step 1 `EVAL_PENDING` Resume / Promotion Fast-Path**: When `/sdd-egm:sdd-egm-build <subsystem_id>` is re-invoked on a cut at `sdd_impl_status: EVAL_PENDING` with live evaluations enabled:
+   * **Step 1 `EVAL_PENDING` Resume / Promotion Fast-Path**: When `/sdd-egm:build <subsystem_id>` is re-invoked on a cut at `sdd_impl_status: EVAL_PENDING` with live evaluations enabled:
      1. **Bypass Stale Lock Cleanup & Verify Test Lock Integrity**: Step 1 MUST bypass pre-flight stale lock cleanup (`sdd_egm_test_lock.py unlock`). Verify `.test_lock.json` via `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdd_egm_test_lock.py" verify <lock_args> --lock-file .test_lock.json` (`TEST_LOCK_VERIFIED`; record its `LOCK_DIGEST`), or snapshot a fresh `.test_lock.json` if superseded by an intervening cut only if the tests match the last audited revision including any pending changes. If changed, uncertain or without VCS, require Test Rigor re-audit before a fresh snapshot.
      2. **Offline Sanity Check (`Step 4a`)**: Execute `Step 4a` offline unit tests + static linters asserting `100%` pass.
      3. **Bypass Step 2 True Red Enforcement & Transition to `Step 4b`**: Bypass Step 2 True Red failure enforcement (preventing `False Positive Red State` deadlocks against already-implemented production code) and transition directly to `Step 4b` live evaluation verification (and Step 5 Code Critic Audit if any repair occurs) before Step 6 promotion to `sdd_impl_status: VERIFIED` (`eval_status: LIVE_VERIFIED`).
@@ -102,10 +102,10 @@ The `/sdd-egm:sdd-egm-build` skill orchestrates the offline Red-Green Test-Drive
 ### Step 2: Red Phase (Test Compilation & Baseline Verification)
 
 #### Track A: Procedural Tracks (`module`, `container_service`)
-* Execute §Step 2 of `"${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-build/references/procedural.md"` (read if not loaded): unlock `.test_lock.json`, run `sdd-egm-red-implementer`, verify True Red (`exit code != 0`, rejecting any `False Positive Red State`), checkpoint original Red per Rule 9, and print the Red summary.
+* Execute §Step 2 of `"${CLAUDE_PLUGIN_ROOT}/skills/build/references/procedural.md"` (read if not loaded): unlock `.test_lock.json`, run `sdd-egm-red-implementer`, verify True Red (`exit code != 0`, rejecting any `False Positive Red State`), checkpoint original Red per Rule 9, and print the Red summary.
 
 #### Track B: Infrastructure Track (`infra`)
-* Execute §Step 2 of `"${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-build/references/infra.md"` (read if not loaded).
+* Execute §Step 2 of `"${CLAUDE_PLUGIN_ROOT}/skills/build/references/infra.md"` (read if not loaded).
 
 ---
 
@@ -113,7 +113,7 @@ The `/sdd-egm:sdd-egm-build` skill orchestrates the offline Red-Green Test-Drive
 
 #### Track A: Procedural Tracks (`module`, `container_service`)
 1. **Test Rigor Audit & Remediation (Step 3.5)**:
-   * Execute §Step 3 of `"${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-build/references/procedural.md"`: run delta-scoped `sdd-egm-synthesizer-test-audit`, escalate on `ESCALATE_SPEC_CONFLICT` (see `procedural.md` §Mid-Build Design Amendment), remediate `CHANGES_REQUESTED` via `sdd-egm-red-implementer`, checkpoint reports and repairs separately (Rule 9), and re-audit per §Step 3.5 until `APPROVED` (do not auto-loop `APPROVED` Majors).
+   * Execute §Step 3 of `"${CLAUDE_PLUGIN_ROOT}/skills/build/references/procedural.md"`: run delta-scoped `sdd-egm-synthesizer-test-audit`, escalate on `ESCALATE_SPEC_CONFLICT` (see `procedural.md` §Mid-Build Design Amendment), remediate `CHANGES_REQUESTED` via `sdd-egm-red-implementer`, checkpoint reports and repairs separately (Rule 9), and re-audit per §Step 3.5 until `APPROVED` (do not auto-loop `APPROVED` Majors).
 2. **Present Confirmation 1 & STOP**:
    * Present interactive options in chat and wait for user response:
      - `1. Proceed to Green Phase (Recommended)`
@@ -131,7 +131,7 @@ The `/sdd-egm:sdd-egm-build` skill orchestrates the offline Red-Green Test-Drive
 
 #### Track A: Procedural Tracks (`module`, `container_service`)
 1. **Green Implementation, Tampering Interception & Verification (`Step 4a` / `Step 4b`)**:
-   * Execute §Step 4 of `"${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-build/references/procedural.md"`: spawn `sdd-egm-green-implementer` and iterate `Step 4a` (unit tests, linters, `hadolint` on `container_service`) and `Step 4b` (live evals if enabled).
+   * Execute §Step 4 of `"${CLAUDE_PLUGIN_ROOT}/skills/build/references/procedural.md"`: spawn `sdd-egm-green-implementer` and iterate `Step 4a` (unit tests, linters, `hadolint` on `container_service`) and `Step 4b` (live evals if enabled).
 2. **Orchestrator Impasse, Broken-Test Amendment (Step 4.5) & Tampering Interception**:
    * On `IMPASSE_BROKEN_TEST`: if a test/eval bug is confirmed, unlock `.test_lock.json`, reuse `red_worker_id` per Rule 8, verify and checkpoint corrected tests, re-audit per §Step 3.5 until approved, checkpoint any updated report, then re-snapshot `.test_lock.json`. If unresolvable, halt immediately as `BLOCKED`.
    * On `IMPASSE_SPEC_AMBIGUITY` (from Red or Green) or `ESCALATE_SPEC_CONFLICT` (from Test Audit): follow `procedural.md` §Mid-Build Design Amendment (halt without editing `design.md` first; redirect cross-cut or `architecture_brief.md` changes upstream; after explicit engineer approval of a cut-local amendment, update `design.md`, run `sdd_egm_concordance_lint.py`, re-compile/audit/re-lock only affected tests, and resume).
@@ -144,7 +144,7 @@ The `/sdd-egm:sdd-egm-build` skill orchestrates the offline Red-Green Test-Drive
      - `3. Refine Production Implementation (Green Phase)`
 
 #### Track B: Infrastructure Track (`infra`)
-* Execute §Step 4 of `"${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-build/references/infra.md"`.
+* Execute §Step 4 of `"${CLAUDE_PLUGIN_ROOT}/skills/build/references/infra.md"`.
 
 ---
 
@@ -152,7 +152,7 @@ The `/sdd-egm:sdd-egm-build` skill orchestrates the offline Red-Green Test-Drive
 
 #### Track A: Procedural Tracks (`module`, `container_service`)
 1. **Critic Swarm & Track Hygiene**:
-   * Execute §Step 5 of `"${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-build/references/procedural.md"` to run `sdd-egm-synthesizer-code-critic` (asymmetric delta scoping on Iteration >= 2, plus Mock Trap exemption & 4-point container hygiene on `container_service`).
+   * Execute §Step 5 of `"${CLAUDE_PLUGIN_ROOT}/skills/build/references/procedural.md"` to run `sdd-egm-synthesizer-code-critic` (asymmetric delta scoping on Iteration >= 2, plus Mock Trap exemption & 4-point container hygiene on `container_service`).
    * Checkpoint the completed code report before changing files or re-running review (Rule 9).
 2. **Executive Triage Menu**:
    * If the report has zero findings, skip to Confirmation 3. Otherwise present 3 options:
@@ -171,7 +171,7 @@ The `/sdd-egm:sdd-egm-build` skill orchestrates the offline Red-Green Test-Drive
    * Present options: `1. Proceed to Finalization (Recommended)`, `2. Re-run Code Critic Swarm`, `3. Re-run Native Tests`, `4. Run Final Full-Cut Sweep (optional; procedural.md §Step 5.3)`.
 
 #### Track B: Infrastructure Track (`infra`)
-* Execute §Step 5 of `"${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-build/references/infra.md"` (read it if not already loaded in Step 1.2).
+* Execute §Step 5 of `"${CLAUDE_PLUGIN_ROOT}/skills/build/references/infra.md"` (read it if not already loaded in Step 1.2).
 
 ---
 

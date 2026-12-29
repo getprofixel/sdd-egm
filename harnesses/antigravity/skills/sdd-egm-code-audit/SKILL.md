@@ -14,16 +14,7 @@
 # limitations under the License.
 name: sdd-egm-code-audit
 disable-model-invocation: true
-description: >-
-  Audits source files, packages, directories, repositories, uncommitted diffs,
-  and prompt, skill, agent, or multi-agent plugin definitions by dispatching
-  the Code Critic Goldfish swarm. Use whenever the user asks to audit (or run
-  a code, guardrail, spec conformance, or prompt/plugin audit on) a file,
-  folder, package, codebase, or diff instead of auditing files ad-hoc in the
-  main thread. Don't use for auditing unit tests or AI evaluations
-  (/sdd-egm-test-audit), reviewing architecture_brief.md
-  (/sdd-egm-architect-review), reviewing design.md (/sdd-egm-review), or
-  inside an active /sdd-egm-build run.
+description: Audit code, diffs, and agent prompts with 7 reviewers (read-only).
 ---
 
 # /sdd-egm-code-audit: Standalone Code, Prompt & Diff Audit Engine

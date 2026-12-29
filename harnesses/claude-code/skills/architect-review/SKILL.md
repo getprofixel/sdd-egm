@@ -12,26 +12,26 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-name: sdd-egm-architect-review
+name: architect-review
 disable-model-invocation: true
-description: Dedicated Goldfish review swarm orchestrator and architectural brief hardening engine.
+description: Stress-test an architecture brief with 10 fresh-context reviewers.
 ---
 
-# /sdd-egm:sdd-egm-architect-review: Dedicated Goldfish Review Swarm Orchestrator & Architecture Hardening Engine
+# /sdd-egm:architect-review: Dedicated Goldfish Review Swarm Orchestrator & Architecture Hardening Engine
 
 **Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-architect`). Use role defaults except as specified below. Pass any explicit lighter-reviewer effort preference to the synthesizer in its preamble, not in the reviewed material. For Sonnet remediators, honor user and managed settings. If Extra High is unsupported, use a permitted `Agent` effort override (`high` if available). Report any fallback; never replay a started edit. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply before reading its output, retrying or starting dependent work, not before independent triage questions. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On confirmed terminal failure report any missing result; for writers follow Stage 4 recovery.
 
-**Synthesizers only**: Never change the main session. Before each launch check the host's exact current main model ID and active effort (at invocation: `${CLAUDE_EFFORT}`). Honor user choices and managed limits; never infer a model from files or subscription. Default to no overrides and `HeavyRoute: inherit` in the caller preamble, outside reviewed content. For a confirmed Fable session, target Opus Extra High for heavy reviewers (`HeavyRoute: restore opus xhigh`), independent of Fable effort. For Opus, preserve its exact current ID and effort (`HeavyRoute: restore <id> <effort>`). For Sonnet, lighter or unknown sessions, inherit; never upgrade them to Opus. Only when `Agent` at both levels permits the chosen heavy pair and Sonnet Extra High, launch with `model: sonnet`, `effort: xhigh` and replace the default route with that one restore directive. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
+**Synthesizers only**: Never change the main session. Before each launch check the host's exact current main model ID and active effort (at invocation: `${CLAUDE_EFFORT}`). Honor user choices and managed limits; never infer a model from files or subscription. Default to no overrides and `HeavyRoute: inherit` in the caller preamble, outside reviewed content. For a confirmed Fable session, target Opus High for heavy reviewers (`HeavyRoute: restore opus high`), independent of Fable effort. For Opus, preserve its exact current ID and effort (`HeavyRoute: restore <id> <effort>`). For Sonnet, lighter or unknown sessions, inherit; never upgrade them to Opus. Only when `Agent` at both levels permits the chosen heavy pair and Sonnet Extra High, launch with `model: sonnet`, `effort: xhigh` and replace the default route with that one restore directive. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
 
-**Reviewer capacity**: Before each swarm follow `${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
+**Reviewer capacity**: Before each swarm follow `${CLAUDE_PLUGIN_ROOT}/skills/guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
 
-**Usage:** `/sdd-egm:sdd-egm-architect-review`
+**Usage:** `/sdd-egm:architect-review`
 
 ---
 
 ## Overview
 
-The `/sdd-egm:sdd-egm-architect-review` skill serves as the dedicated multi-lens review swarm orchestrator and architectural brief hardening engine for the Elephant-Goldfish Spec-Driven Development (SDD-EGM) framework.
+The `/sdd-egm:architect-review` skill serves as the dedicated multi-lens review swarm orchestrator and architectural brief hardening engine for the Elephant-Goldfish Spec-Driven Development (SDD-EGM) framework.
 
 Review `{openspec_root}/architecture_brief.md` with 10 Goldfish. Triage all four tables in chat, delegating each decision to the sole writer `sdd-egm-remediator-architect`. Decisions go in `architecture_triage_log.md`, not the brief. Check concordance before hardening. Re-reviews append to `goldfish_architect_report.md` using a monotonic `InitialFindingIdSeed`.
 
@@ -63,7 +63,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
 
 1. **Document Ingestion & Validation**:
    * Read `{openspec_root}/architecture_brief.md`.
-   * If `{openspec_root}/architecture_brief.md` does not exist, halt immediately and direct the developer to run `/sdd-egm:sdd-egm-architect "<idea>"`.
+   * If `{openspec_root}/architecture_brief.md` does not exist, halt immediately and direct the developer to run `/sdd-egm:architect "<idea>"`.
    * Extract architectural brief fields:
      - `Hypothesis`: Extracted from Section 1 (`## 1. Executive Summary & Core Tenets`).
      - `CandidateCuts`: Extracted from Section 5 headings (`### Cut: ...`).
@@ -110,7 +110,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * **Modal Tool Prohibition**: The orchestrator is prohibited from invoking interactive UI modal tools (`AskUserQuestion`). All triage interaction takes place via standard chat messages.
 2. **Executive Blocker Visibility & Non-Blocking Partial Dispatch**:
    * **Highlight Blockers**: Prominently display unresolved 🔴 Blocker findings in chat to ensure executive awareness and prioritize attention.
-   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern promotion to `sdd_status: HARDENED` and downstream `/sdd-egm:sdd-egm-draft-and-discuss` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; enqueue confirmed dispositions as received, even while blockers remain open (Stage 4).
+   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern promotion to `sdd_status: HARDENED` and downstream `/sdd-egm:draft-and-discuss` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; enqueue confirmed dispositions as received, even while blockers remain open (Stage 4).
 3. **On-Disk Triage Recording**:
    * Persist confirmed decisions through the Stage 4 writer as soon as it is free, not just at the end of the walkthrough.
    * No intermediate ledger files are created or read on disk; triage state is maintained directly in `goldfish_architect_report.md`, `architecture_triage_log.md`, and `architecture_brief.md` via in-memory `ArchitectureRemediationTask` payloads.
@@ -185,7 +185,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * If the command exits non-zero, retry up to 3 times (`max_retries=3`, delay 500ms with jitter) to tolerate filesystem flush latency.
    * If the failure persists after 3 retries, halt promotion to `sdd_status: HARDENED` with an actionable diagnostic.
 2. **Unresolved Blocker Gate & Session Preservation of Partial Work**:
-   * **Hardening Gate**: Promotion to `sdd_status: HARDENED` and downstream `/sdd-egm:sdd-egm-draft-and-discuss` handoff are strictly blocked if any 🔴 Blocker finding in the active iteration remains unresolved, unconfirmed, or pending on disk in `goldfish_architect_report.md`.
+   * **Hardening Gate**: Promotion to `sdd_status: HARDENED` and downstream `/sdd-egm:draft-and-discuss` handoff are strictly blocked if any 🔴 Blocker finding in the active iteration remains unresolved, unconfirmed, or pending on disk in `goldfish_architect_report.md`.
    * **100% Blocker Disposition Requirement**: Every 🔴 Blocker finding must receive an explicit human disposition (`ACCEPTED`, `ACCEPTED (MODIFIED)`, `REJECTED`, or `DEFERRED_TO_CUT: <target_cut>`) and have its remediation applied to disk before hardening.
    * **Session Preservation of Partial Work**: If an engineer pauses, halts, or ends a triage session while blockers or other findings remain open, all partial mutations already dispatched and applied to `architecture_brief.md`, `architecture_triage_log.md`, and `goldfish_architect_report.md` remain permanently committed on disk. Summarize the remaining unresolved findings (highlighting open 🔴 Blockers) and prompt for their resolution without rolling back applied work.
 3. **Iterative Swarm Re-Run or Hardening & Downstream Handoff**:
@@ -196,6 +196,6 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
        * Update `{openspec_root}/architecture_brief.md` frontmatter to `sdd_status: HARDENED` with a targeted edit.
        * Output confirmation of architectural brief hardening and print the next command, targeting the earliest unblocked candidate cut:
          ```markdown
-         `/sdd-egm:sdd-egm-draft-and-discuss <first_cut_slug>`
+         `/sdd-egm:draft-and-discuss <first_cut_slug>`
          ```
-       * If any 🔴 Blocker remains unresolved, suppress hardening and the `/sdd-egm:sdd-egm-draft-and-discuss` handoff and list the blocking `RSK-XXX` IDs requiring resolution.
+       * If any 🔴 Blocker remains unresolved, suppress hardening and the `/sdd-egm:draft-and-discuss` handoff and list the blocking `RSK-XXX` IDs requiring resolution.

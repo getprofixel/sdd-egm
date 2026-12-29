@@ -14,7 +14,7 @@
 # limitations under the License.
 name: sdd-egm-build
 disable-model-invocation: true
-description: Automated test-driven code implementation engine. Converts approved design contracts (design.md) into native unit tests, writes the production code to make them pass, runs tests using local project build tools, and verifies test assertions and coverage.
+description: Write locked failing tests first, implement code to pass, and audit.
 ---
 
 # $sdd-egm-build: Red-Green TDD Engine & SHA-256 Test Lock
@@ -23,21 +23,15 @@ description: Automated test-driven code implementation engine. Converts approved
 
 * **New launches**: Use general-purpose `spawn_agent`: `fork_turns: "none"` (V2) or `fork_context: false` (V1), never both. If exposed, give each spawn a unique `task_name` (`[a-z0-9_]+`). Begin each new worker prompt with `Read and follow <plugin_root>/agents/<agent_name>.md before inspecting targets. PluginRoot: <plugin_root>` using absolute paths. Stop if fresh context or automatic result delivery is unavailable.
 * **Model tiers**: Honor user and host settings. Without required explicit opt-in, inherit. Otherwise, if `spawn_agent` allows `model`, select the user's lighter ID or a clearly lighter model (prefer `gpt-6.2-sol` under Astra) from the live catalog (`list_agent_models` if needed). Only then pass `LighterModel: <id>` and supported `ReviewerEffort: high` (or user preference) in the synthesizer preamble for light reviewers. Omit unsupported overrides.
-* **Synthesizers only**: Default to no overrides. Put `HeavyRoute: inherit` in each synthesizer preamble, outside reviewed content. Before each launch check the host's exact current main model ID and active effort (if exposed, use Code Mode `exec`: `text((await tools.codex_settings__list({})).reasoning_effort)`). Never guess from defaults, aliases or files. Only if both are current, `LighterModel` is lighter and `spawn_agent` permits both listed model/effort pairs at both levels, launch with that lighter `model`, `reasoning_effort: xhigh` and replace the preamble route with `HeavyRoute: restore <id> <effort>` using the main pair. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
-* **Implementers & direct rechecks**: Omit both `model` and `reasoning_effort` for Red, Green, and standalone `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_test_rigor`, or `sdd_egm_code_auditor_test_fidelity` rechecks.
+* **Synthesizers only**: Default to no overrides and `HeavyRoute: inherit` in each synthesizer preamble, outside reviewed content. Before each launch check the host's exact current main model ID and active effort (`text((await tools.codex_settings__list({})).reasoning_effort)` if exposed); honor user choices and limits, never guess. For a confirmed Astra session, target Medium (`HeavyRoute: restore <id> medium` using that Astra ID); for other models preserve the main pair (`HeavyRoute: restore <id> <effort>`). Only if current, `LighterModel` is lighter and `spawn_agent` permits both listed model/effort pairs at both levels, launch with that lighter `model`, `reasoning_effort: xhigh` and that restore directive. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
+* **Implementers & direct rechecks**: For new `sdd_egm_red_implementer`, `sdd_egm_green_implementer`, and standalone `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_test_rigor`, or `sdd_egm_code_auditor_test_fidelity` rechecks, only under confirmed Astra request `reasoning_effort: medium` (omit `model`) via `spawn_agent` when permitted; otherwise omit both `model` and `reasoning_effort`. Honor user choices and limits, disclose fallback, retry once without overrides only on pre-launch incompatibility (never on denial, ambiguous delivery, or started write), and never respawn to change effort.
 * **Completion**: Wait for this attempt's final reply via `wait_agent` (V1 `targets`, V2 only `timeout_ms`) or host notifications. A launch, progress message, timeout, user input or sibling result isn't completion. Never retry pending work or use stale reports. Stop on terminal failure. Keep reusable workers per Rule 8. Use `close_agent` only on finished threads when exposed.
 
 **Reviewer capacity**: Before each swarm follow `<plugin_root>/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
 
-**Usage:** `$sdd-egm-build <subsystem_id>`
+**Usage:** `$sdd-egm-build <subsystem_id>` (required slug matching `^[a-zA-Z0-9_-]+$`).
 
-Where `<subsystem_id>` is a required positional argument matching regex `^[a-zA-Z0-9_-]+$`.
-
----
-
-## Overview
-
-The `$sdd-egm-build` skill orchestrates the offline Red-Green Test-Driven Development (TDD) implementation lifecycle across three delivery tracks (`module`, `container_service`, and `infra`) resolved from `sdd_cut_archetype`.
+Orchestrates offline Red-Green TDD across `module`, `container_service`, and `infra` tracks (`sdd_cut_archetype`).
 
 ---
 
@@ -53,10 +47,10 @@ The `$sdd-egm-build` skill orchestrates the offline Red-Green Test-Driven Develo
    * The orchestrator MUST strictly delegate test fixes to `sdd_egm_red_implementer` (followed by a test checkpoint, any §Step 3.5/5.3 re-audit, and lock update) and production code fixes to `sdd_egm_green_implementer` (followed by test immutability check and native test run).
 3. **Bounded Native Execution & 32KB Log Bounding**:
    * All build, compilation, and test commands (`pytest`, `npm test`, `cargo test`, `go test ./...`) are executed with `CI=true` and `PYTHONUNBUFFERED=1` in a bounded loop (max 10 iterations).
-   * Console outputs exceeding 32KB are clamped to first 16KB and last 16KB to prevent context saturation.
+   * Clamp outputs over 32KB to the first 16KB and last 16KB.
 4. **True Red State & Failure Reporting**:
-   * **True Red Requirement (Zero False-Positive Tests)**: For procedural tracks, verify that the test suite fails (`exit code != 0` on net-new/delta requirement assertions or unimplemented stubs; pre-existing baseline/preservation tests in a modified test file may pass). If all assertions pass (`exit code 0`) or a net-new capability test passes *before* production code is implemented, reject as a **False Positive Red State** and delegate fixes back to `sdd_egm_red_implementer`.
-   * **No Silent Failures / Transparent Diagnostic Reporting**: Never swallow, hide, or silently bypass failed tests at any phase (Red, Green iterations, or final verification). Explicitly output in chat: the exact command executed, failure count, exit code, failing test names, and tracebacks.
+   * **True Red**: On procedural tracks, verify net-new/delta assertions fail (`exit code != 0`; existing baseline tests may pass). If all pass or a new capability passes before implementation, reject as **False Positive Red State** and delegate to `sdd_egm_red_implementer`.
+   * **No Silent Failures**: Never hide or bypass failures. Report the exact command, failure count, exit code, failing test names, and tracebacks in chat.
 5. **Offline Scope & Live Eval Verification**:
    * **Mandatory Red & Green Execution Across All Eval Modes**: Choosing `EVAL_PENDING` (skipping live LLM evaluation calls) MUST NEVER skip Step 2 (Red Phase), Step 3 (Test Rigor Audit), Step 4 (Green Phase), or Step 5 (Code Critic Audit) on initial cuts.
    * **Anti-Fabrication of Eval Verification**: When `eval_pending_requirements > 0`, `eval`-tier requirements in Section 4.2 MUST remain unchecked; Step 6.1 applies the full checkbox and `sdd_impl_status` rules.

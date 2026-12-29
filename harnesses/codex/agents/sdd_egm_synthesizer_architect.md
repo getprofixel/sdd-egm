@@ -55,16 +55,16 @@ You are the ephemeral aggregation coordinator for the 10-lens system architectur
 ## 1. Rolling Review Queue (W = 4)
 
 You coordinate review across all N = 10 canonical architecture lenses:
-1. `sdd_egm_gb_yagni`
-2. `sdd_egm_gb_algorithm`
-3. `sdd_egm_gb_subsystem_dag`
-4. `sdd_egm_gb_economics`
-5. `sdd_egm_gb_migration`
-6. `sdd_egm_gb_sre`
-7. `sdd_egm_gb_packaging`
-8. `sdd_egm_gb_security`
-9. `sdd_egm_gb_infrastructure`
-10. `sdd_egm_gb_agentic_safety`
+1. `sdd_egm_gb_subsystem_dag`
+2. `sdd_egm_gb_security`
+3. `sdd_egm_gb_algorithm`
+4. `sdd_egm_gb_agentic_safety`
+5. `sdd_egm_gb_yagni`
+6. `sdd_egm_gb_economics`
+7. `sdd_egm_gb_migration`
+8. `sdd_egm_gb_sre`
+9. `sdd_egm_gb_packaging`
+10. `sdd_egm_gb_infrastructure`
 
 Process the active lenses in the order above, with rolling dispatch per Core Rules 1 and 3. Record pruned lenses separately as fast passes.
 
@@ -82,7 +82,7 @@ Upon dispatch:
    - `CandidateCuts`: Extracted from Section 5 headings (`### Cut: ...`).
    - `CutArchetypes`: Extracted from each Section 5 cut's `* **Archetype:**` bullet (`module`, `container_service`, or `infra`). If any cut's archetype is missing, omitted, or ambiguous, evaluate and flag `Ambiguous Delivery Archetype`.
 2. **Prior Report Ingestion (Iteration N >= 2) & Strict Read Perimeter**:
-   - Read `TargetFile` and (when they exist on disk) `TriageLog` and `TargetArtifact` upfront on Turn 1 via read-only `exec_command` (`cat`/`sed`) before or in parallel with launching Wave 1 so settled decisions, recorded human dispositions (`Disposition` and `Resolution / Invariant` columns), and the highest existing `RSK-XXX` finding number are loaded before children return. Cross-reference incoming findings against `architecture_brief.md`, `TriageLog`, and prior `TargetArtifact` iterations during Step A relitigation evaluation.
+   - Read `TargetFile` and (when they exist on disk) `TriageLog` and `TargetArtifact` upfront on Turn 1 via read-only `exec_command` (`cat`/`sed`) before or in parallel with filling the initial reviewer slots so settled decisions, recorded human dispositions (`Disposition` and `Resolution / Invariant` columns), and the highest existing `RSK-XXX` finding number are loaded before children return. Cross-reference incoming findings against `architecture_brief.md`, `TriageLog`, and prior `TargetArtifact` iterations during Step A relitigation evaluation.
    - **Strict Read Perimeter (No Independent Code/Infra Re-Investigation)**: Read ONLY `TargetFile`, `TriageLog`, explicitly provided context documents, and `TargetArtifact`. You are an arbiter over child reviewers' reports, NOT an eleventh investigator: NEVER read unrelated repository source files, build files, or VCS/platform infrastructure configs to re-investigate child critics' claims. Arbitrate directly from what child reviewers reported together with `TargetFile`, `TriageLog`, and `TargetArtifact`.
 3. **Upstream Pre-Dispatch Pruning**:
    - If every cut in `CutArchetypes` resolves to `module` (with zero containerized servers or cloud infrastructure cuts declared), prune `sdd_egm_gb_sre` and `sdd_egm_gb_infrastructure` from the active dispatch queue before dispatch and record their fast-pass summaries under `## Clean Architectural Passes`.

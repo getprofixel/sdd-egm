@@ -14,10 +14,7 @@
 # limitations under the License.
 name: sdd-egm-guide
 disable-model-invocation: true
-description: >-
-  Interactive onboarding mentor, cheatsheet lookup, and milestone status router for SDD-EGM.
-  Use ONLY when the user explicitly asks about SDD-EGM, asks for command help, or runs $sdd-egm-guide.
-  Do NOT use during active workflows like $sdd-egm-architect, $sdd-egm-draft-and-discuss, or $sdd-egm-build.
+description: Get help, check subsystem status, and see what to run next.
 ---
 
 # $sdd-egm-guide: Interactive SDD Onboarding Mentor, Workspace Milestone Router & Diagnostic Q&A
@@ -46,15 +43,18 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         lenses operating in isolated context windows with zero conversational
         history to eliminate context pollution, confirmation bias, and
         hallucinated compromises. Grounded in the **8-skill, 37-subagent**
-        (`8 skills` and `37 subagents`) architecture. Both implementers inherit.
-        The four synthesizers request the lighter model at `xhigh` only when
-        they can explicitly restore the current main model and effort for the
-        13 heavy reviewers; otherwise both levels inherit.
-        With a listed lighter model (prefer `gpt-6.2-sol` under Astra), request
-        `high` for 16 reviewers and `xhigh` for the 2 document remediators
-        (`high` if Extra High is unavailable). Honor user choices and host
-        opt-in rules. Omit unsupported effort; without a lighter model omit both
-        overrides.
+        (`8 skills` and `37 subagents`) architecture. Under a confirmed Astra
+        session, the 2 architecture-review heavy reviewers target Astra `high`,
+        and the 9 design, code, and test heavy reviewers plus both implementers
+        and direct heavy rechecks target Astra `medium`; other main models keep
+        their selected effort. The four synthesizers request the lighter model
+        at `xhigh` only when they can explicitly restore the chosen heavy pair;
+        otherwise both levels inherit. With a listed lighter model (prefer
+        `gpt-6.2-sol` under Astra), request `high` for 18 lighter reviewers
+        (including security and agentic security) and `xhigh` for the 2 document
+        remediators (`high` if Extra High is unavailable). Honor user choices
+        and host opt-in rules. Omit unsupported effort; without a lighter model
+        omit both overrides.
 2. **Design as the Single Contract**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
    * `$sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Deliverable Status table (Section 4).

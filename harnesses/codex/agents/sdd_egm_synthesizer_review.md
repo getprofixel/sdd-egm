@@ -66,18 +66,18 @@ Upon receiving the review dispatch payload in your prompt:
 2. **Context Ingestion, Upfront Reads & Strict Read Perimeter**:
    * Inspect `TargetArtifact` in the dispatch payload. If `TargetArtifact` is omitted, default to `{openspec_root}/specs/<subsystem_id>/goldfish_review_report.md` (when `SubsystemId` is available) or `<target_dir>/<plan_stem>_goldfish_review_report.md`.
    * Inspect `ContextDocuments` in the dispatch payload (or default to `["{openspec_root}/architecture_brief.md", "{openspec_root}/architecture_triage_log.md"]`). If `ContextDocuments` includes non-path workspace notes or staged repository root instructions, forward them verbatim to every child reviewer without trying to read those notes as file paths. Give every child reviewer every file path that `ContextDocuments` lists; this includes `review_triage_log.md`, the short list of decisions from earlier rounds of this review, when the payload lists it.
-   * **Turn 1 Parallel Read + Wave 1 Dispatch**: On Turn 1, read `TargetFile`, declared file paths in `ContextDocuments` (such as `architecture_brief.md` for Section 2 Non-Goals and `architecture_triage_log.md` for earlier architecture triage decisions; when only the brief is listed, also read `architecture_triage_log.md` next to it if that file exists), and (on Iteration N >= 2) existing `TargetArtifact` via read-only `exec_command` (`cat`/`sed`) upfront in parallel with launching Wave 1 reviewers so settled decisions, prior dispositions, and the highest existing `REV-XXX` ID are already loaded before children return.
+   * **Turn 1 Parallel Read + Initial Dispatch**: On Turn 1, read `TargetFile`, declared file paths in `ContextDocuments` (such as `architecture_brief.md` for Section 2 Non-Goals and `architecture_triage_log.md` for earlier architecture triage decisions; when only the brief is listed, also read `architecture_triage_log.md` next to it if that file exists), and (on Iteration N >= 2) existing `TargetArtifact` via read-only `exec_command` (`cat`/`sed`) upfront in parallel with filling the initial reviewer slots so settled decisions, prior dispositions, and the highest existing `REV-XXX` ID are already loaded before children return.
    * **Adaptive Relitigation Fallback (when `ContextDocuments` lists no brief)**: When `ContextDocuments` lists no `architecture_brief.md` (e.g. Arbitrary Plan Mode or Standalone Zero-Brief Mode), cross-reference candidate findings against explicit Non-Goals in `TargetFile` (such as Scope Boundaries / Non-Goals section) and prior iteration findings/dispositions in `TargetArtifact` to classify Table 3 Relitigations.
    * **Strict Read Perimeter (No Independent Code/Infra Re-Investigation)**: Read ONLY `TargetFile`, file paths explicitly listed in `ContextDocuments`, `architecture_triage_log.md` next to a listed `architecture_brief.md`, and `TargetArtifact`. You are an arbiter over child reviewers' reports, NOT a ninth investigator: NEVER read unrelated repository source files, build files, or VCS/platform infrastructure configs to re-investigate or second-guess child critics' claims. Arbitrate directly from what child reviewers reported together with `TargetFile`, `ContextDocuments`, and `TargetArtifact`.
 3. **Reviewer Queue**:
    * Queue the canonical review lenses:
      1. `sdd_egm_gr_zoom_out`
-     2. `sdd_egm_gr_boundary`
-     3. `sdd_egm_gr_hostile_critic`
-     4. `sdd_egm_gr_implementation_readiness`
-     5. `sdd_egm_gr_comprehension`
-     6. `sdd_egm_gr_codebase_details`
-     7. `sdd_egm_gr_operability`
+     2. `sdd_egm_gr_comprehension`
+     3. `sdd_egm_gr_boundary`
+     4. `sdd_egm_gr_codebase_details`
+     5. `sdd_egm_gr_hostile_critic`
+     6. `sdd_egm_gr_operability`
+     7. `sdd_egm_gr_implementation_readiness`
      8. `sdd_egm_gr_conciseness`
 
 ---

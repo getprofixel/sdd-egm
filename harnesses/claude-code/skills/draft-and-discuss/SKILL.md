@@ -12,20 +12,20 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-name: sdd-egm-draft-and-discuss
+name: draft-and-discuss
 disable-model-invocation: true
-description: Consolidated Socratic requirement discovery and 3-stage structured technical design drafting. Explores boundaries through single-question Socratic pacing and directly authors design.md with stage approvals.
+description: Interview requirements one question at a time and write design.md.
 ---
 
-# /sdd-egm:sdd-egm-draft-and-discuss: Consolidated Problem Discovery & Architecture Drafting
+# /sdd-egm:draft-and-discuss: Consolidated Problem Discovery & Architecture Drafting
 
-**Usage:** `/sdd-egm:sdd-egm-draft-and-discuss [cut_id or natural language intent]`
+**Usage:** `/sdd-egm:draft-and-discuss [cut_id or natural language intent]`
 
 ---
 
 ## Overview
 
-The `/sdd-egm:sdd-egm-draft-and-discuss` skill unifies interactive Socratic requirements discovery and formal 3-stage technical design drafting into a single continuous pipeline for the SDD-EGM Spec-Driven Development (SDD) framework.
+The `/sdd-egm:draft-and-discuss` skill unifies interactive Socratic requirements discovery and formal 3-stage technical design drafting into a single continuous pipeline for the SDD-EGM Spec-Driven Development (SDD) framework.
 
 It eliminates intermediate summary artifact friction by chaining Phase 1 Socratic discovery directly into Phase 2 staged technical drafting within `{openspec_root}/specs/<subsystem_id>/.design_draft.md`, promoting to canonical `design.md` upon explicit human sign-off.
 
@@ -92,7 +92,7 @@ The orchestrator dynamically resolves its operational branch based on input para
     * Conducts discovery in cut isolation.
     *   Upon final `design.md` promotion, atomically append the new cut block
         to Section 5 and corresponding Mermaid DAG node to Section 3 of
-        `architecture_brief.md`. Write the block in the `/sdd-egm:sdd-egm-architect`
+        `architecture_brief.md`. Write the block in the `/sdd-egm:architect`
         Section 5 format: a `### Cut:` heading followed by the slug in backticks
         (``### Cut: `<subsystem_id>` ``), then the `* **Label:**` bullets
         `Target Design`, `Core Role`, `Archetype`, `Status` (`Proposed`),
@@ -113,7 +113,7 @@ The orchestrator dynamically resolves its operational branch based on input para
 
 ### 3. Earlier Architecture Decisions
 
-When `architecture_brief.md` exists, read `{openspec_root}/architecture_triage_log.md` (and anything an older brief still records in its Section 4) before the first Phase 1 question. Each row is a decision the developer made in `/sdd-egm:sdd-egm-architect-review`. If the file is missing, continue without it.
+When `architecture_brief.md` exists, read `{openspec_root}/architecture_triage_log.md` (and anything an older brief still records in its Section 4) before the first Phase 1 question. Each row is a decision the developer made in `/sdd-egm:architect-review`. If the file is missing, continue without it.
 
 *   **Use the rows that touch this cut**: rows that name the cut or one of its interfaces, rows marked `[DEFERRED_TO_CUT: <this cut>]`, and system-wide rows.
 *   **Treat them as settled**: do not ask about them again and do not design against them. A `[DEFERRED_TO_CUT: <this cut>]` row is work this design must cover, in the terms of its Resolution / Invariant cell.
@@ -193,7 +193,7 @@ Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<su
 ### Stage 1: Problem Statement & Goals
 
 * **Content**:
-  * YAML Frontmatter (`sdd_cut_archetype`, `sdd_spec_id: SPEC-<subsystem_id>`, `sdd_level: COMPONENT`, `sdd_implements`, `sdd_impl_status: NOT_STARTED`). Only `/sdd-egm:sdd-egm-build` changes `sdd_impl_status`; design drafting and review leave it at `NOT_STARTED`.
+  * YAML Frontmatter (`sdd_cut_archetype`, `sdd_spec_id: SPEC-<subsystem_id>`, `sdd_level: COMPONENT`, `sdd_implements`, `sdd_impl_status: NOT_STARTED`). Only `/sdd-egm:build` changes `sdd_impl_status`; design drafting and review leave it at `NOT_STARTED`.
   * Section 1: Overview (what the cut does and how it is used), Problem Statement, Measurable Goals (G-1..G-N). Do not add a user-journey matrix: Section 2 pins each command's flags, state changes, and exit codes once.
 * **Stage 1 Approval**: Present Stage 1 sections to the engineer in chat, request explicit approval in plain chat to advance to Stage 2, and await approval before proceeding.
 
@@ -207,8 +207,8 @@ Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<su
 ### Stage 3: Deliverables, Coverage & Verification
 
 * **Content**:
-  * Structure `Section 4: Implementation Plan & Verification Strategy` into three subsections (explicitly prohibiting file-by-file plans, 1-by-1 `EVAL-XX` scenario matrices, exact judge prompt text, and assertion code snippets in `design.md`; `/sdd-egm:sdd-egm-build` chooses the file layout and the test files, and authors the individual test and evaluation scenarios from these contracts):
-    * **Subsection 4.1: Deliverable Status**: A table with the columns `Done`, `Deliverable`, `Test Tier` and one row per thing the cut must deliver: each command or entry point, public module, prompt or skill file, config, schema or manifest, and document that Sections 1–3 promise. Name a row by the path Section 2 pins for it; when Section 2 pins no path, use a short name and leave the file to the build. The `Deliverable` cell holds that name only, with no description or scope note (Section 2 says what each deliverable does). Do not add rows for test files or internal helper modules, and do not add a table of target files. Each row holds an unchecked box (`[ ]`) and the tier—or comma-separated tiers, e.g. `unit, probe`—from `unit`, `linter`, `probe`, or `eval` that verifies the deliverable, consistent with Subsection 4.2. `/sdd-egm:sdd-egm-build` plans its work from this table and checks rows off (`[x]`) as it verifies them, so keep the rows in step with Sections 1–3 and Subsection 4.2 whenever they change.
+  * Structure `Section 4: Implementation Plan & Verification Strategy` into three subsections (explicitly prohibiting file-by-file plans, 1-by-1 `EVAL-XX` scenario matrices, exact judge prompt text, and assertion code snippets in `design.md`; `/sdd-egm:build` chooses the file layout and the test files, and authors the individual test and evaluation scenarios from these contracts):
+    * **Subsection 4.1: Deliverable Status**: A table with the columns `Done`, `Deliverable`, `Test Tier` and one row per thing the cut must deliver: each command or entry point, public module, prompt or skill file, config, schema or manifest, and document that Sections 1–3 promise. Name a row by the path Section 2 pins for it; when Section 2 pins no path, use a short name and leave the file to the build. The `Deliverable` cell holds that name only, with no description or scope note (Section 2 says what each deliverable does). Do not add rows for test files or internal helper modules, and do not add a table of target files. Each row holds an unchecked box (`[ ]`) and the tier—or comma-separated tiers, e.g. `unit, probe`—from `unit`, `linter`, `probe`, or `eval` that verifies the deliverable, consistent with Subsection 4.2. `/sdd-egm:build` plans its work from this table and checks rows off (`[x]`) as it verifies them, so keep the rows in step with Sections 1–3 and Subsection 4.2 whenever they change.
     * **Subsection 4.2: Invariant & Requirement Coverage Table**: Maps each architectural invariant (`INV-X`) and measurable goal (`G-X`) to its `Primary Verification Tier` (`unit`, `linter`, `probe`, `eval`) and `Grading / Verification Policy` (`Deterministic Assertion`, `Deterministic Tool-Call Check`, `LLM-as-a-Judge`, `Hybrid (Tool-Call Check + Judge)`, or `Manual / Live Check` for `probe` rows).
     * **Subsection 4.3: Verification Plan & Evaluation Harness Architecture**:
       * `4.3.1 Offline Verification Plan`: Commands and scope for unit tests and static linters (an optional unit-test catalog may live here).
@@ -232,10 +232,10 @@ Upon receiving explicit human approval for final promotion:
 2. **Roadmap Append Handling**:
     *   In **Ad-Hoc Roadmap Cut Mode**: Atomically append the new cut block to
         Section 5 and the corresponding Mermaid DAG node to Section 3 of
-        `architecture_brief.md`, in the `/sdd-egm:sdd-egm-architect` cut format described
+        `architecture_brief.md`, in the `/sdd-egm:architect` cut format described
         under Ad-Hoc Roadmap Cut Mode.
     *   In **Roadmap Cut Mode** (already declared) or **Standalone Zero-Brief
         Mode**: Skip modifying `architecture_brief.md` without error.
 3. **Downstream Handoff**:
    * Output a completion summary displaying canonical `design.md` coordinates.
-   * Recommend running design review: `/sdd-egm:sdd-egm-review <subsystem_id>`.
+   * Recommend running design review: `/sdd-egm:review <subsystem_id>`.

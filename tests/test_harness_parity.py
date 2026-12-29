@@ -25,14 +25,64 @@ import unittest
 from tests import harness_plugins
 
 
-_BUILD = "skills/sdd-egm-build"
-_WORKERS = f"{_BUILD}/references/procedural.md"
 _SYNTHESIZERS = ("architect", "review", "code_critic", "test_audit")
 _REVIEWER = re.compile(r"\bsdd_egm_(?:gb|gr|code_auditor)_[a-z_]+\b")
+_EXPECTED_INTERLEAVED_QUEUES = {
+    "architect": [
+        "sdd_egm_gb_subsystem_dag",
+        "sdd_egm_gb_security",
+        "sdd_egm_gb_algorithm",
+        "sdd_egm_gb_agentic_safety",
+        "sdd_egm_gb_yagni",
+        "sdd_egm_gb_economics",
+        "sdd_egm_gb_migration",
+        "sdd_egm_gb_sre",
+        "sdd_egm_gb_packaging",
+        "sdd_egm_gb_infrastructure",
+    ],
+    "review": [
+        "sdd_egm_gr_zoom_out",
+        "sdd_egm_gr_comprehension",
+        "sdd_egm_gr_boundary",
+        "sdd_egm_gr_codebase_details",
+        "sdd_egm_gr_hostile_critic",
+        "sdd_egm_gr_operability",
+        "sdd_egm_gr_implementation_readiness",
+        "sdd_egm_gr_conciseness",
+    ],
+    "code_critic": [
+        "sdd_egm_code_auditor_authenticity",
+        "sdd_egm_code_auditor_runtime_resilience",
+        "sdd_egm_code_auditor_general",
+        "sdd_egm_code_auditor_prompt_governance",
+        "sdd_egm_code_auditor_security",
+        "sdd_egm_code_auditor_contract_readability",
+        "sdd_egm_code_auditor_agentic_security",
+    ],
+    "test_audit": [
+        "sdd_egm_code_auditor_test_rigor",
+        "sdd_egm_code_auditor_test_maintainability",
+        "sdd_egm_code_auditor_test_fidelity",
+        "sdd_egm_code_auditor_eval_rigor",
+    ],
+}
+
+
+def _host_path(host: str, path: str) -> str:
+  """Resolves canonical `skills/sdd-egm-<short>/...` paths for `host`."""
+  if host == "claude-code" and path.startswith("skills/sdd-egm-"):
+    return "skills/" + path.removeprefix("skills/sdd-egm-")
+  return path
 
 
 def _read(host: str, path: str) -> str:
-  return (harness_plugins.plugin_root(host) / path).read_text(encoding="utf-8")
+  return (harness_plugins.plugin_root(host) / _host_path(host, path)).read_text(
+      encoding="utf-8"
+  )
+
+
+_BUILD = "skills/sdd-egm-build"
+_WORKERS = f"{_BUILD}/references/procedural.md"
 
 
 class HarnessParityTest(unittest.TestCase):
@@ -246,7 +296,7 @@ class HarnessParityTest(unittest.TestCase):
       ):
         with self.subTest(host=host, skill=name):
           skill = _read(host, f"skills/sdd-egm-{name}/SKILL.md")
-          self.assertIn(reference, skill)
+          self.assertIn(_host_path(host, reference), skill)
           if name == "guide":
             self.assertIn("before any missing-docroot exit", skill)
           else:
@@ -275,11 +325,29 @@ class HarnessParityTest(unittest.TestCase):
           self.assertIn('review_dispatch: "<ReviewDispatch>"', text)
           if host == "claude-code":
             self.assertIn("request background execution", text)
+            self.assertIn("`run_in_background: true`", text)
+          if host in ("claude-code", "codex"):
+            self.assertNotIn("Wave 1", text)
+            self.assertNotIn("FIFO batches", text)
           if name in ("test_audit", "code_critic"):
             self.assertGreater(text.count('"ReportPath":'), 0)
             self.assertEqual(
                 text.count('"ReviewDispatch":'), text.count('"ReportPath":')
             )
+
+  def test_synthesizer_queues_are_interleaved_and_aligned(self) -> None:
+    """Every swarm queues Heavy and Light lenses in the same interleaved order."""
+    item_re = re.compile(
+        r"^\s*\d+\.\s+`(sdd[-_]egm[-_](?:gb|gr|code[-_]auditor)[-_][a-z0-9_-]+)`",
+        re.M,
+    )
+    for name, expected_queue in _EXPECTED_INTERLEAVED_QUEUES.items():
+      path = f"agents/sdd_egm_synthesizer_{name}.md"
+      for host in harness_plugins.HARNESSES:
+        with self.subTest(host=host, synthesizer=name):
+          body = _read(host, path).split("<role>", 1)[1]
+          found = [m.replace("-", "_") for m in item_re.findall(body)]
+          self.assertEqual(found, expected_queue)
 
   def test_build_history_keeps_prior_test_and_audit_revisions(self) -> None:
     """Every track keeps path-scoped checkpoints and base-relative diffs."""

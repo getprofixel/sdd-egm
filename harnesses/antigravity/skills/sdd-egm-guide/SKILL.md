@@ -14,10 +14,7 @@
 # limitations under the License.
 name: sdd-egm-guide
 disable-model-invocation: true
-description: >-
-  Interactive onboarding mentor, cheatsheet lookup, and milestone status router for SDD-EGM.
-  Use ONLY when the user explicitly asks about SDD-EGM, asks for command help, or runs /sdd-egm-guide.
-  Do NOT use during active workflows like /sdd-egm-architect, /sdd-egm-draft-and-discuss, or /sdd-egm-build.
+description: Get help, check subsystem status, and see what to run next.
 ---
 
 # /sdd-egm-guide: Interactive SDD Onboarding Mentor, Workspace Milestone Router & Diagnostic Q&A

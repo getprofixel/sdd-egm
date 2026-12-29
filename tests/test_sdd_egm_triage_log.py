@@ -322,7 +322,7 @@ class _TriageLogTests(_PluginScripts):
   def test_architect_skill_template_carries_the_same_section_4(self) -> None:
     skill = (
         harness_plugins.plugin_root(self.HARNESS)
-        / "skills/sdd-egm-architect/SKILL.md"
+        / harness_plugins.skill_relpath(self.HARNESS, "architect", "SKILL.md")
     )
     self.assertIn(
         f"     {self.triage_log.SECTION_HEADING}\n\n     {self.triage_log.POINTER}\n",

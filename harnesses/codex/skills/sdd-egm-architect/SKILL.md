@@ -14,7 +14,7 @@
 # limitations under the License.
 name: sdd-egm-architect
 disable-model-invocation: true
-description: "Forward-engineering system architecture scoping and 3-stage interactive brief drafting. Decomposes multi-subsystem systems into candidate cuts with an acyclic dependency DAG and publishes architecture_brief.md (sdd_status: DRAFT) for $sdd-egm-architect-review. Use when an ambiguous project must be split into several independently testable cuts; for a single self-contained feature or project, use $sdd-egm-draft-and-discuss instead."
+description: Break a large multi-subsystem project into an ordered architecture brief.
 ---
 
 # $sdd-egm-architect: Forward-Engineering System Architecture & Brief Drafting

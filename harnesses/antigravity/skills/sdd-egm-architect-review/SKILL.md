@@ -14,7 +14,7 @@
 # limitations under the License.
 name: sdd-egm-architect-review
 disable-model-invocation: true
-description: Dedicated Goldfish review swarm orchestrator and architectural brief hardening engine.
+description: Stress-test an architecture brief with 10 fresh-context reviewers.
 ---
 
 # /sdd-egm-architect-review: Dedicated Goldfish Review Swarm Orchestrator & Architecture Hardening Engine
