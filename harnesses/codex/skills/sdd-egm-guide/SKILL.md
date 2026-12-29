@@ -46,7 +46,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         (`8 skills` and `37 subagents`) architecture. Under a confirmed Astra
         session, the 2 architecture-review heavy reviewers target Astra `high`,
         and the 9 design, code, and test heavy reviewers plus both implementers
-        and direct heavy rechecks target Astra `medium`; other main models keep
+        target Astra `medium`; other main models keep
         their selected effort. The four synthesizers request the lighter model
         at `xhigh` only when they can explicitly restore the chosen heavy pair;
         otherwise both levels inherit. With a listed lighter model (prefer

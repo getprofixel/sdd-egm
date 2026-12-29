@@ -46,7 +46,7 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         (`8 skills` and `37 subagents`) SDD-EGM architecture. The Elephant
         keeps the user's model and effort. With Fable, the 2 architecture-review
         heavy reviewers and both implementers target Opus `high`, and the 11
-        design, code, and test heavy reviewers plus direct heavy rechecks target
+        design, code, and test heavy reviewers target
         Opus `medium`. With Opus they keep its selected effort. Never upgrade
         lighter sessions to Opus. The four synthesizers use Sonnet `xhigh` only
         if nested launches can request the heavy pair; otherwise both levels

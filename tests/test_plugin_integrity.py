@@ -590,8 +590,8 @@ class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
           self.assertIn("listed heavy reviewers only", rules)
           self.assertIn("Sonnet High role defaults", rules)
 
-  def test_direct_workers_and_rechecks_share_fable_routing(self) -> None:
-    """Under Fable: Opus High for implementers, Opus Medium for direct rechecks."""
+  def test_direct_implementers_share_fable_routing(self) -> None:
+    """Under Fable: Opus High for direct Red/Green implementers; no standalone auditors."""
     build = self.plugin_root / harness_plugins.skill_relpath(
         self.HARNESS, "build"
     )
@@ -602,14 +602,11 @@ class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
         [
             "red-implementer",
             "green-implementer",
-            "code-auditor-general",
-            "code-auditor-test-rigor",
-            "code-auditor-test-fidelity",
         ],
     )
     self.assertIn("under confirmed Fable", rule)
     self.assertIn("`model: opus`, `effort: high`", rule)
-    self.assertIn("`model: opus`, `effort: medium`", rule)
+    self.assertNotIn("effort: medium", rule)
     self.assertNotIn("effort: xhigh", rule)
     self.assertIn("Otherwise omit both fields", rule)
     self.assertIn("ambiguous delivery or a started write", rule)
@@ -626,10 +623,7 @@ class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
             "sdd-egm-code-auditor-test-rigor",
             "sdd-egm-code-auditor-test-fidelity",
         ):
-          self.assertIn(
-              f"`{auditor}` alone per **Direct heavy launches**",
-              instructions,
-          )
+          self.assertNotIn(auditor, instructions)
 
   def test_sonnet_effort_by_role(self) -> None:
     """Only Sonnet reviewers and document remediators set native effort."""
@@ -714,7 +708,14 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
         self.assertFalse(remediators)
       if skill == "build":
         (direct,) = re.findall(
-            r"^\* \*\*Implementers & direct rechecks\*\*: (.*)$", text, re.M
+            r"^\* \*\*Implementers\*\*: (.*)$", text, re.M
+        )
+        self.assertCountEqual(
+            re.findall(r"`(sdd_egm_\w+)`", direct),
+            [
+                "sdd_egm_red_implementer",
+                "sdd_egm_green_implementer",
+            ],
         )
         self.assertIn("under confirmed Astra", direct)
         self.assertIn("`reasoning_effort: medium`", direct)
@@ -727,17 +728,14 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
           instructions = (build_dir / "references" / f"{track}.md").read_text(
               encoding="utf-8"
           )
-          self.assertIn("**Implementers & direct rechecks**", instructions)
+          self.assertIn("**Implementers**", instructions)
           if track == "procedural":
             for auditor in (
                 "sdd_egm_code_auditor_general",
                 "sdd_egm_code_auditor_test_rigor",
                 "sdd_egm_code_auditor_test_fidelity",
             ):
-              self.assertIn(
-                  f"`{auditor}` alone per **Implementers & direct rechecks**",
-                  instructions,
-              )
+              self.assertNotIn(auditor, instructions)
     self.assertCountEqual(lighter, expected)
     self.assertEqual(len({p.stem for p in agents.glob("*.md")} - expected), 17)
 

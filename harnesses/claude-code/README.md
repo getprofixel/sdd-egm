@@ -53,12 +53,12 @@ You choose the main conversation's model and effort. SDD-EGM never changes them.
 | Role | Fable session | Opus session | Sonnet, lighter or unknown session |
 | --- | --- | --- | --- |
 | Architecture Review heavy reviewers (2: Algorithm & Subsystem DAG) and Red/Green implementers (2) | Opus High | Selected Opus model and effort | Inherit |
-| Design, Code, and Test heavy reviewers (11) and direct heavy critic rechecks | Opus Medium | Selected Opus model and effort | Inherit |
+| Design, Code, and Test heavy reviewers (11) | Opus Medium | Selected Opus model and effort | Inherit |
 | Synthesizers (4) | Sonnet Extra High | Sonnet Extra High | Inherit |
 | Design and architecture remediators (2) | Sonnet Extra High | Sonnet Extra High | Sonnet Extra High |
 | Lighter reviewers (16) | Sonnet High | Sonnet High | Sonnet High |
 
-For example, selecting Fable Max does not request Max for the reviewers. The Architecture Review synthesizer requests `model: opus` and `effort: high` for its 2 heavy reviewers, the Design, Code, and Test synthesizers request `model: opus` and `effort: medium` for their 11 heavy reviewers, and the build skill requests `model: opus` with `effort: high` for new Red/Green implementers and `effort: medium` for direct heavy critic rechecks. A resumed worker keeps its existing session.
+For example, selecting Fable Max does not request Max for the reviewers. The Architecture Review synthesizer requests `model: opus` and `effort: high` for its 2 heavy reviewers, the Design, Code, and Test synthesizers request `model: opus` and `effort: medium` for their 11 heavy reviewers, and the build skill requests `model: opus` with `effort: high` for new Red/Green implementers. A resumed worker keeps its existing session.
 
 These are defaults, not guarantees. The `opus` and `sonnet` aliases follow your provider. User preferences and managed settings take precedence. If the intended heavy model and effort cannot be set for nested reviewers, both synthesizer and heavy reviewers inherit instead; that can use Fable. If a heavy override fails **after** launching a lighter synthesizer, the review is marked incomplete instead of retrying on Sonnet. Remediators can fall back to High. Check `/tasks` for the actual model and effort.
 

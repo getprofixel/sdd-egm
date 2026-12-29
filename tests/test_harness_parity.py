@@ -375,61 +375,100 @@ class HarnessParityTest(unittest.TestCase):
         )
 
   def test_test_audit_recheck_and_major_boundaries_match(self) -> None:
-    """Major-only approvals and tiny single-lens test fixes avoid full swarms."""
-    major_rule = self._shared_rule(_WORKERS, "Major-only approval")
+    """0-Blocker fixes use Elephant double-check; Blockers use full synthesizer swarms."""
+    def shared_normalized_rule(label: str) -> str:
+      first, *others = harness_plugins.HARNESSES
+      marker = f"**{label}**:"
+
+      def extract(host: str) -> str:
+        text = _read(host, _WORKERS)
+        self.assertEqual(text.count(marker), 1, f"{host}/{_WORKERS}: {label}")
+        line = " ".join(text.split(marker)[1].splitlines()[0].split())
+        if host == "claude-code":
+          line = re.sub(
+              r"sdd-egm-synthesizer-[a-z-]+",
+              lambda m: m.group(0).replace("-", "_"),
+              line,
+          )
+        return line
+
+      expected = extract(first)
+      self.assertTrue(expected, label)
+      for host in others:
+        self.assertEqual(extract(host), expected, f"{host}/{_WORKERS}: {label}")
+      return expected
+
+    major_rule = shared_normalized_rule("Major-only approval")
     for phrase in (
         "`BlockerCount == 0`",
         "do not automatically enter a Step 3.5 re-audit loop",
-        "strictly strengthens an existing assertion without weakening or removing",
-        "do **not** re-run the test-audit swarm",
+        "double-check Red's diff yourself as the Elephant",
+        "do **not** launch a standalone auditor or re-run the test-audit swarm",
+        "sdd_egm_synthesizer_test_audit",
     ):
       self.assertIn(phrase, major_rule)
 
-    narrow_rule = self._shared_rule(
-        _WORKERS, "Narrow Single-Auditor Test Re-Check (Iteration >= 2 Only)"
+    blocker_test_rule = shared_normalized_rule(
+        "Blocker or locked-test re-audit (full synthesizer swarm only)"
     )
     for phrase in (
-        "use this lightweight path by default",
-        "`<scratch>/clean_audited_tests.json`",
-        "no new test files",
-        "`tests/eval/`",
-        "`design.md`",
-        "one test-audit lens",
+        "`BlockerCount > 0`",
+        "never dispatch a standalone test auditor outside the synthesizer",
+        "re-run the full `sdd_egm_synthesizer_test_audit` swarm",
     ):
-      self.assertIn(phrase, narrow_rule)
+      self.assertIn(phrase, blocker_test_rule)
+
+    code_recheck_rule = shared_normalized_rule(
+        "No-Blocker Elephant double-check vs. full swarm (Iteration >= 2)"
+    )
+    for phrase in (
+        "Never dispatch a standalone code auditor outside the synthesizer",
+        "`BlockerCount == 0`",
+        "double-check Green's diff yourself as the Elephant",
+        "`BlockerCount > 0`",
+        "re-run the full `sdd_egm_synthesizer_code_critic` swarm",
+    ):
+      self.assertIn(phrase, code_recheck_rule)
 
     for host in harness_plugins.HARNESSES:
       with self.subTest(host=host):
         skill = _read(host, f"{_BUILD}/SKILL.md")
         procedural = _read(host, _WORKERS)
+        checkpoints = _read(host, f"{_BUILD}/references/checkpoints.md")
+        capacity = _read(host, "skills/sdd-egm-guide/references/review-capacity.md")
         synth = _read(host, "agents/sdd_egm_synthesizer_test_audit.md")
 
-        # Anti-gaming boundary: relax/rewrite runs Step 4.5; strictly
-        # additive or strengthening updates skip re-audit.
+        # Anti-gaming boundary: relax/rewrite runs Step 4.5 (full swarm);
+        # strictly additive or strengthening updates use Elephant double-check.
         self.assertIn("Locked-test weakening or rewrite", skill)
         self.assertIn("Additive or strictly strengthening test updates", skill)
+        self.assertIn("double-check Red's diff", skill)
         self.assertIn("(no re-audit)", skill)
+        self.assertIn("double-check Green's diff yourself", skill)
         self.assertNotIn("Existing-test fixes (editing/relaxing", skill)
         self.assertNotIn("required re-audit and baseline hash update", skill)
 
-        # Direct heavy recheck roles appear in host routing instructions.
-        norm_skill = skill.replace("-", "_")
+        # No standalone direct auditor launches anywhere in build/capacity docs.
+        combined = "\n".join((skill, procedural, checkpoints, capacity))
+        norm_build = "\n".join((skill, procedural)).replace("-", "_")
+        for forbidden in (
+            "Narrow Single-Auditor",
+            "Optional Narrow Single-Reviewer",
+            "single-auditor",
+            "single-reviewer recheck",
+            "direct recheck",
+            "alone per",
+            "alone via",
+            "alone to verify",
+        ):
+          self.assertNotIn(forbidden, combined)
         for role in (
             "sdd_egm_code_auditor_general",
             "sdd_egm_code_auditor_test_rigor",
             "sdd_egm_code_auditor_test_fidelity",
+            "sdd_egm_code_auditor_test_maintainability",
         ):
-          self.assertIn(role, norm_skill)
-
-        # All three narrow outcomes + fallback guards exist in procedural.md.
-        step3 = procedural.split("## Step 3:", 1)[1].split("## Step 4:", 1)[0]
-        norm_step3 = step3.replace("-", "_")
-        self.assertIn("sdd_egm_code_auditor_test_maintainability", norm_step3)
-        self.assertIn("**skip re-audit**", step3)
-        self.assertIn("sdd_egm_code_auditor_test_rigor", norm_step3)
-        self.assertIn("sdd_egm_code_auditor_test_fidelity", norm_step3)
-        self.assertIn("compacted: true", norm_step3)
-        self.assertIn("SPEC_AMBIGUITY", norm_step3)
+          self.assertNotIn(role, norm_build)
 
         # Synthesizer never turns Major-only results into CHANGES_REQUESTED.
         self.assertIn(
