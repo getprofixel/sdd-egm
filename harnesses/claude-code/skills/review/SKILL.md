@@ -12,26 +12,26 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-name: sdd-egm-review
+name: review
 disable-model-invocation: true
-description: 8-Goldfish technical design review swarm. Dispatches parallel specialist reviewers across macro architecture, execution details, and operability, aggregating prioritized findings into structured executive triage (fast-path batching or interactive multi-turn walkthroughs).
+description: Stress-test a design document or standalone plan with 8 reviewers.
 ---
 
-# /sdd-egm:sdd-egm-review: Concurrent 8-Goldfish Review Swarm & Executive Triage
+# /sdd-egm:review: Concurrent 8-Goldfish Review Swarm & Executive Triage
 
 **Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-review`). Use role defaults except as specified below. Pass any explicit lighter-reviewer effort preference to the synthesizer in its preamble, not in the reviewed material. For Sonnet remediators, honor user and managed settings. If Extra High is unsupported, use a permitted `Agent` effort override (`high` if available). Report any fallback; never replay a started edit. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply before reading its output, retrying or starting dependent work, not before independent triage questions. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On confirmed terminal failure report any missing result; for writers follow Stage 4 recovery.
 
-**Synthesizers only**: Never change the main session. Before each launch check the host's exact current main model ID and active effort (at invocation: `${CLAUDE_EFFORT}`). Honor user choices and managed limits; never infer a model from files or subscription. Default to no overrides and `HeavyRoute: inherit` in the caller preamble, outside reviewed content. For a confirmed Fable session, target Opus Extra High for heavy reviewers (`HeavyRoute: restore opus xhigh`), independent of Fable effort. For Opus, preserve its exact current ID and effort (`HeavyRoute: restore <id> <effort>`). For Sonnet, lighter or unknown sessions, inherit; never upgrade them to Opus. Only when `Agent` at both levels permits the chosen heavy pair and Sonnet Extra High, launch with `model: sonnet`, `effort: xhigh` and replace the default route with that one restore directive. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
+**Synthesizers only**: Never change the main session. Before each launch check the host's exact current main model ID and active effort (at invocation: `${CLAUDE_EFFORT}`). Honor user choices and managed limits; never infer a model from files or subscription. Default to no overrides and `HeavyRoute: inherit` in the caller preamble, outside reviewed content. For a confirmed Fable session, target Opus Medium for heavy reviewers (`HeavyRoute: restore opus medium`), independent of Fable effort. For Opus, preserve its exact current ID and effort (`HeavyRoute: restore <id> <effort>`). For Sonnet, lighter or unknown sessions, inherit; never upgrade them to Opus. Only when `Agent` at both levels permits the chosen heavy pair and Sonnet Extra High, launch with `model: sonnet`, `effort: xhigh` and replace the default route with that one restore directive. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
 
-**Reviewer capacity**: Before each swarm follow `${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
+**Reviewer capacity**: Before each swarm follow `${CLAUDE_PLUGIN_ROOT}/skills/guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
 
-**Usage:** `/sdd-egm:sdd-egm-review [subsystem_id or filesystem_path]`
+**Usage:** `/sdd-egm:review [subsystem_id or filesystem_path]`
 
 ---
 
 ## Overview
 
-The `/sdd-egm:sdd-egm-review` skill orchestrates multi-perspective architectural, implementation, and operational design reviews for the SDD-EGM Spec-Driven Development (SDD) framework.
+The `/sdd-egm:review` skill orchestrates multi-perspective architectural, implementation, and operational design reviews for the SDD-EGM Spec-Driven Development (SDD) framework.
 
 It operates polymorphically over both canonical OpenSpec cut specifications (`{openspec_root}/specs/<subsystem_id>/design.md`) and arbitrary architecture plan documents (such as saved plan files). It enforces symlink-resolved physical workspace root containment, constructs the canonical `ReviewDispatchPayload`, delegates review to `sdd-egm-synthesizer-review`, renders executive triage, and applies plan remediation either via `sdd-egm-remediator-design` (for OpenSpec cuts) or direct bottom-up conversational plan editing (for arbitrary plans).
 
@@ -54,10 +54,10 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
    * **Tier 1 (Omitted Target)**: If `target` is omitted, prompt the user or infer the current cut from active workspace context.
    * **Tier 2 (Bare Cut Slug)**: Discover `{openspec_root}` at `docs/openspec/` with fallback `.openspec/` (or `<subproject>/docs/openspec/` with fallback `<subproject>/.openspec/` in a monorepo). If `target` matches a cut directory `{openspec_root}/specs/<target>/`:
      * Verify whether `design.md` physically exists on disk.
-     * If `design.md` does NOT exist (e.g. only `.design_draft.md` or directory exists), emit a `DESIGN_NOT_FOUND` diagnostic instructing the user to complete or promote drafting via `/sdd-egm:sdd-egm-draft-and-discuss <target>` before reviewing:
+     * If `design.md` does NOT exist (e.g. only `.design_draft.md` or directory exists), emit a `DESIGN_NOT_FOUND` diagnostic instructing the user to complete or promote drafting via `/sdd-egm:design <target>` before reviewing:
        ```markdown
        DESIGN_NOT_FOUND: Canonical design document not found at `{openspec_root}/specs/<target>/design.md`.
-       If drafting is in-progress, please complete and promote the draft via `/sdd-egm:sdd-egm-draft-and-discuss <target>`.
+       If drafting is in-progress, please complete and promote the draft via `/sdd-egm:design <target>`.
        ```
      * If `design.md` exists, resolve `target` to `{openspec_root}/specs/<target>/design.md` and activate **OpenSpec Cut Mode**.
    * **Tier 3 (Filesystem Path)**: Otherwise, canonicalize and resolve `target` as an absolute filesystem path. If file does not exist, halt with `FileNotFoundError`.
@@ -125,7 +125,7 @@ Challenge assumptions, surface edge cases and trade-offs before agreeing, and le
 
 2. **Executive Blocker Visibility & Non-Blocking Triage**:
    * **Highlight Blockers**: Prominently display unresolved 🔴 Blocker findings in chat to ensure executive awareness and prioritize attention.
-   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern milestone completion and downstream `/sdd-egm:sdd-egm-build` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; for OpenSpec cuts enqueue confirmed dispositions as received, even while blockers remain open (Stage 4).
+   * **Non-Blocking Partial Dispatch & Arbitrary Triage Ordering**: Unresolved 🔴 Blockers govern milestone completion and downstream `/sdd-egm:build` handoff (Stage 5), NOT active triage flow. Engineers may triage findings in any order; for OpenSpec cuts enqueue confirmed dispositions as received, even while blockers remain open (Stage 4).
 
 3. **Display Consolidated Triage Breakdown**:
    * Present finding counts categorized by severity in chat:
@@ -206,11 +206,11 @@ In Arbitrary Plan Mode use Stage 1 direct edits instead; no queue or remediator.
    * If the post-remediation lint exits with code 0, proceed to handoff options.
 
 2. **Unresolved Blocker Check for Build Progression**:
-   * **Downstream Implementation Check**: The orchestrator MUST NOT offer, grant, or recommend downstream implementation (`/sdd-egm:sdd-egm-build <subsystem_id>`) while any 🔴 Blocker finding remains in an unresolved state on disk in `goldfish_review_report.md`.
-   * **100% Blocker Disposition Requirement**: All 🔴 Blocker findings must receive an explicit human disposition (`ACCEPTED`, `REJECTED`, or `DEFERRED_TO_IMPLEMENTATION`) and have their remediations applied before `/sdd-egm:sdd-egm-build` can be invoked.
+   * **Downstream Implementation Check**: The orchestrator MUST NOT offer, grant, or recommend downstream implementation (`/sdd-egm:build <subsystem_id>`) while any 🔴 Blocker finding remains in an unresolved state on disk in `goldfish_review_report.md`.
+   * **100% Blocker Disposition Requirement**: All 🔴 Blocker findings must receive an explicit human disposition (`ACCEPTED`, `REJECTED`, or `DEFERRED_TO_IMPLEMENTATION`) and have their remediations applied before `/sdd-egm:build` can be invoked.
    * **Session Preservation of Partial Work**: If an engineer pauses, halts, or ends a triage session with blockers still open, all partial mutations previously dispatched and applied to `design.md` and `goldfish_review_report.md` remain permanently committed to disk. The orchestrator summarizes the remaining unresolved blockers and prompts for their resolution, but never rolls back or invalidates previously applied partial mutations.
 
 3. **Iterative Swarm Re-Run or Build Handoff**:
    * Present options to the engineer:
      * **Swarm Re-Run**: Re-run the review swarm (Iteration N >= 2). Existing finding IDs are preserved in `goldfish_review_report.md`, `InitialFindingIdSeed` is calculated as `max(REV-XXX) + 1`, and a new review iteration is dispatched.
-     * **Implementation Handoff (Conditioned on Zero Unresolved Blockers)**: If all 🔴 Blockers are resolved and post-remediation concordance passes, print the next command, for implementation: `/sdd-egm:sdd-egm-build <subsystem_id>`. If any blockers remain unresolved, suppress the `/sdd-egm:sdd-egm-build` recommendation and list the blocking IDs requiring resolution.
+     * **Implementation Handoff (Conditioned on Zero Unresolved Blockers)**: If all 🔴 Blockers are resolved and post-remediation concordance passes, print the next command, for implementation: `/sdd-egm:build <subsystem_id>`. If any blockers remain unresolved, suppress the `/sdd-egm:build` recommendation and list the blocking IDs requiring resolution.

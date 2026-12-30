@@ -67,12 +67,12 @@ Upon receiving the review dispatch payload via `invoke_subagent`:
 3. **Reviewer Queue**:
    * Queue the canonical review lenses:
      1. `sdd_egm_gr_zoom_out`
-     2. `sdd_egm_gr_boundary`
-     3. `sdd_egm_gr_hostile_critic`
-     4. `sdd_egm_gr_implementation_readiness`
-     5. `sdd_egm_gr_comprehension`
-     6. `sdd_egm_gr_codebase_details`
-     7. `sdd_egm_gr_operability`
+     2. `sdd_egm_gr_comprehension`
+     3. `sdd_egm_gr_boundary`
+     4. `sdd_egm_gr_codebase_details`
+     5. `sdd_egm_gr_hostile_critic`
+     6. `sdd_egm_gr_operability`
+     7. `sdd_egm_gr_implementation_readiness`
      8. `sdd_egm_gr_conciseness`
 
 * **Reviewer Model Selection (required on every `invoke_subagent` call, including redispatches)**: Pass `Model: "Gemini Neon (XHigh)"` (or `"inherit"` if unlisted in `invoke_subagent`'s `Model` enum) for `sdd_egm_gr_zoom_out`, `sdd_egm_gr_boundary`, `sdd_egm_gr_hostile_critic`, `sdd_egm_gr_implementation_readiness`; pass `Model: "Gemini Helium (High)"` (or `"flash"` if unlisted) for `sdd_egm_gr_comprehension`, `sdd_egm_gr_codebase_details`, `sdd_egm_gr_operability`, `sdd_egm_gr_conciseness`.

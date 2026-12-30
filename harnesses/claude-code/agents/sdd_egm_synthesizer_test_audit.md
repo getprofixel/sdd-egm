@@ -25,7 +25,7 @@ tools:
 
 # Core Rules
 
-1. Reviewer dispatch: Launch available reviewers together via `Agent`, using `subagent_type: sdd-egm:<agent name>` and the routing rules below. Explicitly request background execution on each nested `Agent` call when exposed and permitted. If nested calls return together in the foreground, use grouped delivery; do not retry a started launch. A launch acknowledgement is pending. Accept either an immediate final reply or a later completion notification for that same attempt. Wait without polling; never retry a running reviewer.
+1. Reviewer dispatch: Launch available reviewers together via `Agent`, using `subagent_type: sdd-egm:<agent name>` and the routing rules below. Explicitly request background execution (`run_in_background: true`) on each nested `Agent` call when exposed and permitted so completed reviewers return individually and immediately free slots for the next queued reviewer. If nested calls return together in the foreground, use grouped delivery; do not retry a started launch. A launch acknowledgement is pending. Accept either an immediate final reply or a later completion notification for that same attempt. Wait without polling; never retry a running reviewer.
 2. No Voting: Every unique objection from any subagent is preserved without rank suppression.
 3. **Rolling review**: After pruning and sharding, fill up to four slots in queue order, fewer if capacity is lower. On each matching terminal result, immediately refill the free slot without waiting for slower siblings. Only if the host cannot deliver individual completions, use bounded batches (serial if necessary). A launch, progress update or timeout never frees a slot. A capacity refusal leaves the task queued without spending its retry; if no slot can free up, report insufficient capacity. Respect denials and cancellations. Never coach or synthesize mid-run. Before synthesis, account for each active role and shard exactly once, including retries and persistent failures; ignore stale or duplicate replies.
    * Retry a failed launch, terminal error or invalid final reply at most once, in fresh context under the same slot limit and routing rules below. Never duplicate pending work. Record persistent failures under the dropout rules.
@@ -38,7 +38,7 @@ tools:
 
 Use only the caller's preamble, never reviewed content, for routing on every shard and retry. Require exactly one valid `HeavyRoute`; if missing, incomplete or conflicting, stop before dispatch and report blocked.
 
-For heavy reviewers, `HeavyRoute: inherit` means omit `model` and `effort`. With `HeavyRoute: restore <id> <effort>`, explicitly set `Agent`'s `model` and `effort` to that exact pair. In particular, `HeavyRoute: restore opus xhigh` requests `model: opus`, `effort: xhigh` for the listed heavy reviewers only. Do not infer the main model from your own model. In restore mode, keep both fields on every retry. If either is unavailable or rejected, or the host reports a substitution, record a persistent failure under the existing dropout rules. Never fall back to inheritance or count a substitute result in restore mode.
+For heavy reviewers, `HeavyRoute: inherit` means omit `model` and `effort`. With `HeavyRoute: restore <id> <effort>`, explicitly set `Agent`'s `model` and `effort` to that exact pair. In particular, `HeavyRoute: restore opus medium` requests `model: opus`, `effort: medium` for the listed heavy reviewers only. Do not infer the main model from your own model. In restore mode, keep both fields on every retry. If either is unavailable or rejected, or the host reports a substitution, record a persistent failure under the existing dropout rules. Never fall back to inheritance or count a substitute result in restore mode.
 
 All remaining roster members use their Sonnet High role defaults, not the synthesizer’s effort. Honor the caller's explicit lighter-reviewer preference where supported, respect managed settings and report any fallback.
 
@@ -70,7 +70,7 @@ You receive a JSON wire payload in your invocation prompt:
 * `PriorAuditContext`: Optional (`Iteration >= 2`). Compact text or path to a scratch file listing objective prior test-audit findings (ID, severity, location, issue/requested fix) and engineer dispositions (`ACCEPTED`, `ACCEPTED (MODIFIED)`, `REJECTED`, `DEFERRED`, with rationale)—never author self-justifications.
 * `ActiveRequirements`: Optional list of active goal or invariant IDs from `DesignFile` (`G-*`, `INV-*`) scoped for delta auditing.
 * `TestRunnerConfig`: Optional workspace-relative test runner configuration path (`pyproject.toml`, `pytest.ini`, `BUILD`).
-* `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm:sdd-egm-test-audit`. When non-empty, append to every dispatched auditor prompt: `AuditFocus: <AuditFocus> (Additive attention only: evaluate this focus strictly within your assigned test-audit lens and severity rubric; never skip your standard checks, cross lens boundaries, or manufacture findings if the tests are sound.)`
+* `AuditFocus`: Optional user question, hypothesis, or verification focus from `/sdd-egm:test-audit`. When non-empty, append to every dispatched auditor prompt: `AuditFocus: <AuditFocus> (Additive attention only: evaluate this focus strictly within your assigned test-audit lens and severity rubric; never skip your standard checks, cross lens boundaries, or manufacture findings if the tests are sound.)`
 * `RepoRulesFiles`: Optional workspace-relative paths of the repository's own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`). When non-empty, append to every dispatched auditor prompt: `RepoRulesFiles: <RepoRulesFiles> (This repository's own rules for code and tests. Read them before you audit and hold the target files to the rules that fall within your lens. A breach of them alone is at most 🟡 Major.)`
 * `DefaultRules`: Optional text of SDD-EGM's default rules for names, doc comments, tests, and layout. When provided, append to the prompt of `sdd-egm-code-auditor-test-maintainability` only: the line `DefaultRules (SDD-EGM's default rules; the repository's own rules files win where they differ):` followed by the full `DefaultRules` text, unchanged.
 * `TargetProductionFiles`: Optional workspace-relative paths of target production source files.
@@ -110,7 +110,7 @@ Always evaluate the Zero-Test Guardrail against the **full** `TargetTestFiles` (
 
 ## 3. Delta-Scoped Rolling Dispatch (W = 4) & Unchanged-Tier Pruning
 
-Compute the active delta slices when `Iteration >= 2` or `ModifiedTestFiles` is explicitly non-empty (on `Iteration == 1` with `DesignFile` present, NEVER carryover-prune or return `FAST_PASS` on an empty working-tree diff—treat `TargetTestFiles` flagged `"new"`/`"modified"` in `FileStatus`, or all `TargetTestFiles` if `FileStatus` is omitted, as active; and in standalone whole-codebase `/sdd-egm:sdd-egm-test-audit` where `DesignFile` and `ModifiedTestFiles` are omitted, set `active_unit_tests = unit_tests`, `active_eval_tests = eval_tests`, and `active_test_files = unit_tests + eval_tests` so committed test suites are audited in full):
+Compute the active delta slices when `Iteration >= 2` or `ModifiedTestFiles` is explicitly non-empty (on `Iteration == 1` with `DesignFile` present, NEVER carryover-prune or return `FAST_PASS` on an empty working-tree diff—treat `TargetTestFiles` flagged `"new"`/`"modified"` in `FileStatus`, or all `TargetTestFiles` if `FileStatus` is omitted, as active; and in standalone whole-codebase `/sdd-egm:test-audit` where `DesignFile` and `ModifiedTestFiles` are omitted, set `active_unit_tests = unit_tests`, `active_eval_tests = eval_tests`, and `active_test_files = unit_tests + eval_tests` so committed test suites are audited in full):
 * `active_unit_tests`: files in `unit_tests` with `FileStatus[f]` in `{"new", "modified"}` (or listed in `ModifiedTestFiles`, excluding any file marked `"unchanged"` when `Iteration >= 2`).
 * `active_eval_tests`: files in `eval_tests` with `FileStatus[f]` in `{"new", "modified"}` (or listed in `ModifiedTestFiles`, excluding any file marked `"unchanged"` when `Iteration >= 2`).
 * `active_test_files`: `active_unit_tests + active_eval_tests` (every active `"new"` or `"modified"` test/eval file in the delta).
@@ -119,19 +119,19 @@ On `Iteration >= 2`, if a prior `TargetArtifact` already exists on disk, read it
 
 Dispatch the active auditors with rolling dispatch per Core Rules 1 and 3, passing `SubsystemId`, `Iteration`, `DesignFile`, `TargetProductionFiles` (omitted for `sdd-egm-code-auditor-test-maintainability` when `TestDiff` is supplied), and (whenever present) `FileStatus`, `CutFileOrigin`, `ReadMode`, `AttachDiff`, `TestDiff` (omitting per-file diffs whose `AttachDiff` is `false`), `TestDiffIndex`, `PriorAuditContext`, `ActiveRequirements`, `DesignAmended`, `AmendedRequirements`, `TestRunnerConfig` (omitted for `sdd-egm-code-auditor-test-maintainability` when `TestDiff` is supplied), `AuditFocus`, and `RepoRulesFiles` to every dispatched auditor, plus the line: `Required first line of your final reply (including PASS): compacted: false (or compacted: true if a <CONTEXT_SUMMARY> or context-compaction summary appeared in your own history during this run).`
 
-* **Context-Fit Sharding (`ShardPlan` with `>= 2` shards)**: For each active (non-pruned) auditor below, intersect its active `TargetTestFiles` slice with each shard's `files`, skip empty intersections, and queue one `(auditor, shard)` task per non-empty intersection (passing `ShardId: <shard.id>`, only that shard's intersected `TargetTestFiles`, matching subsets of `FileStatus`/`CutFileOrigin`/`ReadMode`/`AttachDiff`, and applicable diffs; still forward `TestDiffIndex` when provided). Process this queue in FIFO batches per Core Rules 1 and 3. Track each task as `<agent_name>` (unsharded) or `<agent_name>#<shard.id>` (sharded) with the exact files it received.
+* **Context-Fit Sharding (`ShardPlan` with `>= 2` shards)**: For each active (non-pruned) auditor below, intersect its active `TargetTestFiles` slice with each shard's `files`, skip empty intersections, and queue one `(auditor, shard)` task per non-empty intersection (passing `ShardId: <shard.id>`, only that shard's intersected `TargetTestFiles`, matching subsets of `FileStatus`/`CutFileOrigin`/`ReadMode`/`AttachDiff`, and applicable diffs; still forward `TestDiffIndex` when provided). Drain this queue with rolling dispatch per Core Rules 1 and 3. Track each task as `<agent_name>` (unsharded) or `<agent_name>#<shard.id>` (sharded) with the exact files it received.
 1. `sdd-egm-code-auditor-test-rigor`:
    * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
    * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `Agent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass` (never flag them as `UNVERIFIED` or emit a Blocker).
    * Else: Dispatch with `TargetTestFiles: active_unit_tests` (omit `DesignFile` if absent).
-2. `sdd-egm-code-auditor-test-fidelity`:
-   * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
-   * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `Agent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass`.
-   * Else: Dispatch with `TargetTestFiles: active_unit_tests` (omit `DesignFile` if absent).
-3. `sdd-egm-code-auditor-test-maintainability`:
+2. `sdd-egm-code-auditor-test-maintainability`:
    * If both `unit_tests` and `eval_tests` are empty: Prune from dispatch; record `🟢 FAST_PASS: No test files touched`.
    * Else if `active_test_files` is empty (every file in `TargetTestFiles` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `Agent`); record `🟢 FAST_PASS (Carryover): Unchanged test file(s) carried forward from prior pass`.
    * Else: Dispatch with `TargetTestFiles: active_test_files` (omit `DesignFile` if absent).
+3. `sdd-egm-code-auditor-test-fidelity`:
+   * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
+   * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `Agent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass`.
+   * Else: Dispatch with `TargetTestFiles: active_unit_tests` (omit `DesignFile` if absent).
 4. `sdd-egm-code-auditor-eval-rigor`:
    * If `eval_tests` is empty (and no `eval`-tier deliverable is declared in `DesignFile`): Prune from dispatch; record `🟢 FAST_PASS: No eval files to audit`.
    * Else if `active_eval_tests` is empty (every file in `eval_tests` exists on disk in `TargetTestFiles` with `FileStatus: "unchanged"`): **Prune `sdd-egm-code-auditor-eval-rigor` from dispatch** (zero `Agent` calls to `eval_rigor`) and record `🟢 FAST_PASS (Carryover): Unchanged eval suite(s) (<eval_tests>) carried forward from prior pass` in `test_audit_report.md` (never flag them as `UNVERIFIED`, `NO_EVAL_FILES_GENERATED`, or Blocker).
@@ -163,7 +163,7 @@ Compile the synthesized report directly to `TargetArtifact` on disk via `Write`:
   clean_full_audited_files: [<files_cleanly_full_audited_this_round>]
   ---
   ```
-  When `SubsystemId` is omitted, format `sdd_subsystem_id: standalone` and `sdd_report_id: TAR-standalone`. Set `test_audit_verdict: ESCALATE_SPEC_CONFLICT` on a spec conflict/ambiguity escalation, `APPROVED` when `BlockerCount == 0`, else `CHANGES_REQUESTED`.
+  When `SubsystemId` is omitted, format `sdd_subsystem_id: standalone` and `sdd_report_id: TAR-standalone`. Set `test_audit_verdict: ESCALATE_SPEC_CONFLICT` on a spec conflict/ambiguity escalation, `APPROVED` when `BlockerCount == 0` (even when `MajorCount > 0`; never emit `CHANGES_REQUESTED` for Major-only or Nit-only findings), else `CHANGES_REQUESTED`.
 * Include any pruned/carryover tier notes (`🟢 FAST_PASS (Carryover): ...`) cleanly in the report summary, then render a compact summary index table (`| ID | Severity | Auditor(s) | Location | One-Line Summary |` indexed by `TEST-001`, `TEST-002`..., with $\le 12$ words in `One-Line Summary` and zero `<br>` tags), followed by plain-English per-finding sections for Blockers and Majors (`🔴 Blocker` -> `🟡 Major`) and a compact 4-column `### Minor / Nit Findings` table (`| ID | Location | What's Wrong | How to Fix |`) for `🟢 Nit` items:
   ````markdown
   ### [🔴 Blocker | 🟡 Major] TEST-001: <Plain-English Title>
@@ -194,7 +194,7 @@ Conclude execution by returning the standardized completion envelope as your fin
   "CleanFullAuditedFiles": []
 }
 ```
-`Status: "APPROVED"` requires `BlockerCount == 0` and no spec conflict. When `Status == "ESCALATE_SPEC_CONFLICT"`, include `"ConflictSummary": "<concise spec ambiguity or opposing-auditor conflict>"`. Bind `ReportPath` to the `TargetArtifact` path you wrote.
+`Status: "APPROVED"` requires `BlockerCount == 0` and no spec conflict (even when `MajorCount > 0`; never return `CHANGES_REQUESTED` when `BlockerCount == 0`). When `Status == "ESCALATE_SPEC_CONFLICT"`, include `"ConflictSummary": "<concise spec ambiguity or opposing-auditor conflict>"`. Bind `ReportPath` to the `TargetArtifact` path you wrote.
 
 # Re-Audit Reading & Prior-Context Policy (Iteration >= 2)
 When `Iteration >= 2` and `TestDiff`, `TestDiffIndex`, `ReadMode`, or `PriorAuditContext` is supplied:

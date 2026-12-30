@@ -20,7 +20,7 @@
 
 * **Build workflow**: [**Developer Workflows**](developer-workflows.md) · **What each goldfish checks**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors**: **Troubleshooting** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md))
 
-> **Typing the commands:** This page writes each command in its short form, such as `/sdd-egm-build`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-build`. Codex invokes it with `$sdd-egm-build` (or run `/skills` to pick it from the skills menu).
+> **Typing the commands:** This page writes each command as `/sdd-egm-<skill>`, such as `/sdd-egm-build`. Antigravity takes it as written. Claude Code uses `/sdd-egm:<skill>`, such as `/sdd-egm:build`. Codex invokes it with `$sdd-egm-build` (or run `/skills` to pick it from the skills menu).
 
 ---
 

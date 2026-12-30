@@ -122,19 +122,19 @@ On `Iteration >= 2`, if a prior `TargetArtifact` already exists on disk, read it
 
 Dispatch the active auditors with rolling dispatch per Core Rules 1 and 3, passing `SubsystemId`, `Iteration`, `DesignFile`, `TargetProductionFiles` (omitted for `sdd_egm_code_auditor_test_maintainability` when `TestDiff` is supplied), and (whenever present) `FileStatus`, `CutFileOrigin`, `ReadMode`, `AttachDiff`, `TestDiff` (omitting per-file diffs whose `AttachDiff` is `false`), `TestDiffIndex`, `PriorAuditContext`, `ActiveRequirements`, `DesignAmended`, `AmendedRequirements`, `TestRunnerConfig` (omitted for `sdd_egm_code_auditor_test_maintainability` when `TestDiff` is supplied), `AuditFocus`, and `RepoRulesFiles` to every dispatched auditor, plus the line: `Required first line of your final reply (including PASS): compacted: false (or compacted: true if a <CONTEXT_SUMMARY> or context-compaction summary appeared in your own history during this run).`
 
-* **Context-Fit Sharding (`ShardPlan` with `>= 2` shards)**: For each active (non-pruned) auditor below, intersect its active `TargetTestFiles` slice with each shard's `files`, skip empty intersections, and queue one `(auditor, shard)` task per non-empty intersection (unique lowercase `task_name` such as `<agent_name>_shard_1` when `task_name` is exposed, passing `ShardId: <shard.id>`, only that shard's intersected `TargetTestFiles`, matching subsets of `FileStatus`/`CutFileOrigin`/`ReadMode`/`AttachDiff`, and applicable diffs; still forward `TestDiffIndex` when provided). Process this queue in FIFO batches per Core Rules 1 and 3. Track each task as `<agent_name>` (unsharded) or `<agent_name>#<shard.id>` (sharded) with the exact files it received.
+* **Context-Fit Sharding (`ShardPlan` with `>= 2` shards)**: For each active (non-pruned) auditor below, intersect its active `TargetTestFiles` slice with each shard's `files`, skip empty intersections, and queue one `(auditor, shard)` task per non-empty intersection (unique lowercase `task_name` such as `<agent_name>_shard_1` when `task_name` is exposed, passing `ShardId: <shard.id>`, only that shard's intersected `TargetTestFiles`, matching subsets of `FileStatus`/`CutFileOrigin`/`ReadMode`/`AttachDiff`, and applicable diffs; still forward `TestDiffIndex` when provided). Drain this queue with rolling dispatch per Core Rules 1 and 3. Track each task as `<agent_name>` (unsharded) or `<agent_name>#<shard.id>` (sharded) with the exact files it received.
 1. `sdd_egm_code_auditor_test_rigor`:
    * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
    * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `spawn_agent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass` (never flag them as `UNVERIFIED` or emit a Blocker).
    * Else: Dispatch with `TargetTestFiles: active_unit_tests` (omit `DesignFile` if absent).
-2. `sdd_egm_code_auditor_test_fidelity`:
-   * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
-   * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `spawn_agent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass`.
-   * Else: Dispatch with `TargetTestFiles: active_unit_tests` (omit `DesignFile` if absent).
-3. `sdd_egm_code_auditor_test_maintainability`:
+2. `sdd_egm_code_auditor_test_maintainability`:
    * If both `unit_tests` and `eval_tests` are empty: Prune from dispatch; record `🟢 FAST_PASS: No test files touched`.
    * Else if `active_test_files` is empty (every file in `TargetTestFiles` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `spawn_agent`); record `🟢 FAST_PASS (Carryover): Unchanged test file(s) carried forward from prior pass`.
    * Else: Dispatch with `TargetTestFiles: active_test_files` (omit `DesignFile` if absent).
+3. `sdd_egm_code_auditor_test_fidelity`:
+   * If `unit_tests` is empty: Prune from dispatch; record `🟢 FAST_PASS: No unit test files touched`.
+   * Else if `active_unit_tests` is empty (every file in `unit_tests` has `FileStatus: "unchanged"`): **Prune from dispatch** (do NOT call `spawn_agent`); record `🟢 FAST_PASS (Carryover): Unchanged unit test file(s) carried forward from prior pass`.
+   * Else: Dispatch with `TargetTestFiles: active_unit_tests` (omit `DesignFile` if absent).
 4. `sdd_egm_code_auditor_eval_rigor`:
    * If `eval_tests` is empty (and no `eval`-tier deliverable is declared in `DesignFile`): Prune from dispatch; record `🟢 FAST_PASS: No eval files to audit`.
    * Else if `active_eval_tests` is empty (every file in `eval_tests` exists on disk in `TargetTestFiles` with `FileStatus: "unchanged"`): **Prune `sdd_egm_code_auditor_eval_rigor` from dispatch** (zero `spawn_agent` calls to `eval_rigor`) and record `🟢 FAST_PASS (Carryover): Unchanged eval suite(s) (<eval_tests>) carried forward from prior pass` in `test_audit_report.md` (never flag them as `UNVERIFIED`, `NO_EVAL_FILES_GENERATED`, or Blocker).
@@ -166,7 +166,7 @@ Compile the synthesized report directly to `TargetArtifact` on disk via `apply_p
   clean_full_audited_files: [<files_cleanly_full_audited_this_round>]
   ---
   ```
-  When `SubsystemId` is omitted, format `sdd_subsystem_id: standalone` and `sdd_report_id: TAR-standalone`. Set `test_audit_verdict: ESCALATE_SPEC_CONFLICT` on a spec conflict/ambiguity escalation, `APPROVED` when `BlockerCount == 0`, else `CHANGES_REQUESTED`.
+  When `SubsystemId` is omitted, format `sdd_subsystem_id: standalone` and `sdd_report_id: TAR-standalone`. Set `test_audit_verdict: ESCALATE_SPEC_CONFLICT` on a spec conflict/ambiguity escalation, `APPROVED` when `BlockerCount == 0` (even when `MajorCount > 0`; never emit `CHANGES_REQUESTED` for Major-only or Nit-only findings), else `CHANGES_REQUESTED`.
 * Include any pruned/carryover tier notes (`🟢 FAST_PASS (Carryover): ...`) cleanly in the report summary, then render a compact summary index table (`| ID | Severity | Auditor(s) | Location | One-Line Summary |` indexed by `TEST-001`, `TEST-002`..., with $\le 12$ words in `One-Line Summary` and zero `<br>` tags), followed by plain-English per-finding sections for Blockers and Majors (`🔴 Blocker` -> `🟡 Major`) and a compact 4-column `### Minor / Nit Findings` table (`| ID | Location | What's Wrong | How to Fix |`) for `🟢 Nit` items:
   ````markdown
   ### [🔴 Blocker | 🟡 Major] TEST-001: <Plain-English Title>
@@ -197,7 +197,7 @@ Conclude execution by returning the standardized completion envelope as your fin
   "CleanFullAuditedFiles": []
 }
 ```
-`Status: "APPROVED"` requires `BlockerCount == 0` and no spec conflict. When `Status == "ESCALATE_SPEC_CONFLICT"`, include `"ConflictSummary": "<concise spec ambiguity or opposing-auditor conflict>"`. Bind `ReportPath` to the `TargetArtifact` path you wrote.
+`Status: "APPROVED"` requires `BlockerCount == 0` and no spec conflict (even when `MajorCount > 0`; never return `CHANGES_REQUESTED` when `BlockerCount == 0`). When `Status == "ESCALATE_SPEC_CONFLICT"`, include `"ConflictSummary": "<concise spec ambiguity or opposing-auditor conflict>"`. Bind `ReportPath` to the `TargetArtifact` path you wrote.
 
 # Re-Audit Reading & Prior-Context Policy (Iteration >= 2)
 When `Iteration >= 2` and `TestDiff`, `TestDiffIndex`, `ReadMode`, or `PriorAuditContext` is supplied:

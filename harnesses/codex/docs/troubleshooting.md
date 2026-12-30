@@ -35,14 +35,14 @@ Invoke skills with `$sdd-egm-<skill>` or select one in `/skills`.
 
 SDD-EGM writes drafts to disk at every stage so closing a chat window never loses progress:
 * **Closed mid-`architect`**: Re-run `$sdd-egm-architect`—it detects `.architecture_brief_draft.md` and offers to resume from your last completed stage.
-* **Closed mid-`draft-and-discuss` (or `$sdd-egm-review` / `$sdd-egm-build` reports `design.md` not found)**: `.design_draft.md` only becomes `design.md` once Stage 3 is approved. Re-run `$sdd-egm-draft-and-discuss <subsystem>`, resume from `.design_draft.md`, and reply **`Approved`** at Stage 3.
+* **Closed mid-`design` (or `$sdd-egm-review` / `$sdd-egm-build` reports `design.md` not found)**: `.design_draft.md` only becomes `design.md` once Stage 3 is approved. Re-run `$sdd-egm-design <subsystem>`, resume from `.design_draft.md`, and reply **`Approved`** at Stage 3.
 * **Unsure where each subsystem stands**: Run `$sdd-egm-guide` (no arguments) for a live progress table and the next command to run.
 
 ---
 
 ## 2. Stage Draft Didn't Advance When I Replied
 
-During Stage 1–3 approvals in `$sdd-egm-architect` and `$sdd-egm-draft-and-discuss`, **any question, comment, or caveat is treated as a revision request** on the current stage rather than approval. Once the displayed stage looks right, reply explicitly with **`Approved`** in plain chat.
+During Stage 1–3 approvals in `$sdd-egm-architect` and `$sdd-egm-design`, **any question, comment, or caveat is treated as a revision request** on the current stage rather than approval. Once the displayed stage looks right, reply explicitly with **`Approved`** in plain chat.
 
 ---
 

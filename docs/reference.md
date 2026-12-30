@@ -21,7 +21,7 @@ Under-the-hood reference for **SDD-EGM**—covering the two artifact schemas (`a
 * **Practical how-to guides**: [**Developer Workflows**](developer-workflows.md) · [**Standalone Audit Guide**](audit-guide.md) · [**Guided Builder Playbook**](guided-builder.md)
 * **Quick lookup & recovery**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · [**28-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
 
-> **Typing the commands:** This reference writes each command in its short form, such as `/sdd-egm-code-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-code-audit`. Codex invokes it with `$sdd-egm-code-audit` (or run `/skills` to pick it from the skills menu).
+> **Typing the commands:** This reference writes each command as `/sdd-egm-<skill>`, such as `/sdd-egm-code-audit`. Antigravity takes it as written. Claude Code uses `/sdd-egm:<skill>`, such as `/sdd-egm:code-audit`. Codex invokes it with `$sdd-egm-code-audit` (or run `/skills` to pick it from the skills menu).
 
 ---
 
@@ -43,7 +43,7 @@ Written by `/sdd-egm-architect` (`sdd_status: DRAFT`) and hardened by `/sdd-egm-
 2. **Section 1 — Problem & Invariants**: Problem statement, core tenets, and confirmed cross-subsystem rules (`CINV-n`).
 3. **Section 2 — Scope**: Functional goals, explicit non-goals (treated as settled by downstream reviews), and constraints (`TBD` when unknown rather than invented numbers).
 4. **Section 3 — Dependencies and rollout**: Mermaid flowchart of build dependencies and a rollout plan proportionate to the risk. State what ships first, how to decide whether to proceed, and how to recover. For example: “Offer the new importer to a pilot group, expand if imported totals match the original, and switch back to the old importer on a discrepancy.” A destructive data change also needs a credible way to preserve or restore the data.
-5. **Section 4 — Review Decisions**: One line that links to `architecture_triage_log.md`, the file next to the brief where `/sdd-egm-architect-review` records your triage decisions, one row per finding, including items deferred to specific cuts (`[DEFERRED_TO_CUT: <slug>]`). A brief written by an earlier plugin version keeps these rows in a Section 4 table; the next `/sdd-egm-architect-review` run moves them into the log. `/sdd-egm-draft-and-discuss` reads the log before it designs a cut and writes the decisions that constrain the cut into `design.md`, citing their finding IDs.
+5. **Section 4 — Review Decisions**: One line that links to `architecture_triage_log.md`, the file next to the brief where `/sdd-egm-architect-review` records your triage decisions, one row per finding, including items deferred to specific cuts (`[DEFERRED_TO_CUT: <slug>]`). A brief written by an earlier plugin version keeps these rows in a Section 4 table; the next `/sdd-egm-architect-review` run moves them into the log. `/sdd-egm-design` reads the log before it designs a cut and writes the decisions that constrain the cut into `design.md`, citing their finding IDs.
 6. **Section 5 — Candidate Subsystem Cuts**: One contract block per subsystem in topological build order (if editing manually, preserve the heading and field labels):
 
 ```markdown
@@ -64,9 +64,9 @@ Written by `/sdd-egm-architect` (`sdd_status: DRAFT`) and hardened by `/sdd-egm-
 | Field | How Later Steps Use It |
 | :--- | :--- |
 | **Target Design** | Names the subsystem folder where `design.md` is written. |
-| **Core Role · Data Boundaries · Key Capabilities** | Anchor the scope of `/sdd-egm-draft-and-discuss <subsystem>`. |
-| **Archetype** | Inherited by `draft-and-discuss`; selects downstream review and build tracks (`module`, `container_service`, `infra`). |
-| **Depends on** | Only subsystems listed above it; used by `draft-and-discuss` and `guide` to pick the next unblocked subsystem. |
+| **Core Role · Data Boundaries · Key Capabilities** | Anchor the scope of `/sdd-egm-design <subsystem>`. |
+| **Archetype** | Inherited by `design`; selects downstream review and build tracks (`module`, `container_service`, `infra`). |
+| **Depends on** | Only subsystems listed above it; used by `design` and `guide` to pick the next unblocked subsystem. |
 | **Verification Invariant** | Testable acceptance criterion for this subsystem alone. |
 | **Upholds** | Cross-subsystem invariants (`CINV-n`) carried into `design.md` Section 2. |
 
@@ -74,9 +74,9 @@ Written by `/sdd-egm-architect` (`sdd_status: DRAFT`) and hardened by `/sdd-egm-
 
 ### 1.2 `docs/openspec/specs/<subsystem>/design.md` (Per-Subsystem Design & Verification Plan)
 
-Written across three approved stages by `/sdd-egm-draft-and-discuss` and stress-tested by `/sdd-egm-review`:
+Written across three approved stages by `/sdd-egm-design` and stress-tested by `/sdd-egm-review`:
 
-![Three drafting stages of /sdd-egm-draft-and-discuss and promotion to design.md](assets/diagrams/design-stages.png)
+![Three drafting stages of /sdd-egm-design and promotion to design.md](assets/diagrams/design-stages.png)
 
 | Section | What It Contains | Downstream Handoff |
 | :--- | :--- | :--- |

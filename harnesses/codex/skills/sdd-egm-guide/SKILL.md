@@ -14,10 +14,7 @@
 # limitations under the License.
 name: sdd-egm-guide
 disable-model-invocation: true
-description: >-
-  Interactive onboarding mentor, cheatsheet lookup, and milestone status router for SDD-EGM.
-  Use ONLY when the user explicitly asks about SDD-EGM, asks for command help, or runs $sdd-egm-guide.
-  Do NOT use during active workflows like $sdd-egm-architect, $sdd-egm-draft-and-discuss, or $sdd-egm-build.
+description: Get help, check subsystem status, and see what to run next.
 ---
 
 # $sdd-egm-guide: Interactive SDD Onboarding Mentor, Workspace Milestone Router & Diagnostic Q&A
@@ -39,22 +36,25 @@ Rather than forcing developers to memorize rigid command-line flags (such as `--
         project memory, user communication, and sequential stage transitions
         across the entire SDD lifecycle using **8 user-facing skills**
         (`$sdd-egm-architect`, `$sdd-egm-architect-review`,
-        `$sdd-egm-draft-and-discuss`, `$sdd-egm-review`,
+        `$sdd-egm-design`, `$sdd-egm-review`,
         `$sdd-egm-build`, `$sdd-egm-code-audit`, `$sdd-egm-test-audit`,
         `$sdd-egm-guide`).
     *   **Goldfish (Ephemeral Subagents)**: Hyper-focused, read-only analytical
         lenses operating in isolated context windows with zero conversational
         history to eliminate context pollution, confirmation bias, and
         hallucinated compromises. Grounded in the **8-skill, 37-subagent**
-        (`8 skills` and `37 subagents`) architecture. Both implementers inherit.
-        The four synthesizers request the lighter model at `xhigh` only when
-        they can explicitly restore the current main model and effort for the
-        13 heavy reviewers; otherwise both levels inherit.
-        With a listed lighter model (prefer `gpt-6.2-sol` under Astra), request
-        `high` for 16 reviewers and `xhigh` for the 2 document remediators
-        (`high` if Extra High is unavailable). Honor user choices and host
-        opt-in rules. Omit unsupported effort; without a lighter model omit both
-        overrides.
+        (`8 skills` and `37 subagents`) architecture. Under a confirmed Astra
+        session, the 2 architecture-review heavy reviewers target Astra `high`,
+        and the 9 design, code, and test heavy reviewers plus both implementers
+        target Astra `medium`; other main models keep
+        their selected effort. The four synthesizers request the lighter model
+        at `xhigh` only when they can explicitly restore the chosen heavy pair;
+        otherwise both levels inherit. With a listed lighter model (prefer
+        `gpt-6.2-sol` under Astra), request `high` for 18 lighter reviewers
+        (including security and agentic security) and `xhigh` for the 2 document
+        remediators (`high` if Extra High is unavailable). Honor user choices
+        and host opt-in rules. Omit unsupported effort; without a lighter model
+        omit both overrides.
 2. **Design as the Single Contract**:
    * `design.md` captures architectural blueprints, decisions, rationale, trade-offs, non-goals, subsystem boundaries, data models, error handling strategies, and design alternatives, answering *why* and *how* the system is structured.
    * `$sdd-egm-build` writes its tests straight from `design.md`, and the design tracks the build itself through its `sdd_impl_status` frontmatter line and its Deliverable Status table (Section 4).
@@ -134,7 +134,7 @@ python3 "<plugin_root>/scripts/sdd_egm_workspace_status.py" --mode status --docr
     -   If `{openspec_root}/architecture_brief.md` declares
         `sdd_status: HARDENED`, evaluate cut milestones in Section 5 and route
         to the earliest unblocked subsystem cut under
-        `$sdd-egm-draft-and-discuss <cut>` (or downstream review/build
+        `$sdd-egm-design <cut>` (or downstream review/build
         commands).
 3. **Misspelled Status Frontmatter Guard**:
     -   If `sdd_status` frontmatter is present in `architecture_brief.md` but is
@@ -169,7 +169,7 @@ python3 "<plugin_root>/scripts/sdd_egm_workspace_status.py" --mode status --docr
             if clean, evaluate its `sdd_impl_status` or recommend
             `$sdd-egm-build <cut>`.
         *   If only `.design_draft.md` or directory exists: recommend
-            `$sdd-egm-draft-and-discuss <cut>`.
+            `$sdd-egm-design <cut>`.
         -   **Topological Dependency Resolution**: Parse `sdd_depends_on` from
             `design.md` YAML frontmatter (falling back to `.design_draft.md` if
             `design.md` does not yet exist).
@@ -188,7 +188,7 @@ python3 "<plugin_root>/scripts/sdd_egm_workspace_status.py" --mode status --docr
         *   **Multi-Cut Architecture Systems**: Recommend
             `$sdd-egm-architect "<idea>"`.
         *   **Single Features / Standalone Capabilities**: Recommend
-            `$sdd-egm-draft-and-discuss "<intent>"`.
+            `$sdd-egm-design "<intent>"`.
 
 ### 2. Section 5 Cut Discovery, Sentinel Normalization & Archetype Resolution
 
@@ -232,7 +232,7 @@ Inspect `{openspec_root}/specs/<cut_slug>/` for each row:
     diagnostic alert.
 * **Blocked Cuts & EVAL_PENDING DAG Unblocking**: Both `sdd_impl_status: VERIFIED` and `sdd_impl_status: EVAL_PENDING` (`sdd_impl_status in {"VERIFIED", "EVAL_PENDING"}`) in `design.md` satisfy roadmap DAG prerequisite completion to unblock downstream dependent cuts. If any normalized prerequisite cut has not yet reached `sdd_impl_status in {"VERIFIED", "EVAL_PENDING"}`, format Column 6 as `Blocked (waiting on: <unmet_prereqs>)` and suppress actionable commands.
 * **Unblocked Cuts**: When all prerequisites are complete (`sdd_impl_status in {"VERIFIED", "EVAL_PENDING"}`), Column 6 displays:
-  * Design `[TODO]` or `.design_draft.md` in progress: `$sdd-egm-draft-and-discuss <cut_slug>`
+  * Design `[TODO]` or `.design_draft.md` in progress: `$sdd-egm-design <cut_slug>`
   * Design `[PROPOSED]` or `[NEEDS_REVISION]`: `$sdd-egm-review <cut_slug>`
   * Design `[DONE]` and Built is `[TODO]` or `[PENDING]`: `$sdd-egm-build <cut_slug>`
   * Built is `[EVAL_PEND]` (`sdd_impl_status: EVAL_PENDING`): `Complete (eval pending: $sdd-egm-build <subsystem_id>)` (substituting the cut's `<cut_slug>` / `<subsystem_id>`)

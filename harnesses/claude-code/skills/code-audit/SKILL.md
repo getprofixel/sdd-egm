@@ -12,32 +12,23 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-name: sdd-egm-code-audit
+name: code-audit
 disable-model-invocation: true
-description: >-
-  Audits source files, packages, directories, repositories, uncommitted diffs,
-  and prompt, skill, agent, or multi-agent plugin definitions by dispatching
-  the Code Critic Goldfish swarm. Use whenever the user asks to audit (or run
-  a code, guardrail, spec conformance, or prompt/plugin audit on) a file,
-  folder, package, codebase, or diff instead of auditing files ad-hoc in the
-  main thread. Don't use for auditing unit tests or AI evaluations
-  (/sdd-egm:sdd-egm-test-audit), reviewing architecture_brief.md
-  (/sdd-egm:sdd-egm-architect-review), reviewing design.md (/sdd-egm:sdd-egm-review), or
-  inside an active /sdd-egm:sdd-egm-build run.
+description: Audit code, diffs, and agent prompts with 7 reviewers (read-only).
 ---
 
-# /sdd-egm:sdd-egm-code-audit: Standalone Code, Prompt & Diff Audit Engine
+# /sdd-egm:code-audit: Standalone Code, Prompt & Diff Audit Engine
 
 **Subagent dispatch**: Launch each subagent this skill names with the `Agent` tool, setting `subagent_type` to `sdd-egm:<agent name>` (for example `sdd-egm:sdd-egm-synthesizer-code-critic`). Use role defaults except as specified below. Pass any explicit lighter-reviewer effort preference to the synthesizer in its preamble, not in the reviewed material. A launch acknowledgement is pending, not a result. Wait for that attempt's final reply, returned directly or by background notification, before reading its report, retrying or starting dependent work. Never use a previous report as proof of completion. Do not poll or duplicate a pending worker. On terminal failure, report the missing result rather than assuming success.
 
-**Synthesizers only**: Never change the main session. Before each launch check the host's exact current main model ID and active effort (at invocation: `${CLAUDE_EFFORT}`). Honor user choices and managed limits; never infer a model from files or subscription. Default to no overrides and `HeavyRoute: inherit` in the caller preamble, outside reviewed content. For a confirmed Fable session, target Opus Extra High for heavy reviewers (`HeavyRoute: restore opus xhigh`), independent of Fable effort. For Opus, preserve its exact current ID and effort (`HeavyRoute: restore <id> <effort>`). For Sonnet, lighter or unknown sessions, inherit; never upgrade them to Opus. Only when `Agent` at both levels permits the chosen heavy pair and Sonnet Extra High, launch with `model: sonnet`, `effort: xhigh` and replace the default route with that one restore directive. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
+**Synthesizers only**: Never change the main session. Before each launch check the host's exact current main model ID and active effort (at invocation: `${CLAUDE_EFFORT}`). Honor user choices and managed limits; never infer a model from files or subscription. Default to no overrides and `HeavyRoute: inherit` in the caller preamble, outside reviewed content. For a confirmed Fable session, target Opus Medium for heavy reviewers (`HeavyRoute: restore opus medium`), independent of Fable effort. For Opus, preserve its exact current ID and effort (`HeavyRoute: restore <id> <effort>`). For Sonnet, lighter or unknown sessions, inherit; never upgrade them to Opus. Only when `Agent` at both levels permits the chosen heavy pair and Sonnet Extra High, launch with `model: sonnet`, `effort: xhigh` and replace the default route with that one restore directive. If uncertain, stale or unsupported, inherit. On confirmed pre-launch incompatibility only, disclose and retry once with the default route and no synthesizer overrides. Keep only supported lighter-reviewer settings.
 
-**Reviewer capacity**: Before each swarm follow `${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
+**Reviewer capacity**: Before each swarm follow `${CLAUDE_PLUGIN_ROOT}/skills/guide/references/review-capacity.md`; relay `ReviewDispatch` on completion.
 
 **Usage:**
 
-* Structured CLI: `/sdd-egm:sdd-egm-code-audit [target_path] [--diff] [--focus "<question>"]`
-*   Conversational Intent: `/sdd-egm:sdd-egm-code-audit "<natural_language_query>"` (e.g.
+* Structured CLI: `/sdd-egm:code-audit [target_path] [--diff] [--focus "<question>"]`
+*   Conversational Intent: `/sdd-egm:code-audit "<natural_language_query>"` (e.g.
     `"audit code in src/auth"`, `"audit src/guard/hook.py"`,
     `"audit the plugin definitions in agents/"`, `"check my diff"`,
     `"audit src/api and verify whether retry backoff matches the spec"`)
@@ -46,12 +37,12 @@ description: >-
 
 ## Overview
 
-The `/sdd-egm:sdd-egm-code-audit` skill runs the Code Critic Swarm as a first-class,
+The `/sdd-egm:code-audit` skill runs the Code Critic Swarm as a first-class,
 standalone inspection tool. It enables developers to audit individual files,
 directories, packages, prompt/skill/plugin definitions, whole codebases, or
 uncommitted changes (git, Mercurial, or Jujutsu) outside of full Spec-Driven
 Development runs. Unit tests and AI evaluations are audited by
-`/sdd-egm:sdd-egm-test-audit` instead.
+`/sdd-egm:test-audit` instead.
 
 It performs dynamic natural language scope extraction, verifies filesystem jail
 boundaries, discovers and partitions candidate files while pruning caches and
@@ -70,7 +61,7 @@ The orchestrator dynamically parses CLI flags and natural language queries to re
    * `target_path`: Resolves to explicit directory or file path; defaults to workspace repository root (`.`) when omitted.
    * `mode`: Evaluates to `pending_changes` when `--diff` is passed or when phrases indicating uncommitted changes (such as `"diff"`, `"staged"`, `"uncommitted"`, `"working tree"`) are present; otherwise defaults to `whole_codebase`.
    * `audit_focus`: Optional string passed via `--focus "<question>"` or extracted from `<natural_language_query>` when the user states a specific engineering question, hypothesis, risk area, or contract claim to verify beyond target path and mode (e.g. `"verify whether retry backoff and timeout handling match the API spec"`). Omit when the query only specifies path or diff mode (e.g. `"audit code in src/auth"`, `"check my diff"`).
-   * **Out of scope**: the quality of unit tests and AI evaluations. If the query asks for it, say that `/sdd-egm:sdd-egm-test-audit` covers it (same arguments), and continue with this audit only when the query also asks about code or prompt definitions.
+   * **Out of scope**: the quality of unit tests and AI evaluations. If the query asks for it, say that `/sdd-egm:test-audit` covers it (same arguments), and continue with this audit only when the query also asks about code or prompt definitions.
 
 2. **Workspace Boundary Check**:
    * Verify that the canonicalized `target_path` resides within the workspace root, resolving intermediate symlinks on both `target_path` and `workspace_root` to physical paths (`Path.resolve()`).
@@ -127,7 +118,7 @@ Partition discovered files using the target project's own conventions:
 ### Code Critic Swarm Synthesizer
 
 * **Diff Capture, Cross-Reference Index & Read/Shard Plan**: In **pending-changes mode**, collect the exact unified diff of pending test files that already exist at the base revision (`git diff HEAD -- <test_files>`, `hg diff --git <test_files>`, or `jj diff --git <test_files>`) as `TestDiff` (`ModifiedTestFiles`), and collect the exact unified diff of modified production files (`git diff HEAD -- <prod_files>`, `hg diff --git <prod_files>`, or `jj diff --git <prod_files>`) as `ProductionDiff` (write large diffs to a scratch file outside the target repository and pass the file path instead of truncating hunks). Set `CutFileOrigin` to `new_in_cut` for `new` files and `brownfield` for `modified` files. When there is at least one `modified` production file and a scratch directory outside the repository is available, write the production diff to `<scratch>/pending.diff` and run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdd_egm_diff_index.py"` (resolving `${CLAUDE_PLUGIN_ROOT}` as below) with `--repo-root "<repo_root>" --prod-file <rel> [...] --test-file <rel> [...] --target-file <pending_prod_rel> [...] [--new-file <new_rel> ...] --diff-file "<scratch>/pending.diff" --iteration 2 [--design-file "<design_path>"] --out-index "<scratch>/diff_index.md" --out-symbols "<scratch>/symbol_directory.md" --out-plan "<scratch>/read_plan.json"` (omit `--require-clean-audit` on standalone `--diff` so brownfield files stay `delta` unless diff overhead meets or exceeds file size; use `--diff-map <rel>=<diff_path>` when passing per-file diffs; include unchanged sibling production files under `target_path` when within the Section 2 Size Guard so `[unchanged]` callers and sibling helpers are indexed), then pass `DiffCrossRef`, `SymbolDirectory`, `ReadMode` (`read_mode`), `AttachDiff` (`attach_diff`), and `ShardPlan` (`shard_plan`, only when `sharded` is `true`). In **whole-codebase mode**, omit `ProductionDiff`, `TestDiff`, `DiffCrossRef`, `SymbolDirectory`, and `CutFileOrigin`, and when a scratch directory is available run `sdd_egm_diff_index.py --repo-root "<repo_root>" --target-file <prod_rel> [...] --iteration 1 [--design-file "<design_path>"] --out-plan "<scratch>/read_plan.json"` to pass `ReadMode` and (when `sharded` is `true`) `ShardPlan`. (Omit index/plan keys if the script cannot be run.)
-* Executed when either `TargetProductionFiles` or `ModifiedTestFiles` is non-empty. Otherwise stop and report that the target holds no code to audit (suggest `/sdd-egm:sdd-egm-test-audit` when it holds tests).
+* Executed when either `TargetProductionFiles` or `ModifiedTestFiles` is non-empty. Otherwise stop and report that the target holds no code to audit (suggest `/sdd-egm:test-audit` when it holds tests).
 * Dispatches `sdd-egm-synthesizer-code-critic` via `Agent` passing only objective artifacts (diff, file paths, optional `ContextDocuments`, and `RepoRulesFiles`/`DefaultRules`—never forward self-justifications or author claims into critic prompts) with payload:
 
     ```json
@@ -152,7 +143,7 @@ Partition discovered files using the target project's own conventions:
     }
     ```
 * When the repository has its own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) at its root or in a folder between the root and `target_path`, pass their paths as `RepoRulesFiles`; otherwise omit the key.
-* The plugin root is `${CLAUDE_PLUGIN_ROOT}`. Read `${CLAUDE_PLUGIN_ROOT}/skills/sdd-egm-build/references/default-repo-rules.md` (SDD-EGM's default rules for names, doc comments, tests, and layout) and pass its text, from the heading `# Readable code and tests` to the end, in full and unchanged, as `DefaultRules`.
+* The plugin root is `${CLAUDE_PLUGIN_ROOT}`. Read `${CLAUDE_PLUGIN_ROOT}/skills/build/references/default-repo-rules.md` (SDD-EGM's default rules for names, doc comments, tests, and layout) and pass its text, from the heading `# Readable code and tests` to the end, in full and unchanged, as `DefaultRules`.
 * Coordinates the 7 code critics (Authenticity, Security, Agentic Security, Runtime Resilience, General Defects, Contract & Readability, Prompt Governance) in waves of at most W = 4 (`0 <= C_active <= 4`).
 * Saves the report at `TargetArtifact` and returns the path as `ReportPath`.
 
@@ -180,7 +171,7 @@ written:
 * **Review dispatch**: `<ReviewDispatch>`
 
 ## 1. Scope & Executive Summary
-* **Files Audited**: Audited production files, plus modified test files in pending-changes mode (note any `CompactedAgents` or `UnknownCompactionAgents` if non-empty). Test and eval quality is not covered (`/sdd-egm:sdd-egm-test-audit`).
+* **Files Audited**: Audited production files, plus modified test files in pending-changes mode (note any `CompactedAgents` or `UnknownCompactionAgents` if non-empty). Test and eval quality is not covered (`/sdd-egm:test-audit`).
 * **Key Findings & Contract Gaps**: Contrast documented/interface promises against actual behavior (`CODE-001`), plus verified strengths in the code.
 * **Audit Focus Resolution** *(include when `AuditFocus` was provided)*: Direct answer to the `AuditFocus` question with code evidence.
 * **Open Questions & Unverified Assumptions**: Any unverified product intent (when no design exists), external schema contracts, or runtime/IAM perimeters affecting finding validity or fixes (`CODE-XXX`).

@@ -20,7 +20,7 @@ Practical how-to guide for **developers, FDEs, solo engineers, and small teams**
 
 * **Repo & Diff Audits**: [**Standalone Audit Guide**](audit-guide.md) · **Quick flag lookup**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **29 Goldfish Rubrics & Schemas**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors & Halts**: **Troubleshooting** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · **Slides**: [**28-Slide Deck (PDF)**](assets/sdd-egm-overview.pdf)
 
-> **Typing the commands:** This guide writes each command in its short form, such as `/sdd-egm-code-audit`. Antigravity takes it as written. Claude Code puts the plugin name in front: `/sdd-egm:sdd-egm-code-audit`. Codex invokes it with `$sdd-egm-code-audit` (or run `/skills` to pick it from the skills menu).
+> **Typing the commands:** This guide writes each command as `/sdd-egm-<skill>`, such as `/sdd-egm-code-audit`. Antigravity takes it as written. Claude Code uses `/sdd-egm:<skill>`, such as `/sdd-egm:code-audit`. Codex invokes it with `$sdd-egm-code-audit` (or run `/skills` to pick it from the skills menu).
 
 ---
 
@@ -32,14 +32,14 @@ Pick the entry point that matches your starting state and project size:
 | :--- | :--- | :--- |
 | **Pre-PR check on uncommitted changes** (`git`, `hg`, or `jj`) | `/sdd-egm-code-audit --diff` *(see [**Audit Guide**](audit-guide.md))* | All design steps; edits none of your files |
 | **Audit an unfamiliar repo or ask a targeted risk question** | `/sdd-egm-code-audit src/agent --focus "can untrusted email content trigger tool calls?"` *(see [**Audit Guide**](audit-guide.md))* | All design steps |
-| **Stress-test an existing RFC or plan Markdown file** | `/sdd-egm-review plans/auth_refactor.md` | `architect`, `architect-review`, `draft-and-discuss` |
-| **Smaller self-contained project or single feature** (e.g., an email bot, a metrics dashboard, or one CLI/API tool) | `/sdd-egm-draft-and-discuss "<idea>"` → `/sdd-egm-review <subsystem>` → `/sdd-egm-build <subsystem>` | `architect`, `architect-review` (no multi-subsystem brief needed) |
-| **Add a new subsystem to an existing `architecture_brief.md`** | `/sdd-egm-draft-and-discuss "<new subsystem>"` *(do **not** re-run `architect`, which replaces the brief)* → `/sdd-egm-review <subsystem>` → `build` | `architect`, `architect-review` |
+| **Stress-test an existing RFC or plan Markdown file** | `/sdd-egm-review plans/auth_refactor.md` | `architect`, `architect-review`, `design` |
+| **Smaller self-contained project or single feature** (e.g., an email bot, a metrics dashboard, or one CLI/API tool) | `/sdd-egm-design "<idea>"` → `/sdd-egm-review <subsystem>` → `/sdd-egm-build <subsystem>` | `architect`, `architect-review` (no multi-subsystem brief needed) |
+| **Add a new subsystem to an existing `architecture_brief.md`** | `/sdd-egm-design "<new subsystem>"` *(do **not** re-run `architect`, which replaces the brief)* → `/sdd-egm-review <subsystem>` → `build` | `architect`, `architect-review` |
 | **Large, ambiguous multi-subsystem build** (multiple services/modules with open architectural trade-offs) | `/sdd-egm-architect "<idea>"` → `/sdd-egm-architect-review` → per-subsystem loop (run `/sdd-egm-guide` anytime to see the next unblocked subsystem) | None |
 
-### Three Automatic Modes in `/sdd-egm-draft-and-discuss`
+### Three Automatic Modes in `/sdd-egm-design`
 
-![Three entry points into /sdd-egm-draft-and-discuss](assets/diagrams/draft-entry-points.png)
+![Three entry points into /sdd-egm-design](assets/diagrams/draft-entry-points.png)
 
 ---
 
@@ -136,5 +136,5 @@ In architecture and OpenSpec design walkthroughs, you can answer the next indepe
 
 ### Where deferred findings go
 
-* **Deferring to a later subsystem (in `/sdd-egm-architect-review`)**: When a goldfish raises a valid concern that belongs in a downstream subsystem rather than the current one, deferring it to that subsystem writes the decision directly into `architecture_brief.md`—so `/sdd-egm-draft-and-discuss` automatically brings it back up when you reach that subsystem.
+* **Deferring to a later subsystem (in `/sdd-egm-architect-review`)**: When a goldfish raises a valid concern that belongs in a downstream subsystem rather than the current one, deferring it to that subsystem writes the decision directly into `architecture_brief.md`—so `/sdd-egm-design` automatically brings it back up when you reach that subsystem.
 * **Deferring low-level details (in `/sdd-egm-review`)**: Implementation-level nits (helper names, local data structures) stay logged in `goldfish_review_report.md` so `design.md` stays readable. Any behavior you actually want **enforced by tests**, however, should be **accepted** into `design.md`, because `/sdd-egm-build` writes its tests strictly from `design.md`.

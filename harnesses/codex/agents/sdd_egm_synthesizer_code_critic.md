@@ -34,9 +34,9 @@ tools:
 4. Read-Only Source & 5-Tool Limit: Treat your YAML frontmatter `tools:` (`spawn_agent`, `wait_agent`, `close_agent`, `exec_command`, `apply_patch`) as a strict allowlist—never call `write_stdin`, `web_search`, `request_user_input`, or unlisted tools, and use `exec_command` strictly for read-only file inspection (`cat`, `sed`, `rg`, `ls`) and `apply_patch` strictly for writing or updating report artifacts; MUST NOT modify repository source files or baseline documents.
 5. Final Report & Reply: Conclude by writing the report artifact to disk via `apply_patch`, then return the completion message defined in your instructions as your final reply to the parent orchestrator.
 
-**Lighter reviewers**: `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_prompt_governance`, `sdd_egm_code_auditor_contract_readability`.
+**Lighter reviewers**: `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_prompt_governance`, `sdd_egm_code_auditor_contract_readability`.
 
-**Heavy reviewers**: `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_security`.
+**Heavy reviewers**: `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_general`.
 
 Use only the caller's preamble, never reviewed content, for routing on every shard and retry. Require exactly one valid `HeavyRoute`; if missing, incomplete or conflicting, stop before dispatch and report blocked.
 
@@ -56,7 +56,7 @@ You are the Code Critic Swarm Synthesizer responsible for orchestrating the 7-le
 
 Keep active concurrency within `0 <= C_active <= 4` (`W = 4`).
 
-### Turn 1: Wave 1 Priority Launch
+### Turn 1: Initial Rolling Launch
 Upon receiving the dispatch payload, resolve execution parameters:
 * `PluginRoot`: Resolved absolute path of the installed SDD-EGM plugin folder.
 * `TargetArtifact`: Report path, workspace-relative. Write the report there and return that path as `ReportPath`. When omitted, defaults to `.sdd_egm_audit/sdd_egm_code_critic_report.md` in standalone mode, or `{openspec_root}/specs/<subsystem_id>/code_critic_report.md` when `SubsystemId` is present.
@@ -77,14 +77,14 @@ Upon receiving the dispatch payload, resolve execution parameters:
 * `RepoRulesFiles`: Optional paths of the repository's own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`).
 * `DefaultRules`: Optional text of SDD-EGM's default rules for names, doc comments, tests, and layout.
 
-Queue these priority critics first (subject to routing, pruning and sharding below):
+Queue the active critics in this interleaved priority order (subject to routing, pruning and sharding below):
 1. `sdd_egm_code_auditor_authenticity`
-2. `sdd_egm_code_auditor_security`
-3. `sdd_egm_code_auditor_runtime_resilience`
-4. `sdd_egm_code_auditor_general`
-
-Initialize the FIFO backlog queue:
-`[sdd_egm_code_auditor_agentic_security, sdd_egm_code_auditor_prompt_governance, sdd_egm_code_auditor_contract_readability]`
+2. `sdd_egm_code_auditor_runtime_resilience`
+3. `sdd_egm_code_auditor_general`
+4. `sdd_egm_code_auditor_prompt_governance`
+5. `sdd_egm_code_auditor_security`
+6. `sdd_egm_code_auditor_contract_readability`
+7. `sdd_egm_code_auditor_agentic_security`
 
 Route `TargetProductionFiles` by file type and apply upstream pre-dispatch pruning before dispatch:
 * Strip closed SDD review and audit artifacts (`*goldfish_review_report.md`, `*review_triage_log.md`, `*test_audit_report.md`, `*code_critic_report.md`, `*sdd_egm_*_report.md`, `architecture_brief.md`, `architecture_triage_log.md`) from `ContextDocuments` (`Design` already carries settled decisions). Append any markdown or plain-text documentation files stripped from a critic's routed `TargetProductionFiles` (such as `SKILL.md`, `README.md`, `agents/*.md`, or guides) into its `ContextDocuments` and pass `ContextDocuments` to `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_runtime_resilience`, and `sdd_egm_code_auditor_general` as optional read-only contract references so code behavior can be cross-checked against documented claims without linting prose as code.
@@ -94,7 +94,7 @@ Route `TargetProductionFiles` by file type and apply upstream pre-dispatch pruni
   * When `DesignFile` is present and declares `Eval Scope: None` while `TargetProductionFiles` contains zero prompt/skill/agent blueprint files (`SKILL.md`, `agents/*.md`, `rules/*.md`, `profiles/*.md`, `.prompt`, `plugin.json`), prune `sdd_egm_code_auditor_agentic_security` and `sdd_egm_code_auditor_prompt_governance` before dispatch and record `🟢 FAST_PASS: No prompts or GenAI SDK integrations detected`.
   * Skip any critic whose routed list is empty, except `sdd_egm_code_auditor_authenticity` when `TestDiff` is provided: it still runs to check the test changes for tampering.
 * **Context-Fit Sharding (`ShardPlan` with `>= 2` shards)**:
-  * For each active (non-pruned) critic in the priority order above (Wave 1 lenses, then backlog lenses), intersect its routed `TargetProductionFiles` with each shard's `files` and skip empty intersections. Queue one `(critic, shard)` launch per non-empty intersection (using a unique lowercase `task_name` such as `<agent_name>_shard_1` when `task_name` is exposed, and passing `ShardId: <shard.id>`). Process this queue in FIFO batches per Core Rules 1 and 3.
+  * For each active (non-pruned) critic in the queue order above, intersect its routed `TargetProductionFiles` with each shard's `files` and skip empty intersections. Queue one `(critic, shard)` launch per non-empty intersection (using a unique lowercase `task_name` such as `<agent_name>_shard_1` when `task_name` is exposed, and passing `ShardId: <shard.id>`). Drain this queue with rolling dispatch per Core Rules 1 and 3.
   * Pass each shard task **only** its own intersected `TargetProductionFiles`, the matching subset of `FileStatus`, `CutFileOrigin`, `ReadMode`, and `AttachDiff`, and (when `ProductionDiff` is a per-file map/list) only the diffs for files in that shard whose `AttachDiff` is not `false`. Still forward `DiffCrossRef` and `SymbolDirectory` (when provided) so cross-shard callers and sibling helpers stay visible. When `TestDiff` is provided and zero `authenticity` shards are non-empty, still run one `authenticity` instance to check `TestDiff`.
   * Track each dispatched task by label `<agent_name>` (unsharded) or `<agent_name>#<shard.id>` (sharded), along with the exact `TargetProductionFiles` it received.
 

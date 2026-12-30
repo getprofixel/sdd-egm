@@ -227,7 +227,10 @@ class _PluginIntegrityTests:
         [],
         "Expected zero files under profiles/",
     )
-    refs_dir = self.plugin_root / "skills" / "sdd-egm-build" / "references"
+    refs_dir = (
+        self.plugin_root
+        / harness_plugins.skill_relpath(self.HARNESS, "build", "references")
+    )
     self.assertFalse((refs_dir / "module.md").exists())
     self.assertFalse((refs_dir / "container-service.md").exists())
     self.assertTrue((refs_dir / "procedural.md").is_file())
@@ -300,7 +303,7 @@ class _PluginIntegrityTests:
           )
 
     for rel in (
-        "skills/sdd-egm-review/SKILL.md",
+        harness_plugins.skill_relpath(self.HARNESS, "review", "SKILL.md"),
         "agents/sdd_egm_remediator_design.md",
     ):
       self.assertNotIn(
@@ -379,18 +382,26 @@ class AntigravityIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
 
 
 _DISPATCH_SKILLS = (
-    "sdd-egm-architect-review",
-    "sdd-egm-review",
-    "sdd-egm-build",
-    "sdd-egm-test-audit",
-    "sdd-egm-code-audit",
+    "architect-review",
+    "review",
+    "build",
+    "test-audit",
+    "code-audit",
 )
 
+# Codex routes the two code-security lenses onto its lighter model tier
+# (gpt-6.2-sol High) while Claude Code keeps them on the heavy tier.
+_CODEX_LIGHTER_SECURITY_ROLES = frozenset({
+    "sdd_egm_code_auditor_security",
+    "sdd_egm_code_auditor_agentic_security",
+})
 
-def _dispatch_files(root):
+
+def _dispatch_files(host: str):
   """Yields both direct skill callers and nested reviewer coordinators."""
+  root = harness_plugins.plugin_root(host)
   for skill in _DISPATCH_SKILLS:
-    yield root / "skills" / skill / "SKILL.md"
+    yield root / harness_plugins.skill_relpath(host, skill, "SKILL.md")
   yield from (root / "agents").glob("sdd_egm_synthesizer_*.md")
 
 
@@ -401,11 +412,11 @@ class WalkthroughQueueTest(unittest.TestCase):
     protocols = set()
     for host in ("antigravity", "claude-code", "codex"):
       plugin = harness_plugins.plugin_root(host)
-      for skill in ("sdd-egm-review", "sdd-egm-architect-review"):
+      for skill in ("review", "architect-review"):
         with self.subTest(host=host, skill=skill):
-          text = (plugin / "skills" / skill / "SKILL.md").read_text(
-              encoding="utf-8"
-          )
+          text = (
+              plugin / harness_plugins.skill_relpath(host, skill, "SKILL.md")
+          ).read_text(encoding="utf-8")
           self.assertNotIn("Sequential Walkthrough", text)
           self.assertNotIn("without buffering", text)
           self.assertNotIn("wait for its `TurnAcknowledgment`", text)
@@ -465,13 +476,14 @@ class ReviewDispatchTest(unittest.TestCase):
     """Every caller sends one route; heavy retries cannot drop the pair."""
     for host in ("claude-code", "codex"):
       plugin = harness_plugins.plugin_root(host)
-      dispatches = set()
+      dispatches_by_effort: Dict[str, set[str]] = {"high": set(), "medium": set()}
       for name in _DISPATCH_SKILLS:
-        path = plugin / "skills" / name / "SKILL.md"
+        expected_effort = "high" if name == "architect-review" else "medium"
+        path = plugin / harness_plugins.skill_relpath(host, name, "SKILL.md")
         with self.subTest(host=host, skill=name):
           text = path.read_text(encoding="utf-8")
           (guard,) = re.findall(r"\*\*Synthesizers only\*\*: (.*)$", text, re.M)
-          dispatches.add(guard)
+          dispatches_by_effort[expected_effort].add(guard)
           self.assertIn("exact current main model ID and active effort", guard)
           self.assertIn("both levels", guard)
           self.assertIn("If uncertain, stale or unsupported, inherit", guard)
@@ -483,12 +495,17 @@ class ReviewDispatchTest(unittest.TestCase):
           if host == "claude-code":
             self.assertIn("${CLAUDE_EFFORT}", guard)
             self.assertIn("`model: sonnet`, `effort: xhigh`", guard)
+            self.assertIn(f"HeavyRoute: restore opus {expected_effort}", guard)
           else:
             self.assertIn("tools.codex_settings__list({})", guard)
             self.assertIn("both listed model/effort pairs", guard)
             self.assertNotIn("codex_settings__update", text)
             self.assertIn("`reasoning_effort: xhigh`", guard)
-      self.assertEqual(len(dispatches), 1, host)
+            self.assertIn(
+                f"HeavyRoute: restore <id> {expected_effort}", guard
+            )
+      for effort_level, guards in dispatches_by_effort.items():
+        self.assertEqual(len(guards), 1, f"{host}/{effort_level}")
 
       for path in (plugin / "agents").glob("sdd_egm_synthesizer_*.md"):
         with self.subTest(host=host, agent=path.name):
@@ -508,14 +525,21 @@ class ReviewDispatchTest(unittest.TestCase):
   def test_heavy_rosters_match_the_inherited_reviewers(self) -> None:
     """No missing, duplicated or misclassified roles in either harness."""
     agents = harness_plugins.plugin_root("claude-code") / "agents"
-    expected = []
+    expected_claude = []
     for path in agents.glob("sdd_egm_*.md"):
       if not re.match(r"sdd_egm_(?:gb|gr|code_auditor)_", path.stem):
         continue
       fields, _, _ = _parse_agent_frontmatter(path.read_text(encoding="utf-8"))
       if fields["model"] == "inherit":
-        expected.append(path.stem)
-    self.assertEqual(len(expected), 13)
+        expected_claude.append(path.stem)
+    self.assertEqual(len(expected_claude), 13)
+    expected_by_host = {
+        "claude-code": expected_claude,
+        "codex": [
+            r for r in expected_claude if r not in _CODEX_LIGHTER_SECURITY_ROLES
+        ],
+    }
+    self.assertEqual(len(expected_by_host["codex"]), 11)
     for host in ("claude-code", "codex"):
       actual = []
       for path in (harness_plugins.plugin_root(host) / "agents").glob(
@@ -529,15 +553,20 @@ class ReviewDispatchTest(unittest.TestCase):
           for name in names:
             self.assertIn(name, roster)
             actual.append(name.replace("-", "_"))
-      self.assertCountEqual(actual, expected)
+      self.assertCountEqual(actual, expected_by_host[host])
 
 
 class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
   HARNESS = "claude-code"
 
   def test_fable_routing_leaves_the_main_model_unchanged(self) -> None:
-    """Only a confirmed Fable session selects the Opus Extra High tier."""
-    for path in _dispatch_files(self.plugin_root):
+    """Under Fable: Opus High for Architecture Review, Opus Medium elsewhere."""
+    for path in _dispatch_files(self.HARNESS):
+      is_arch = (
+          path.parent.name == "architect-review"
+          or path.name == "sdd_egm_synthesizer_architect.md"
+      )
+      expected_effort = "high" if is_arch else "medium"
       with self.subTest(caller=path.name, skill=path.parent.name):
         text = path.read_text(encoding="utf-8")
         header = text.split("---\n", 2)[1]
@@ -547,29 +576,38 @@ class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
           (rule,) = re.findall(r"^\*\*Synthesizers only\*\*: (.*)$", text, re.M)
           self.assertIn("Never change the main session", rule)
           self.assertIn("confirmed Fable session", rule)
-          self.assertIn("HeavyRoute: restore opus xhigh", rule)
+          self.assertIn(f"HeavyRoute: restore opus {expected_effort}", rule)
           self.assertIn("preserve its exact current ID and effort", rule)
           self.assertIn("never upgrade them to Opus", rule)
           self.assertNotIn("heavyroute: restore fable", rule.lower())
+          self.assertNotIn("restore opus xhigh", rule)
         else:
           self.assertIn("model: inherit", header)
           rules = text.split("<role>", 1)[0]
-          self.assertIn("HeavyRoute: restore opus xhigh", rules)
-          self.assertIn("`model: opus`, `effort: xhigh`", rules)
+          self.assertIn(f"HeavyRoute: restore opus {expected_effort}", rules)
+          self.assertIn(f"`model: opus`, `effort: {expected_effort}`", rules)
+          self.assertNotIn("restore opus xhigh", rules)
           self.assertIn("listed heavy reviewers only", rules)
           self.assertIn("Sonnet High role defaults", rules)
 
-  def test_direct_workers_and_rechecks_share_fable_routing(self) -> None:
-    """Include fresh workers on both tracks, never a second pending writer."""
-    build = self.plugin_root / "skills" / "sdd-egm-build"
+  def test_direct_implementers_share_fable_routing(self) -> None:
+    """Under Fable: Opus High for direct Red/Green implementers; no standalone auditors."""
+    build = self.plugin_root / harness_plugins.skill_relpath(
+        self.HARNESS, "build"
+    )
     text = (build / "SKILL.md").read_text(encoding="utf-8")
     (rule,) = re.findall(r"^\*\*Direct heavy launches\*\*: (.*)$", text, re.M)
     self.assertCountEqual(
         re.findall(r"`sdd-egm-([a-z-]+)`", rule),
-        ["red-implementer", "green-implementer", "code-auditor-general"],
+        [
+            "red-implementer",
+            "green-implementer",
+        ],
     )
-    self.assertIn("only under confirmed Fable", rule)
-    self.assertIn("`model: opus`, `effort: xhigh`", rule)
+    self.assertIn("under confirmed Fable", rule)
+    self.assertIn("`model: opus`, `effort: high`", rule)
+    self.assertNotIn("effort: medium", rule)
+    self.assertNotIn("effort: xhigh", rule)
     self.assertIn("Otherwise omit both fields", rule)
     self.assertIn("ambiguous delivery or a started write", rule)
     for track in ("procedural", "infra"):
@@ -580,11 +618,12 @@ class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
         self.assertIn(
             "Do not pass model overrides to `SendMessage`", instructions
         )
-        self.assertIn(
-            "`sdd-egm-code-auditor-general` alone per "
-            "**Direct heavy launches**",
-            instructions,
-        )
+        for auditor in (
+            "sdd-egm-code-auditor-general",
+            "sdd-egm-code-auditor-test-rigor",
+            "sdd-egm-code-auditor-test-fidelity",
+        ):
+          self.assertNotIn(auditor, instructions)
 
   def test_sonnet_effort_by_role(self) -> None:
     """Only Sonnet reviewers and document remediators set native effort."""
@@ -603,7 +642,7 @@ class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
           self.assertNotIn("effort", fields)
 
   def test_background_launch_is_not_a_final_reply(self) -> None:
-    for path in _dispatch_files(self.plugin_root):
+    for path in _dispatch_files(self.HARNESS):
       with self.subTest(caller=path.relative_to(self.plugin_root)):
         text = path.read_text(encoding="utf-8")
         self.assertIn("subagent_type", text)
@@ -617,12 +656,14 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
 
   def test_model_routing_matches_claude_roles_at_the_correct_hop(self) -> None:
     claude = harness_plugins.plugin_root("claude-code") / "agents"
-    expected = set()
+    expected_claude_sonnet = set()
     for path in claude.glob("*.md"):
       fields, _, _ = _parse_agent_frontmatter(path.read_text(encoding="utf-8"))
       if fields["model"] == "sonnet":
-        expected.add(path.stem)
-    self.assertEqual(len(expected), 18)
+        expected_claude_sonnet.add(path.stem)
+    self.assertEqual(len(expected_claude_sonnet), 18)
+    expected = expected_claude_sonnet | _CODEX_LIGHTER_SECURITY_ROLES
+    self.assertEqual(len(expected), 20)
     agents = self.plugin_root / "agents"
     lighter = []
     for path in agents.glob("sdd_egm_synthesizer_*.md"):
@@ -641,11 +682,12 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
       self.assertIn("`HeavyRoute: inherit` means omit `model`", text)
       self.assertIn("Only for these lighter roles", text)
       self.assertNotIn("list_agent_models", text)
-    self.assertEqual(len(lighter), 16)
+    self.assertEqual(len(lighter), 18)
     for skill in _DISPATCH_SKILLS:
-      text = (self.plugin_root / "skills" / skill / "SKILL.md").read_text(
-          encoding="utf-8"
-      )
+      text = (
+          self.plugin_root
+          / harness_plugins.skill_relpath(self.HARNESS, skill, "SKILL.md")
+      ).read_text(encoding="utf-8")
       (rule,) = re.findall(r"^\* \*\*Model tiers\*\*: (.*)$", text, re.M)
       self.assertIn("list_agent_models", rule)
       self.assertIn("LighterModel: <id>", rule)
@@ -655,7 +697,7 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
       self.assertIn("synthesizer preamble", rule)
       self.assertNotIn("reasoning_effort: high", text)
       remediators = re.findall(r"^\* \*\*Remediator\*\*: (.*)$", text, re.M)
-      if skill in ("sdd-egm-review", "sdd-egm-architect-review"):
+      if skill in ("review", "architect-review"):
         (effort,) = remediators
         self.assertIn("`reasoning_effort: xhigh`", effort)
         self.assertIn("`high` if supported", effort)
@@ -664,13 +706,41 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
         lighter.append(role)
       else:
         self.assertFalse(remediators)
-      if skill == "sdd-egm-build":
-        self.assertIn("Omit both `model` and `reasoning_effort`", text)
+      if skill == "build":
+        (direct,) = re.findall(
+            r"^\* \*\*Implementers\*\*: (.*)$", text, re.M
+        )
+        self.assertCountEqual(
+            re.findall(r"`(sdd_egm_\w+)`", direct),
+            [
+                "sdd_egm_red_implementer",
+                "sdd_egm_green_implementer",
+            ],
+        )
+        self.assertIn("under confirmed Astra", direct)
+        self.assertIn("`reasoning_effort: medium`", direct)
+        self.assertIn("omit `model`", direct)
+        self.assertIn("omit both `model` and `reasoning_effort`", direct)
+        build_dir = self.plugin_root / harness_plugins.skill_relpath(
+            self.HARNESS, "build"
+        )
+        for track in ("procedural", "infra"):
+          instructions = (build_dir / "references" / f"{track}.md").read_text(
+              encoding="utf-8"
+          )
+          self.assertIn("**Implementers**", instructions)
+          if track == "procedural":
+            for auditor in (
+                "sdd_egm_code_auditor_general",
+                "sdd_egm_code_auditor_test_rigor",
+                "sdd_egm_code_auditor_test_fidelity",
+            ):
+              self.assertNotIn(auditor, instructions)
     self.assertCountEqual(lighter, expected)
-    self.assertEqual(len({p.stem for p in agents.glob("*.md")} - expected), 19)
+    self.assertEqual(len({p.stem for p in agents.glob("*.md")} - expected), 17)
 
   def test_dispatch_preserves_isolation_and_matches_results(self) -> None:
-    for path in _dispatch_files(self.plugin_root):
+    for path in _dispatch_files(self.HARNESS):
       with self.subTest(caller=path.relative_to(self.plugin_root)):
         text = path.read_text(encoding="utf-8")
         for field in (
@@ -689,6 +759,10 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
 
   def test_setup_example_uses_current_agent_settings(self) -> None:
     readme = (self.plugin_root / "README.md").read_text(encoding="utf-8")
+    self.assertNotIn("Status (Experimental", readme)
+    self.assertIn(
+        "Codex plugins cannot configure subagent concurrency limits", readme
+    )
     example = readme.split("```toml\n", 1)[1].split("```", 1)[0]
     settings = tomllib.loads(example)["agents"]
     self.assertGreaterEqual(settings["max_concurrent_threads_per_session"], 5)

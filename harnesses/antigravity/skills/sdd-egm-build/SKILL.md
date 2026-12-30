@@ -14,7 +14,7 @@
 # limitations under the License.
 name: sdd-egm-build
 disable-model-invocation: true
-description: Automated test-driven code implementation engine. Converts approved design contracts (design.md) into native unit tests, writes the production code to make them pass, runs tests using local project build tools, and verifies test assertions and coverage.
+description: Write locked failing tests first, implement code to pass, and audit.
 ---
 
 # /sdd-egm-build: Red-Green TDD Engine & SHA-256 Test Lock
@@ -42,7 +42,7 @@ The `/sdd-egm-build` skill orchestrates the offline Red-Green Test-Driven Develo
    * Record `LOCK_DIGEST` from every `snapshot` and pass it via `--expected-digest` to `verify`; any digest mismatch is tampering.
 2. **Fix Delegation**:
    * The root orchestrator MUST NOT directly edit production or test files during triage remediation.
-   * The orchestrator MUST strictly delegate test fixes to `sdd_egm_red_implementer` (followed by a separate test checkpoint, required re-audit and baseline hash update) and production code fixes to `sdd_egm_green_implementer` (followed by test immutability check and native test run).
+   * The orchestrator MUST strictly delegate test fixes to `sdd_egm_red_implementer` (followed by a test checkpoint, any §Step 3.5/5.3 re-audit, and lock update) and production code fixes to `sdd_egm_green_implementer` (followed by test immutability check and native test run).
 3. **Bounded Native Execution & 32KB Log Bounding**:
    * All build, compilation, and test commands (`pytest`, `npm test`, `cargo test`, `go test ./...`) are executed with `CI=true` and `PYTHONUNBUFFERED=1` in a bounded loop (max 10 iterations).
    * Console outputs exceeding 32KB are clamped to first 16KB and last 16KB to prevent context saturation.
@@ -108,7 +108,7 @@ The `/sdd-egm-build` skill orchestrates the offline Red-Green Test-Driven Develo
 
 #### Track A: Procedural Tracks (`module`, `container_service`)
 1. **Test Rigor Audit & Remediation (Step 3.5)**:
-   * Execute §Step 3 of `"<plugin_root>/skills/sdd-egm-build/references/procedural.md"`: run delta-scoped `sdd_egm_synthesizer_test_audit`, escalate on `ESCALATE_SPEC_CONFLICT` (see `procedural.md` §Mid-Build Design Amendment), remediate `CHANGES_REQUESTED` via `sdd_egm_red_implementer`, checkpoint reports and repairs separately (Rule 9), and re-audit until `APPROVED`.
+   * Execute §Step 3 of `"<plugin_root>/skills/sdd-egm-build/references/procedural.md"`: run delta-scoped `sdd_egm_synthesizer_test_audit`, escalate on `ESCALATE_SPEC_CONFLICT` (see `procedural.md` §Mid-Build Design Amendment), remediate `CHANGES_REQUESTED` via `sdd_egm_red_implementer`, checkpoint reports and repairs separately (Rule 9), and re-audit per §Step 3.5 until `APPROVED` (do not auto-loop `APPROVED` Majors).
 2. **Present Confirmation 1 & STOP**:
    * Present interactive options in chat and wait for user response:
      - `1. Proceed to Green Phase (Recommended)`
@@ -128,7 +128,7 @@ The `/sdd-egm-build` skill orchestrates the offline Red-Green Test-Driven Develo
 1. **Green Implementation, Tampering Interception & Verification (`Step 4a` / `Step 4b`)**:
    * Execute §Step 4 of `"<plugin_root>/skills/sdd-egm-build/references/procedural.md"`: spawn `sdd_egm_green_implementer` (`green_worker_id`) and iterate `Step 4a` (unit tests, linters, `hadolint` on `container_service`) and `Step 4b` (live evals if enabled).
 2. **Orchestrator Impasse, Broken-Test Amendment (Step 4.5) & Tampering Interception**:
-   * On `IMPASSE_BROKEN_TEST`: if a test/eval bug is confirmed, unlock `.test_lock.json`, reuse `red_worker_id` per Rule 8, verify and checkpoint corrected tests, re-run Test Rigor audit until approved, checkpoint each report, then re-snapshot `.test_lock.json`. If unresolvable, halt immediately as `BLOCKED`.
+   * On `IMPASSE_BROKEN_TEST`: if a test/eval bug is confirmed, unlock `.test_lock.json`, reuse `red_worker_id` per Rule 8, verify and checkpoint corrected tests, re-audit per §Step 3.5 until approved, checkpoint any updated report, then re-snapshot `.test_lock.json`. If unresolvable, halt immediately as `BLOCKED`.
    * On `IMPASSE_SPEC_AMBIGUITY` (from Red or Green) or `ESCALATE_SPEC_CONFLICT` (from Test Audit): follow `procedural.md` §Mid-Build Design Amendment (halt without editing `design.md` first; redirect cross-cut or `architecture_brief.md` changes upstream; after explicit engineer approval of a cut-local amendment, update `design.md`, run `sdd_egm_concordance_lint.py`, re-compile/audit/re-lock only affected tests, and resume).
    * Run `python3 "<plugin_root>/scripts/sdd_egm_test_lock.py" verify <lock_args> --expected-digest <LOCK_DIGEST> --lock-file .test_lock.json`. On exit 1 (`TEST_LOCK_RESTORED` or digest mismatch), print diagnostic (and VCS diff stat if digest differs; list affected files on `RESTORE_INCOMPLETE`) and halt Green on Iteration 1 as `BLOCKED`.
    * Checkpoint verified Green production changes (Rule 9) before proceeding.
@@ -158,10 +158,10 @@ The `/sdd-egm-build` skill orchestrates the offline Red-Green Test-Driven Develo
    * Dispositions: `ACCEPTED`, `ACCEPTED (MODIFIED)`, `REJECTED` (with rationale), or `DEFERRED` (recorded, not fixed in this cut).
    * After the last decision, print the disposition table in chat and send all accepted fixes through one Strict Fix Delegation pass (item 3).
 3. **Fix Delegation (Additive Regression Tests, Fresh Green & Regression Guard)**:
-   * Existing-test fixes (editing/relaxing an existing assertion): run Step 4.5 (unlock `.test_lock.json` -> `sdd_egm_red_implementer` -> verify and checkpoint test repair -> Test Rigor re-audit -> checkpoint report -> snapshot `.test_lock.json`).
-   * Behavioral production fixes (new/changed logic, guards, state transitions, or parser branches): unlock `.test_lock.json` -> `sdd_egm_red_implementer` appends failing test(s) for both the failure case and a valid neighbor without editing existing tests -> verify True Red and zero edits to existing tests -> test-only regression checkpoint -> snapshot `.test_lock.json` (no Test Rigor re-audit when strictly additive). Skip Red for mechanical fixes (docstrings, renames, formatting, non-branching prompts).
+   * Locked-test weakening or rewrite (relaxing, removing, or rewriting a post-Green assertion, stub, or fixture): run Step 4.5 (unlock -> `sdd_egm_red_implementer` -> verify, checkpoint, §Step 3.5 re-audit, checkpoint any updated report, snapshot `.test_lock.json`).
+   * Additive or strictly strengthening test updates (appending failing regression test(s) for a behavioral fix—failure case + valid neighbor—or tightening assertions without weakening/removing any existing assertion or changing stubs/fixtures): unlock -> `sdd_egm_red_implementer` -> double-check Red's diff (True Red or full pass if test-only, and zero weakening) -> checkpoint -> snapshot `.test_lock.json` (no re-audit). Skip Red for mechanical production fixes (docstrings, renames, formatting, non-branching prompts).
    * Production implementation: spawn a **fresh** `sdd_egm_green_implementer` via `invoke_subagent` in one pass by default, or split into sequential dependency-grouped batches per `procedural.md` §Step 5.4 when it will not fit cleanly in one context window; then verify `.test_lock.json` (passing `--expected-digest <LOCK_DIGEST>`) -> full `Step 4a` `100%` pass -> `Step 4b` when enabled.
-   * Checkpoint the verified production repair before re-audit or confirmation.
+   * Checkpoint the verified production repair. On 0-Blocker fixes, double-check Green's diff yourself and proceed to Confirmation 3; if the round had any `🔴 Blocker`, re-run the full `sdd_egm_synthesizer_code_critic` swarm.
 4. **Confirmation 3 & STOP**:
    * Present options: `1. Proceed to Finalization (Recommended)`, `2. Re-run Code Critic Swarm`, `3. Re-run Native Tests`, `4. Run Final Full-Cut Sweep (optional; procedural.md §Step 5.3)`.
 
