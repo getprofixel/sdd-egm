@@ -32,7 +32,7 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 | :--- | :--- |
 | Describe the problem, who uses it, and what is **in** and **out** of scope. | Turns your answers into structured architectural briefs (`architecture_brief.md`) and subsystem designs (`design.md`). |
 | Pick between concrete trade-off options (each comes with a `(Recommended)` default). | Stress-tests the plan with independent **goldfish** critic agents that never saw the chat, catching missing edge cases early. |
-| Approve each drafting stage before moving on, and decide which goldfish findings to accept. | Writes failing tests first from the approved design, locks the tests, writes the code to pass them, and runs a 7-goldfish code & security check. |
+| Approve each drafting stage before moving on, and decide which goldfish findings to accept. | Writes failing tests first from the approved design (audited by 5 test goldfish), locks the tests, implements the code directly, tries the real software (browser/CLI/trials), and runs a 7-goldfish blind code & security check. |
 
 > [!TIP]
 > **Unsure where you are, what to run next, or how a skill works?** Run `/sdd-egm-guide` (with no arguments) at any time to see a progress table and the exact next command to copy and paste—or pass any plain-English question (for example, `/sdd-egm-guide "how does the plugin work?"` or `/sdd-egm-guide "when do I use review?"`) for an interactive explanation of the plugin and its skills.
@@ -49,8 +49,8 @@ This guide is for PMs, analysts, researchers, and anyone who wants a plain-Engli
 * **Stage Approval**: During drafting, the assistant pauses 3 times and shows you the draft. Reply **`Approved`** in chat to move forward; if you ask a question or suggest an edit, it updates that stage and waits again.
 * **Blocker (`🔴`) / Major (`🟡`) / Nit (`🟢`)**: Finding severities. Only `🔴 Blockers` require an explicit decision from you before advancing; `🟡 Majors` and `🟢 Nits` come with recommended defaults you can accept in bulk.
 * **Triage**: Choosing what to do with goldfish findings (`Accept`, `Accept, modified`, `Reject`, or `Defer`).
-* **Test Tier (`unit` / `linter` / `probe` / `eval`)**: How a requirement is checked—offline code tests (`unit`), formatting/type checks (`linter`), one-off file checks (`probe`), or live AI model tests (`eval`).
-* **Test Lock (`.test_lock.json`)**: A safety snapshot of the test files taken before the coding agent runs, ensuring the coding agent makes the code pass the tests rather than weakening the tests to pass.
+* **Test Tier (`unit` / `linter` / `probe` / `eval`)**: How a requirement is checked—offline code tests (`unit`), formatting/type checks (`linter`), hands-on real-environment checks (`probe`—run by the agent in a local browser/CLI or via a human trial checklist), or live AI model tests (`eval`).
+* **Test Lock (`.test_lock.json`)**: A SHA-256 snapshot of the test files taken before implementation begins, ensuring the Elephant makes the code pass the tests rather than silently editing or weakening tests to pass.
 
 ---
 
@@ -108,10 +108,10 @@ Once your subsystem has a reviewed `design.md` (for example, `docs/openspec/spec
 
 `/sdd-egm-build` works straight from the approved `design.md` and builds and verifies the software across three phases, pausing at **3 confirmation checkpoints**:
 
-![Red, Green, and Review workflow in /sdd-egm-build](assets/diagrams/build-red-green.png)
+![Red tests, locked implementation with practical verification, and blind code review in /sdd-egm-build](assets/diagrams/build-red-green.png)
 
-1. **Checkpoint 1 (`Proceed to Green Phase`)**: Failing tests have been written and checked by 4 test goldfish. Select **`1. Proceed to Green Phase (Recommended)`** to lock the tests and let the coding agent build the implementation.
-2. **Checkpoint 2 (`Proceed to Code Critic Swarm`)**: All tests pass. Select **`1. Proceed to Code Critic Swarm (Recommended)`** to run the 7 security, resilience, defect, and authenticity goldfish—making sure the coding agent didn't take shortcuts just to make the tests pass. *(If your project includes live AI evaluations and you don't have an API key set up yet, choose **`Skip Live LLM Evaluations (EVAL_PENDING)`** at the start of the run—you can re-run `/sdd-egm-build` later once you have credentials.)*
+1. **Checkpoint 1 (`Proceed to Implementation & Practical Verification`)**: The Elephant has sketched a brief working build plan, and failing tests have been written by Red and checked by 5 test goldfish (including Practical Verification). Select **`1. Proceed to Implementation & Practical Verification (Recommended)`** to SHA-256 lock the tests and implement the code.
+2. **Checkpoint 2 (`Proceed to Code Critic Swarm`)**: All locked tests pass and the Elephant has tried the real software (inspecting screenshots, CLI output, or producing a human trial checklist) and printed a **Practical Verification Log**. Select **`1. Proceed to Code Critic Swarm (Recommended)`** to run the 7 blind security, resilience, defect, and authenticity goldfish—making sure no shortcuts were taken just to make tests pass. *(If your project includes live AI evaluations and you don't have an API key set up yet, choose **`Skip Live LLM Evaluations (EVAL_PENDING)`** at the start of the run—you can re-run `/sdd-egm-build` later once you have credentials.)*
 3. **Checkpoint 3 (`Proceed to Finalization`)**: After triaging any code review findings, select **`1. Proceed to Finalization (Recommended)`**. Verified deliverables are checked off (`[x]`) in the Deliverable Status table of `design.md`.
 
 ### Step 5: Move to the Next Subsystem

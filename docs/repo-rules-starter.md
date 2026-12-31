@@ -27,7 +27,7 @@
 ## 1. How the Build Uses the Rules
 
 * **The default rules**: SDD-EGM carries one set of default rules (Section 2). The build hands them to the test writer and the code writer with their task, and to the two goldfish that check style (Test Maintainability and Contract & Readability). No agent has style rules of its own.
-* **Your rules file**: the build also looks for `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md` at the repository root and in any folder between the root and the code being built (for example a subproject in a monorepo). It passes what it finds to the two writers, the 4 test goldfish, and the 7 code goldfish.
+* **Your rules file**: the build also looks for `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md` at the repository root and in any folder between the root and the code being built (for example a subproject in a monorepo). It passes what it finds to the test writer, the Elephant implementing production code, the 5 test goldfish, and the 7 code goldfish.
 * **What wins**: `design.md` wins over every rules file. Your rules file wins over the defaults wherever the two differ, whether it is stricter or looser. Where your file is silent, the defaults apply: to switch a default off, say so in your file (for example, "Private helpers need no doc comment").
 * **Without a rules file**: the defaults apply as they are. Nothing is written into your repository.
 * **Standalone audits**: `/sdd-egm-code-audit` and `/sdd-egm-test-audit` use the defaults and your rules file in the same way.
