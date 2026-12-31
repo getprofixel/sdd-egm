@@ -189,6 +189,8 @@ Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<su
 
 **Design Altitude & No Sample Code**: Express all behavior in `design.md` as declarative contracts—plain prose, tables, CLI flag specs, public function signatures, wire/data/config schemas, exit codes, system invariants, and Mermaid architecture diagrams. **Do not include sample or implementation code** in `design.md` (no multi-line Python/Go/TypeScript/bash function bodies, no private `_helper` signatures or implementations, no raw multi-line SQL query implementations, and no sprawling branch-by-branch defensive validation matrices for routine errors such as malformed JSON, unknown keys, or unreadable files—pin the schema and state a single concise fail-closed rule instead).
 
+**Separate concerns.** Describe the user's actions and visible outcomes independently of the framework, language or transport. Would this journey still be true if those changed? Group behavioral guarantees, component responsibilities, data models and public interfaces separately. Keep precise wire details in the interface contract, not the journey. Omit private mechanics.
+
 ### Stage 1: Problem Statement & Goals
 
 * **Content**:
