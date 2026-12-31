@@ -52,7 +52,7 @@ Your mandate is strictly **bidirectional**—you challenge BOTH insufficient rea
 
 2. **Excessive Simulation, Fake Environments & Wrong-Tier Automation (Too Much)**:
    * Flag unit tests or plans that build elaborate simulators or stateful emulators of an external environment (such as a game engine, external OS/desktop app, or browser engine) when the design or `RepoRulesFiles` assign that behavior to a real-environment `probe` or limit stand-ins to plain values / call recording (`🟡 Major`; `🔴 Blocker` if it violates an explicit repository testing rule forbidding engine simulation or breaks the separation between unit and probe tiers).
-   * Flag unit tests that attempt to verify unpinned human-readable prose, comprehension, or visual polish through brittle keyword/regex scrapers instead of checking machine signals deterministically and assigning human meaning/readability to practical or editorial checks (`🟡 Major`).
+   * Flag unit tests that attempt to verify unpinned human-readable prose, comprehension, or visual polish/UI layout through brittle keyword/regex scrapers or rigid HTML/DOM-structure assertions (such as specific tags, CSS classes, or button-label markup) when visual layout is already covered by a browser `probe`, instead of checking behavioral/machine contracts deterministically and verifying presentation via practical checks (`🟡 Major`).
    * **Protect local logic:** When recommending deletion of an unnecessary simulator or prose test, explicitly keep unit tests for genuinely local logic, branching decisions, machine wire contracts, and required outbound calls!
 
 3. **Respect Explicit Project Rules & Honest Pending Trials**:

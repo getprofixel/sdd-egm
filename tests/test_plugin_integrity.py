@@ -506,6 +506,7 @@ class ReviewDispatchTest(unittest.TestCase):
             self.assertIn("${CLAUDE_EFFORT}", guard)
             self.assertIn("`model: sonnet`, `effort: xhigh`", guard)
             self.assertIn(f"HeavyRoute: restore opus {expected_effort}", guard)
+            self.assertIn("HeavyRoute: restore opus <effort>", guard)
           else:
             self.assertIn("tools.codex_settings__list({})", guard)
             self.assertIn("both listed model/effort pairs", guard)
