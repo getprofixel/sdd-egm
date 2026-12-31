@@ -170,7 +170,7 @@ Orchestrated by `sdd_egm_synthesizer_review` and remediated by `sdd_egm_remediat
 
 ---
 
-### 2.3 Test Rigor Swarm (`4` Goldfish — `/sdd-egm-build` & `/sdd-egm-test-audit`)
+### 2.3 Test Rigor Swarm (`5` Goldfish — `/sdd-egm-build` & `/sdd-egm-test-audit`)
 
 Orchestrated by `sdd_egm_synthesizer_test_audit` before test files are locked:
 
@@ -180,6 +180,7 @@ Orchestrated by `sdd_egm_synthesizer_test_audit` before test files are locked:
 | **Test Fidelity** (`sdd_egm_code_auditor_test_fidelity`) | `inherit` | Confirms unit tests invoke real production artifacts (no SUT bypasses or prompt scraping), checks fake/stub/mock contract fidelity and cross-test state isolation, and flags over-strict change-detector expectations. | Tests that bypass or never call the real SUT, scrape Markdown prompts, import sibling tests, leak module/process state across tests, use permissive/premature-logging stubs, or reject compliant code. |
 | **Test Maintainability** (`sdd_egm_code_auditor_test_maintainability`) | Lighter | Hand-rolled DSL/regex parsers or brittle prose stdout scrapers in tests, duplicated inline eval validators, and breaches of the rules for test shape, names, and doc comments (the defaults and the repository's rules file). | Never (`🟡 Major` ceiling). |
 | **Eval Rigor** (`sdd_egm_code_auditor_eval_rigor`)<br>*(Runs when `eval` suites exist)* | `inherit` | Verifies `tests/eval/` runs the real prompts/agent on current SDKs/models, records tool calls when required, and enforces rubric thresholds. | Evals that mock the LLM, call shut-down models/APIs, or omit the declared tool-call recorder or judge rubric. |
+| **Practical Verification** (`sdd_egm_code_auditor_practical_verification`) | Lighter | Bidirectional audit of the working build plan and test strategy: catches missing real-environment trials for human-facing cuts AND excessive fake-environment simulators or brittle prose automation. | Claiming an unrun live/human check passed, dropping a design-mandated practical check, or building a forbidden environment simulator. |
 
 ---
 
@@ -207,9 +208,9 @@ Each plugin packages **8 user-facing skills** and **37 subagents** (on Antigravi
 | :--- | :--- | :--- |
 | **Architecture Goldfish** | 10 | `sdd_egm_gb_yagni`, `sdd_egm_gb_algorithm`, `sdd_egm_gb_subsystem_dag`, `sdd_egm_gb_economics`, `sdd_egm_gb_migration`, `sdd_egm_gb_sre`, `sdd_egm_gb_packaging`, `sdd_egm_gb_security`, `sdd_egm_gb_infrastructure`, `sdd_egm_gb_agentic_safety` |
 | **Design Goldfish** | 8 | `sdd_egm_gr_zoom_out`, `sdd_egm_gr_comprehension`, `sdd_egm_gr_boundary`, `sdd_egm_gr_hostile_critic`, `sdd_egm_gr_codebase_details`, `sdd_egm_gr_implementation_readiness`, `sdd_egm_gr_operability`, `sdd_egm_gr_conciseness` |
-| **Test & Code Goldfish** | 11 | `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_test_fidelity`, `sdd_egm_code_auditor_test_maintainability`, `sdd_egm_code_auditor_contract_readability`, `sdd_egm_code_auditor_eval_rigor`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_prompt_governance` |
+| **Test & Code Goldfish** | 12 | `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_practical_verification`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_test_fidelity`, `sdd_egm_code_auditor_test_maintainability`, `sdd_egm_code_auditor_contract_readability`, `sdd_egm_code_auditor_eval_rigor`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_prompt_governance` |
 | **Synthesizers** | 4 | `sdd_egm_synthesizer_architect`, `sdd_egm_synthesizer_review`, `sdd_egm_synthesizer_code_critic`, `sdd_egm_synthesizer_test_audit` |
-| **Implementers** | 2 | `sdd_egm_red_implementer`, `sdd_egm_green_implementer` |
+| **Implementers** | 1 | `sdd_egm_red_implementer` |
 | **Remediators** | 2 | `sdd_egm_remediator_architect`, `sdd_egm_remediator_design` |
 
 ### Validating Plugin Edits

@@ -135,7 +135,7 @@ class _ValidateAgentFrontmatterTests:
 
   def test_other_agents_need_no_tools_key(self) -> None:
     errors = self.lint.validate_agent_frontmatter(
-        _agent(""), "sdd_egm_green_implementer"
+        _agent(""), "sdd_egm_red_implementer"
     )
     self.assertEqual(errors, [])
 
