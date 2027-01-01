@@ -247,12 +247,22 @@ class _PluginIntegrityTests:
           f"{path.parent.name}/SKILL.md size {raw_bytes} > {cap}",
       )
 
-  def test_green_implementer_hides_test_lock_command(self) -> None:
-    green_text = (
-        self.plugin_root / "agents" / "sdd_egm_green_implementer.md"
-    ).read_text(encoding="utf-8")
-    self.assertNotIn("sdd_egm_test_lock", green_text)
-    self.assertNotIn("--lock-file", green_text)
+  def test_green_implementer_removed_and_practical_verification_present(self) -> None:
+    self.assertFalse(
+        (self.plugin_root / "agents" / "sdd_egm_green_implementer.md").exists()
+    )
+    self.assertTrue(
+        (
+            self.plugin_root
+            / "agents"
+            / "sdd_egm_code_auditor_practical_verification.md"
+        ).is_file()
+    )
+    refs_dir = (
+        self.plugin_root
+        / harness_plugins.skill_relpath(self.HARNESS, "build", "references")
+    )
+    self.assertTrue((refs_dir / "practical-verification.md").is_file())
 
   def test_cross_references_exist(self) -> None:
     known_agents = {p.stem for p in (self.plugin_root / "agents").glob("*.md")}
@@ -496,6 +506,7 @@ class ReviewDispatchTest(unittest.TestCase):
             self.assertIn("${CLAUDE_EFFORT}", guard)
             self.assertIn("`model: sonnet`, `effort: xhigh`", guard)
             self.assertIn(f"HeavyRoute: restore opus {expected_effort}", guard)
+            self.assertIn("HeavyRoute: restore opus <effort>", guard)
           else:
             self.assertIn("tools.codex_settings__list({})", guard)
             self.assertIn("both listed model/effort pairs", guard)
@@ -591,7 +602,7 @@ class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
           self.assertIn("Sonnet High role defaults", rules)
 
   def test_direct_implementers_share_fable_routing(self) -> None:
-    """Under Fable: Opus High for direct Red/Green implementers; no standalone auditors."""
+    """Under Fable: Opus High for direct Red implementer; no standalone auditors."""
     build = self.plugin_root / harness_plugins.skill_relpath(
         self.HARNESS, "build"
     )
@@ -601,7 +612,6 @@ class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
         re.findall(r"`sdd-egm-([a-z-]+)`", rule),
         [
             "red-implementer",
-            "green-implementer",
         ],
     )
     self.assertIn("under confirmed Fable", rule)
@@ -610,20 +620,19 @@ class ClaudeCodeIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
     self.assertNotIn("effort: xhigh", rule)
     self.assertIn("Otherwise omit both fields", rule)
     self.assertIn("ambiguous delivery or a started write", rule)
-    for track in ("procedural", "infra"):
-      reference = build / "references" / f"{track}.md"
-      instructions = reference.read_text(encoding="utf-8")
-      self.assertIn("**Direct heavy launches**", instructions)
-      if track == "procedural":
-        self.assertIn(
-            "Do not pass model overrides to `SendMessage`", instructions
-        )
-        for auditor in (
-            "sdd-egm-code-auditor-general",
-            "sdd-egm-code-auditor-test-rigor",
-            "sdd-egm-code-auditor-test-fidelity",
-        ):
-          self.assertNotIn(auditor, instructions)
+    instructions = (build / "references" / "procedural.md").read_text(
+        encoding="utf-8"
+    )
+    self.assertIn("**Direct heavy launches**", instructions)
+    self.assertIn(
+        "Do not pass model overrides to `SendMessage`", instructions
+    )
+    for auditor in (
+        "sdd-egm-code-auditor-general",
+        "sdd-egm-code-auditor-test-rigor",
+        "sdd-egm-code-auditor-test-fidelity",
+    ):
+      self.assertNotIn(auditor, instructions)
 
   def test_sonnet_effort_by_role(self) -> None:
     """Only Sonnet reviewers and document remediators set native effort."""
@@ -661,9 +670,9 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
       fields, _, _ = _parse_agent_frontmatter(path.read_text(encoding="utf-8"))
       if fields["model"] == "sonnet":
         expected_claude_sonnet.add(path.stem)
-    self.assertEqual(len(expected_claude_sonnet), 18)
+    self.assertEqual(len(expected_claude_sonnet), 19)
     expected = expected_claude_sonnet | _CODEX_LIGHTER_SECURITY_ROLES
-    self.assertEqual(len(expected), 20)
+    self.assertEqual(len(expected), 21)
     agents = self.plugin_root / "agents"
     lighter = []
     for path in agents.glob("sdd_egm_synthesizer_*.md"):
@@ -682,7 +691,7 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
       self.assertIn("`HeavyRoute: inherit` means omit `model`", text)
       self.assertIn("Only for these lighter roles", text)
       self.assertNotIn("list_agent_models", text)
-    self.assertEqual(len(lighter), 18)
+    self.assertEqual(len(lighter), 19)
     for skill in _DISPATCH_SKILLS:
       text = (
           self.plugin_root
@@ -714,7 +723,6 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
             re.findall(r"`(sdd_egm_\w+)`", direct),
             [
                 "sdd_egm_red_implementer",
-                "sdd_egm_green_implementer",
             ],
         )
         self.assertIn("under confirmed Astra", direct)
@@ -724,20 +732,18 @@ class CodexIntegrityTest(_PluginIntegrityTests, unittest.TestCase):
         build_dir = self.plugin_root / harness_plugins.skill_relpath(
             self.HARNESS, "build"
         )
-        for track in ("procedural", "infra"):
-          instructions = (build_dir / "references" / f"{track}.md").read_text(
-              encoding="utf-8"
-          )
-          self.assertIn("**Implementers**", instructions)
-          if track == "procedural":
-            for auditor in (
-                "sdd_egm_code_auditor_general",
-                "sdd_egm_code_auditor_test_rigor",
-                "sdd_egm_code_auditor_test_fidelity",
-            ):
-              self.assertNotIn(auditor, instructions)
+        instructions = (build_dir / "references" / "procedural.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("**Implementers**", instructions)
+        for auditor in (
+            "sdd_egm_code_auditor_general",
+            "sdd_egm_code_auditor_test_rigor",
+            "sdd_egm_code_auditor_test_fidelity",
+        ):
+          self.assertNotIn(auditor, instructions)
     self.assertCountEqual(lighter, expected)
-    self.assertEqual(len({p.stem for p in agents.glob("*.md")} - expected), 17)
+    self.assertEqual(len({p.stem for p in agents.glob("*.md")} - expected), 16)
 
   def test_dispatch_preserves_isolation_and_matches_results(self) -> None:
     for path in _dispatch_files(self.HARNESS):

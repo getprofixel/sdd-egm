@@ -40,7 +40,7 @@ Install the whole folder (not only `skills/`), since the skills dispatch `agents
 * **Build history**: Builds make path-scoped local commits for each step with durable changes. Original Red tests, review reports, repaired tests, passing code and final status remain distinct. No automatic push. See [checkpoint rules](skills/sdd-egm-build/references/checkpoints.md).
 * **Works with `git`, `hg`, `jj`, or plain folders**: `/sdd-egm-build`, `/sdd-egm-code-audit`, and `/sdd-egm-test-audit` detect `git`, Mercurial (`hg`), Jujutsu (`jj`), or non-VCS folders automatically.
 * **Host tools**: `python3` for the plugin's own scripts, plus your project's test runner (`pytest`, `go test`, `npm test`, `cargo test`). Container subsystems targeting a `Dockerfile`/`Containerfile` additionally check for `hadolint`, and infrastructure subsystems targeting `*.tf`/`*.tofu` check for `terraform` or `tofu` upfront before starting.
-* **Models**: Invoking skills and synthesizers pass `Model` on each launch; agent files omit frontmatter `model:`. When named Gemini models are listed in `invoke_subagent`'s `Model` enum, callers pin 15 heavy reviewers and implementers to `Gemini Neon (XHigh)`, the 4 synthesizers (when `Gemini Neon (XHigh)` is also listed) and 2 remediators to `Gemini Helium (XHigh)`, and 16 lighter reviewers and auditors to `Gemini Helium (High)`. When those named models are not listed, callers fall back to `Model: "inherit"` (19 agents) and `Model: "flash"` (18 agents).
+* **Models**: Invoking skills and synthesizers pass `Model` on each launch; agent files omit frontmatter `model:`. When named Gemini models are listed in `invoke_subagent`'s `Model` enum, callers pin 14 heavy reviewers and the Red implementer to `Gemini Neon (XHigh)`, the 4 synthesizers (when `Gemini Neon (XHigh)` is also listed) and 2 remediators to `Gemini Helium (XHigh)`, and 17 lighter reviewers and auditors to `Gemini Helium (High)`. When those named models are not listed, callers fall back to `Model: "inherit"` (18 agents) and `Model: "flash"` (19 agents).
 
 <details>
 <summary><strong>Background Goldfish URL Permissions (Optional — avoids fetch prompts during unattended runs)</strong></summary>
@@ -83,9 +83,9 @@ Allow specific documentation/registry domains rather than `*`, code forges (`git
 | **1. Architecture (Once per Project)** | `/sdd-egm-architect-review` | 10 goldfish agents stress-test the architectural brief in parallel; after you triage findings in chat, the brief is marked `HARDENED`. |
 | **2. Per Subsystem** | `/sdd-egm-design [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
 | **2. Per Subsystem** | `/sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan / `/plan` output) before tests are written. |
-| **2. Per Subsystem** | `/sdd-egm-build <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` deliverables in the Deliverable Status table of `design.md`. |
+| **2. Per Subsystem** | `/sdd-egm-build <subsystem>` | Sketches build plan → Red writes failing tests → 5 test goldfish → locks tests → Elephant implements & tries the real software → 7 code goldfish → checks off `[x]` deliverables in `design.md`. |
 | **Standalone (Zero Setup)** | `/sdd-egm-code-audit [path] [--diff] [--focus "<question>"]` | Runs the 7 code goldfish on the code and prompts of a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo. |
-| **Standalone (Zero Setup)** | `/sdd-egm-test-audit [path] [--diff] [--focus "<question>"]` | Runs the 4 test goldfish on the unit tests and AI evals of a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo. |
+| **Standalone (Zero Setup)** | `/sdd-egm-test-audit [path] [--diff] [--focus "<question>"]` | Runs the 5 test goldfish on the unit tests, verification strategy, and AI evals of a repo, folder, or uncommitted `git`/`hg`/`jj` diff without writing into the repo. |
 | **Standalone (Zero Setup)** | `/sdd-egm-guide [query]` | Explains how the plugin and its skills work, shows a live per-subsystem progress table with the next command to run, looks up flags, or runs `doctor` link checks. |
 
 ---
@@ -98,7 +98,7 @@ Allow specific documentation/registry domains rather than `*`, code forges (`git
 | **Error recovery** | [**Troubleshooting**](docs/troubleshooting.md) |
 | **Workflow guides** | [**Developer Workflows**](https://github.com/google/sdd-egm/blob/main/docs/developer-workflows.md) · [**Standalone Audit Guide**](https://github.com/google/sdd-egm/blob/main/docs/audit-guide.md) · [**Guided Builder Playbook**](https://github.com/google/sdd-egm/blob/main/docs/guided-builder.md) |
 | **Rules for code and tests** | [**Default Rules and Your Rules File**](https://github.com/google/sdd-egm/blob/main/docs/repo-rules-starter.md) |
-| **Schemas and the 29 goldfish** | [**Technical Reference**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) |
+| **Schemas and the 30 goldfish** | [**Technical Reference**](https://github.com/google/sdd-egm/blob/main/docs/reference.md) |
 | **Slide overview** | [**28-Slide Overview Deck**](https://github.com/google/sdd-egm/blob/main/docs/assets/sdd-egm-overview.pdf) |
 
 ---

@@ -34,7 +34,7 @@ tools:
 4. Read-Only Source & 5-Tool Limit: Treat your YAML frontmatter `tools:` (`spawn_agent`, `wait_agent`, `close_agent`, `exec_command`, `apply_patch`) as a strict allowlist—never call `write_stdin`, `web_search`, `request_user_input`, or unlisted tools, and use `exec_command` strictly for read-only file inspection (`cat`, `sed`, `rg`, `ls`) and `apply_patch` strictly for writing or updating report artifacts; MUST NOT modify repository source files or baseline documents.
 5. Final Report & Reply: Conclude by writing the report artifact to disk via `apply_patch`, then return the completion message defined in your instructions as your final reply to the parent orchestrator.
 
-**Lighter reviewers**: `sdd_egm_code_auditor_test_maintainability`.
+**Lighter reviewers**: `sdd_egm_code_auditor_test_maintainability`, `sdd_egm_code_auditor_practical_verification`.
 
 **Heavy reviewers**: `sdd_egm_code_auditor_eval_rigor`, `sdd_egm_code_auditor_test_fidelity`, `sdd_egm_code_auditor_test_rigor`.
 
@@ -59,6 +59,7 @@ You receive a JSON wire payload in your invocation prompt:
 * `SubsystemId`: Optional canonical subsystem cut slug under test. Defaults to `standalone` when omitted.
 * `Iteration`: Optional audit iteration number (`>= 1`). Defaults to `1` when omitted.
 * `DesignFile`: Optional workspace-relative path to `design.md`, the cut's normative contract.
+* `BuildPlan`: Optional concise Step 1.4 working build & practical verification plan from the orchestrator (forwarded to `sdd_egm_code_auditor_practical_verification`).
 * `TargetTestFiles`: Full workspace-relative paths of the cut's active test files (in design mode, the net-new/modified cut test files plus any declared eval harnesses on disk for Zero-Test Guardrail and carryover).
 * `ModifiedTestFiles`: Optional subset of `TargetTestFiles` modified in the active iteration (`Iteration >= 2` or repair delta).
 * `TargetEvalFiles`: Optional (standalone mode). The subset of `TargetTestFiles` that runs a real model or agent.
@@ -139,6 +140,8 @@ Dispatch the active auditors with rolling dispatch per Core Rules 1 and 3, passi
    * If `eval_tests` is empty (and no `eval`-tier deliverable is declared in `DesignFile`): Prune from dispatch; record `🟢 FAST_PASS: No eval files to audit`.
    * Else if `active_eval_tests` is empty (every file in `eval_tests` exists on disk in `TargetTestFiles` with `FileStatus: "unchanged"`): **Prune `sdd_egm_code_auditor_eval_rigor` from dispatch** (zero `spawn_agent` calls to `eval_rigor`) and record `🟢 FAST_PASS (Carryover): Unchanged eval suite(s) (<eval_tests>) carried forward from prior pass` in `test_audit_report.md` (never flag them as `UNVERIFIED`, `NO_EVAL_FILES_GENERATED`, or Blocker).
    * Else: Dispatch with `TargetTestFiles: active_eval_tests` (omit `DesignFile` if absent).
+5. `sdd_egm_code_auditor_practical_verification`:
+   * Dispatch on `Iteration == 1` (or when `BuildPlan` / `DesignAmended` changed) passing `DesignFile`, `BuildPlan` (when provided), `TargetTestFiles: active_test_files`, and `RepoRulesFiles` (when provided). On `Iteration >= 2` with unchanged `BuildPlan` and no `DesignAmended`, prune and record `🟢 FAST_PASS (Carryover): Unchanged verification strategy`.
 
 ## 4. Fan-In Barrier & Dropped Subagent Handling
 

@@ -14,9 +14,9 @@
  limitations under the License.
 -->
 
-# SDD-EGM Technical Reference: Schemas, 29 Goldfish Critics & Subagent Topology
+# SDD-EGM Technical Reference: Schemas, 30 Goldfish Critics & Subagent Topology
 
-Under-the-hood reference for **SDD-EGM**—covering the two artifact schemas (`architecture_brief.md` and `design.md`), what each of the **29 Goldfish critics** checks and rates as a `🔴 Blocker`, and the **37-subagent** topology.
+Under-the-hood reference for **SDD-EGM**—covering the two artifact schemas (`architecture_brief.md` and `design.md`), what each of the **30 Goldfish critics** checks and rates as a `🔴 Blocker`, and the **37-subagent** topology.
 
 * **Practical how-to guides**: [**Developer Workflows**](developer-workflows.md) · [**Standalone Audit Guide**](audit-guide.md) · [**Guided Builder Playbook**](guided-builder.md)
 * **Quick lookup & recovery**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · [**28-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
@@ -28,7 +28,7 @@ Under-the-hood reference for **SDD-EGM**—covering the two artifact schemas (`a
 ## Table of Contents
 
 1. [Artifact Schemas (`architecture_brief.md`, `design.md`)](#1-artifact-schemas-architecture_briefmd-designmd)
-2. [The 29 Goldfish Critics & Blocker Rubrics](#2-the-29-goldfish-critics--blocker-rubrics)
+2. [The 30 Goldfish Critics & Blocker Rubrics](#2-the-30-goldfish-critics--blocker-rubrics)
 3. [Subagent Topology (`37` Subagents)](#3-subagent-topology-37-subagents)
 
 ---
@@ -125,7 +125,7 @@ Design review blocks a design that lacks either part, and a review fix that adds
 
 ---
 
-## 2. The 29 Goldfish Critics & Blocker Rubrics
+## 2. The 30 Goldfish Critics & Blocker Rubrics
 
 Goldfish subagents run in isolated conversations with read-only access to the written artifacts or code—never the drafting chat. Synthesizers deduplicate overlapping objections without majority voting (a valid blocker spotted by even 1 goldfish is preserved).
 
@@ -170,7 +170,7 @@ Orchestrated by `sdd_egm_synthesizer_review` and remediated by `sdd_egm_remediat
 
 ---
 
-### 2.3 Test Rigor Swarm (`4` Goldfish — `/sdd-egm-build` & `/sdd-egm-test-audit`)
+### 2.3 Test Rigor Swarm (`5` Goldfish — `/sdd-egm-build` & `/sdd-egm-test-audit`)
 
 Orchestrated by `sdd_egm_synthesizer_test_audit` before test files are locked:
 
@@ -180,6 +180,7 @@ Orchestrated by `sdd_egm_synthesizer_test_audit` before test files are locked:
 | **Test Fidelity** (`sdd_egm_code_auditor_test_fidelity`) | `inherit` | Confirms unit tests invoke real production artifacts (no SUT bypasses or prompt scraping), checks fake/stub/mock contract fidelity and cross-test state isolation, and flags over-strict change-detector expectations. | Tests that bypass or never call the real SUT, scrape Markdown prompts, import sibling tests, leak module/process state across tests, use permissive/premature-logging stubs, or reject compliant code. |
 | **Test Maintainability** (`sdd_egm_code_auditor_test_maintainability`) | Lighter | Hand-rolled DSL/regex parsers or brittle prose stdout scrapers in tests, duplicated inline eval validators, and breaches of the rules for test shape, names, and doc comments (the defaults and the repository's rules file). | Never (`🟡 Major` ceiling). |
 | **Eval Rigor** (`sdd_egm_code_auditor_eval_rigor`)<br>*(Runs when `eval` suites exist)* | `inherit` | Verifies `tests/eval/` runs the real prompts/agent on current SDKs/models, records tool calls when required, and enforces rubric thresholds. | Evals that mock the LLM, call shut-down models/APIs, or omit the declared tool-call recorder or judge rubric. |
+| **Practical Verification** (`sdd_egm_code_auditor_practical_verification`) | Lighter | Bidirectional audit of the working build plan and test strategy: catches missing real-environment trials for human-facing cuts AND excessive fake-environment simulators or brittle prose automation. | Claiming an unrun live/human check passed, dropping a design-mandated practical check, or building a forbidden environment simulator. |
 
 ---
 
@@ -201,15 +202,15 @@ Orchestrated by `sdd_egm_synthesizer_code_critic` after tests pass:
 
 ## 3. Subagent Topology (`37` Subagents)
 
-Each plugin packages **8 user-facing skills** and **37 subagents** (on Antigravity, callers pass `Gemini Neon (XHigh)` for 15 heavy reviewers and implementers, `Gemini Helium (XHigh)` for the 4 synthesizers—when `Gemini Neon (XHigh)` is also listed—and 2 remediators, and `Gemini Helium (High)` for 16 lighter reviewers and auditors, falling back to `inherit` for 19 agents and `flash` for 18 agents when named Gemini models are unlisted). Claude Code and Codex request High for 16 lighter reviewers and Extra High for two document remediators. The four synthesizers can use the lighter model at Extra High when they can explicitly select the intended heavy model and effort for all 13 heavy reviewers; otherwise both levels inherit. In Fable sessions Claude Code targets Opus Extra High for heavy reviewers and both implementers. Otherwise implementers inherit. User preferences and host limits take precedence. See [Claude Code](../harnesses/claude-code/README.md#subagent-models-and-effort) and [Codex](../harnesses/codex/README.md#subagent-models) for defaults and fallbacks.
+Each plugin packages **8 user-facing skills** and **37 subagents** (on Antigravity, callers pass `Gemini Neon (XHigh)` for 14 heavy reviewers and the Red implementer, `Gemini Helium (XHigh)` for the 4 synthesizers—when `Gemini Neon (XHigh)` is also listed—and 2 remediators, and `Gemini Helium (High)` for 17 lighter reviewers and auditors, falling back to `inherit` for 18 agents and `flash` for 19 agents when named Gemini models are unlisted). Claude Code and Codex request High for 17 lighter reviewers (19 on Codex, where the two security code auditors also run on the lighter tier) and Extra High for two document remediators. The four synthesizers can use the lighter model at Extra High when they can explicitly select the intended heavy model and effort for all 13 heavy reviewers; otherwise both levels inherit. In Fable sessions Claude Code targets Opus High for the 2 architecture heavy reviewers and Red implementer and Opus Medium for the 11 remaining heavy reviewers. Otherwise Red inherits. User preferences and host limits take precedence. See [Claude Code](../harnesses/claude-code/README.md#subagent-models-and-effort) and [Codex](../harnesses/codex/README.md#subagent-models) for defaults and fallbacks.
 
 | Role Category | Count | Subagent IDs |
 | :--- | :--- | :--- |
 | **Architecture Goldfish** | 10 | `sdd_egm_gb_yagni`, `sdd_egm_gb_algorithm`, `sdd_egm_gb_subsystem_dag`, `sdd_egm_gb_economics`, `sdd_egm_gb_migration`, `sdd_egm_gb_sre`, `sdd_egm_gb_packaging`, `sdd_egm_gb_security`, `sdd_egm_gb_infrastructure`, `sdd_egm_gb_agentic_safety` |
 | **Design Goldfish** | 8 | `sdd_egm_gr_zoom_out`, `sdd_egm_gr_comprehension`, `sdd_egm_gr_boundary`, `sdd_egm_gr_hostile_critic`, `sdd_egm_gr_codebase_details`, `sdd_egm_gr_implementation_readiness`, `sdd_egm_gr_operability`, `sdd_egm_gr_conciseness` |
-| **Test & Code Goldfish** | 11 | `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_test_fidelity`, `sdd_egm_code_auditor_test_maintainability`, `sdd_egm_code_auditor_contract_readability`, `sdd_egm_code_auditor_eval_rigor`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_prompt_governance` |
+| **Test & Code Goldfish** | 12 | `sdd_egm_code_auditor_authenticity`, `sdd_egm_code_auditor_practical_verification`, `sdd_egm_code_auditor_test_rigor`, `sdd_egm_code_auditor_test_fidelity`, `sdd_egm_code_auditor_test_maintainability`, `sdd_egm_code_auditor_contract_readability`, `sdd_egm_code_auditor_eval_rigor`, `sdd_egm_code_auditor_security`, `sdd_egm_code_auditor_agentic_security`, `sdd_egm_code_auditor_runtime_resilience`, `sdd_egm_code_auditor_general`, `sdd_egm_code_auditor_prompt_governance` |
 | **Synthesizers** | 4 | `sdd_egm_synthesizer_architect`, `sdd_egm_synthesizer_review`, `sdd_egm_synthesizer_code_critic`, `sdd_egm_synthesizer_test_audit` |
-| **Implementers** | 2 | `sdd_egm_red_implementer`, `sdd_egm_green_implementer` |
+| **Implementers** | 1 | `sdd_egm_red_implementer` |
 | **Remediators** | 2 | `sdd_egm_remediator_architect`, `sdd_egm_remediator_design` |
 
 ### Validating Plugin Edits
