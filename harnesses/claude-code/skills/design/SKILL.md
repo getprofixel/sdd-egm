@@ -190,6 +190,8 @@ Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<su
 
 **Design Altitude & No Sample Code**: Express all behavior in `design.md` as declarative contracts—plain prose, tables, CLI flag specs, public function signatures, wire/data/config schemas, exit codes, system invariants, and Mermaid architecture diagrams. **Do not include sample or implementation code** in `design.md` (no multi-line Python/Go/TypeScript/bash function bodies, no private `_helper` signatures or implementations, no raw multi-line SQL query implementations, and no sprawling branch-by-branch defensive validation matrices for routine errors such as malformed JSON, unknown keys, or unreadable files—pin the schema and state a single concise fail-closed rule instead).
 
+**Separate concerns.** Describe the user's actions and visible outcomes independently of the framework, language or transport. Would this journey still be true if those changed? Group behavioral guarantees, component responsibilities, data models and public interfaces separately. Keep precise wire details in the interface contract, not the journey. Omit private mechanics.
+
 ### Stage 1: Problem Statement & Goals
 
 * **Content**:
@@ -216,7 +218,7 @@ Drafting proceeds sequentially across 3 stages within `{openspec_root}/specs/<su
         1. `Eval Runner & SDK Stack`: Exact CLI/framework command, suite location under `tests/eval/`, and agent/model SDK executing the target project's evaluation suite.
         2. `Tool-Call & Trajectory Interception Mechanism`: Runtime mechanism intercepting and recording tool calls, arguments, and state mutations in the target project.
         3. `LLM Judge Framework & Grading Policy`: SDK/model invoking the judge (or `N/A — Pure Deterministic Checks Only` if zero invariants require a judge), scoring/threshold policy, and the invariant-level boundary between `Deterministic Tool-Call Check` assertions and `LLM-as-a-Judge` semantic grading.
-      * `4.3.3 User Acceptance Testing` *(human-facing cuts—chat, UI, prompts/approvals, rendered docs/reports/emails, or operator workflows; omit for purely internal cuts)*: Concrete live or staging checks (tier `probe` in 4.2) covering rendering, readability, human interaction, and real-environment behavior.
+      * `4.3.3 Practical & Real-Environment Testing Strategy` *(required whenever outcomes depend on visual rendering, interactive UX, real operator CLI flows, or external environments; omit for purely deterministic internal libraries)*: State the high-level testing strategy—not step-by-step click scripts (which `/sdd-egm:build` adapts as it learns). For each `probe` outcome specify: (a) **What must be demonstrated** in reality, (b) **Executor** (`Agent` via browser, CLI, API, or computer-use by default whenever host tools permit; `Human` with an agent-prepared trial checklist only as fallback when the agent cannot access the environment), and (c) **Permitted environment & safety boundaries** (e.g., isolated loopback server on scratch fixtures, local temp CLI directory, or authorized test save—never live production writes). Respect any explicit project testing rules (e.g., forbidding external engine simulators).
 * **Stage 3 Approval**: Present completed Stage 3 draft to the engineer in chat and request final promotion approval in plain chat to promote `.design_draft.md` to canonical `design.md`.
 
 ---

@@ -18,7 +18,7 @@
 
 Practical how-to guide for **developers, FDEs, solo engineers, and small teams** using **SDD-EGM** on greenfield 0-to-1 builds and existing repositories across Python, TypeScript/Node, Go, Rust, containers, and Terraform/OpenTofu.
 
-* **Repo & Diff Audits**: [**Standalone Audit Guide**](audit-guide.md) · **Quick flag lookup**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **29 Goldfish Rubrics & Schemas**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors & Halts**: **Troubleshooting** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · **Slides**: [**28-Slide Deck (PDF)**](assets/sdd-egm-overview.pdf)
+* **Repo & Diff Audits**: [**Standalone Audit Guide**](audit-guide.md) · **Quick flag lookup**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **30 Goldfish Rubrics & Schemas**: [**Technical Reference (`reference.md`)**](reference.md) · **Errors & Halts**: **Troubleshooting** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · **Slides**: [**28-Slide Deck (PDF)**](assets/sdd-egm-overview.pdf)
 
 > **Typing the commands:** This guide writes each command as `/sdd-egm-<skill>`, such as `/sdd-egm-code-audit`. Antigravity takes it as written. Claude Code uses `/sdd-egm:<skill>`, such as `/sdd-egm:code-audit`. Codex invokes it with `$sdd-egm-code-audit` (or run `/skills` to pick it from the skills menu).
 
@@ -57,7 +57,7 @@ For example, in a cloud-deployed AI support app, `ticket_classifier` and `reply_
 | :--- | :--- | :--- | :--- |
 | **Required host binaries (Step 1 pre-flight)** | Language test runner only (`pytest`, `go test`, `npm test`, `cargo test`) | Test runner **+ `hadolint`** when `design.md` targets a `Dockerfile`/`Containerfile` | **`terraform` or `tofu`** when `design.md` targets `*.tf`/`*.tofu` (`tflint` optional) |
 | **Operability / Infrastructure goldfish** | **Auto-pass** | Enforces `SIGTERM` graceful drain, separate `/healthz` & `/readyz`, non-root `USER`, pinned image tags, zero `ARG`/`ENV` secrets | Enforces stateless compute, managed state, least-privilege IAM, network perimeters, resource tags |
-| **Red-Green TDD & `.test_lock.json`** | Full Red → Test Audit → Test Lock → Green → Code Critic | Full Red-Green TDD + `hadolint <Dockerfile>` + 4-point container hygiene check | Static manifest delta check + `terraform`/`tofu fmt` & `validate` + 4-point IAM/secret/network check (bypasses unit test lock) |
+| **Locked TDD & `.test_lock.json`** | Red → 5-lens Test Audit → Test Lock → Elephant Implement & Try It → Code Critic | Same locked TDD + practical verification + `hadolint <Dockerfile>` + 4-point container hygiene check | Static manifest delta check + `terraform`/`tofu fmt` & `validate` + 4-point IAM/secret/network check (bypasses unit test lock) |
 | **Approval checkpoints in `build`** | 3 stops (Approve Tests, Accept Code, Finalize) | 3 stops + prints local container runbook | 1 stop at Step 6 (`Staging Verified` / `Terminal Remediation` / `Defer to CI/CD`) |
 
 ---
@@ -72,7 +72,7 @@ The orchestrator records the starting revision and existing work, then makes sep
 | --- | --- |
 | Red | Required scaffolding separately, then the original failing tests before any reviewer corrections. |
 | Test audit and repairs | Each changed test-audit report before it is overwritten, followed by test-only corrections and subsequent reports in order. |
-| Green | Passing production code after verification and lock checks. |
+| Implementation & practical trials | Passing production code and post-trial improvements after lock checks, unit tests, and practical verification. |
 | Code review | Each changed code report, any new regression tests, and verified code repairs in separate commits. |
 | Finalization | Updated deliverable status and other durable documents, including later promotion from `EVAL_PENDING` to `VERIFIED`. |
 
@@ -99,10 +99,10 @@ scratch/
 
 SDD-EGM doesn't require a plugin config file or force a Python-only project layout—it detects the conventions already in your repository:
 
-* **Your repo's linters & typecheckers run *before* code review or human sign-off**: If your project already configures `ruff` or `mypy` (Python), `eslint` (TypeScript/JS), `cargo clippy` (Rust), `hadolint` (`container_service`), or `terraform`/`tofu fmt` & `validate` (`infra`), `/sdd-egm-build` runs them automatically on modified files and makes the coding agent fix every violation before the 7 code goldfish or you ever review the diff. On a brand-new 0-to-1 repo with no linters set up yet, missing language linters are skipped cleanly without blocking you.
+* **Your repo's linters & typecheckers run *before* code review or human sign-off**: If your project already configures `ruff` or `mypy` (Python), `eslint` (TypeScript/JS), `cargo clippy` (Rust), `hadolint` (`container_service`), or `terraform`/`tofu fmt` & `validate` (`infra`), `/sdd-egm-build` runs them automatically on modified files and fixes every violation before the 7 code goldfish or you ever review the diff. On a brand-new 0-to-1 repo with no linters set up yet, missing language linters are skipped cleanly without blocking you.
 * **Works with both `tests/` folders and co-located test files**: Whether your language puts tests in a `tests/` directory (Python, JS/TS) or right beside source code (`foo_test.go` in Go, `src/*.test.ts` in TypeScript), `/sdd-egm-build` automatically locks only the test files and fixtures while leaving your source files editable.
   * *One Rust note*: Put Rust tests for SDD-EGM subsystems in `tests/*.rs` rather than inline `#[cfg(test)]` blocks inside `src/*.rs`—because test locking works at the file level, locking `src/lib.rs` would also lock the production code inside it.
-* **One set of rules for code and tests**: `/sdd-egm-build` passes SDD-EGM's [**default rules**](repo-rules-starter.md) for names, doc comments, tests, and layout to the test writer, the code writer, and the goldfish that check style. If the repository has an `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`, the build passes it on too, and it wins wherever it differs from the defaults.
+* **One set of rules for code and tests**: `/sdd-egm-build` passes SDD-EGM's [**default rules**](repo-rules-starter.md) for names, doc comments, tests, and layout to the test writer, the Elephant implementing production code, and the goldfish that check style. If the repository has an `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`, the build passes it on too, and it wins wherever it differs from the defaults.
 * **Works in single-app repos and monorepos**: Design docs live in `docs/openspec/` by default (or `.openspec/` if present), and inside a monorepo subproject they stay scoped to `<subproject>/docs/openspec/` so separate packages never collide.
 
 ---
@@ -121,7 +121,7 @@ Left to themselves, coding agents almost always write hollow tests for AI featur
    ![Three AI evaluation grading modes: Deterministic Tool-Call Check, LLM-as-a-Judge, and Hybrid](assets/diagrams/eval-grading-modes.png)
 
 3. **Keep building offline when API keys aren't ready (`EVAL_PENDING`)**:
-   * If live model credentials aren't set up yet, choose **`Skip Live LLM Evaluations`** at the start of `/sdd-egm-build`. It still runs the entire offline Red → Test Audit → Lock → Green → Code Review pipeline, checks that `tests/eval/` loads cleanly, and marks the subsystem `EVAL_PENDING` so downstream subsystems aren't blocked.
+   * If live model credentials aren't set up yet, choose **`Skip Live LLM Evaluations`** at the start of `/sdd-egm-build`. It still runs the entire Red → Test Audit → Lock → Elephant Implement & Try It → Code Review pipeline, checks that `tests/eval/` loads cleanly, and marks the subsystem `EVAL_PENDING` so downstream subsystems aren't blocked.
    * Keep `.test_lock.json` in place; once credentials are ready, re-running `/sdd-egm-build <subsystem>` skips straight to running the live evals and marks the design `VERIFIED`.
 
 ---

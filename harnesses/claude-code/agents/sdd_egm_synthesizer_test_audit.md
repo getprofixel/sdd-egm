@@ -56,6 +56,7 @@ You receive a JSON wire payload in your invocation prompt:
 * `SubsystemId`: Optional canonical subsystem cut slug under test. Defaults to `standalone` when omitted.
 * `Iteration`: Optional audit iteration number (`>= 1`). Defaults to `1` when omitted.
 * `DesignFile`: Optional workspace-relative path to `design.md`, the cut's normative contract.
+* `BuildPlan`: Optional concise Step 1.4 working build & practical verification plan from the orchestrator (forwarded to `sdd-egm-code-auditor-practical-verification`).
 * `TargetTestFiles`: Full workspace-relative paths of the cut's active test files (in design mode, the net-new/modified cut test files plus any declared eval harnesses on disk for Zero-Test Guardrail and carryover).
 * `ModifiedTestFiles`: Optional subset of `TargetTestFiles` modified in the active iteration (`Iteration >= 2` or repair delta).
 * `TargetEvalFiles`: Optional (standalone mode). The subset of `TargetTestFiles` that runs a real model or agent.
@@ -136,6 +137,8 @@ Dispatch the active auditors with rolling dispatch per Core Rules 1 and 3, passi
    * If `eval_tests` is empty (and no `eval`-tier deliverable is declared in `DesignFile`): Prune from dispatch; record `🟢 FAST_PASS: No eval files to audit`.
    * Else if `active_eval_tests` is empty (every file in `eval_tests` exists on disk in `TargetTestFiles` with `FileStatus: "unchanged"`): **Prune `sdd-egm-code-auditor-eval-rigor` from dispatch** (zero `Agent` calls to `eval_rigor`) and record `🟢 FAST_PASS (Carryover): Unchanged eval suite(s) (<eval_tests>) carried forward from prior pass` in `test_audit_report.md` (never flag them as `UNVERIFIED`, `NO_EVAL_FILES_GENERATED`, or Blocker).
    * Else: Dispatch with `TargetTestFiles: active_eval_tests` (omit `DesignFile` if absent).
+5. `sdd-egm-code-auditor-practical-verification`:
+   * Dispatch on `Iteration == 1` (or when `BuildPlan` / `DesignAmended` changed) passing `DesignFile`, `BuildPlan` (when provided), `TargetTestFiles: active_test_files`, and `RepoRulesFiles` (when provided). On `Iteration >= 2` with unchanged `BuildPlan` and no `DesignAmended`, prune and record `🟢 FAST_PASS (Carryover): Unchanged verification strategy`.
 
 ## 4. Fan-In Barrier & Dropped Subagent Handling
 

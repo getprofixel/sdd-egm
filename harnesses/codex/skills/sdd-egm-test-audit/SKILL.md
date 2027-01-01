@@ -147,7 +147,7 @@ Partition discovered files using the target project's own conventions:
   ```
 * When the repository has its own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) at its root or in a folder between the root and `target_path`, pass their paths as `RepoRulesFiles`; otherwise omit the key.
 * Resolve `<plugin_root>` by ascending 3 directory levels from the discovered absolute path of this skill file (`<plugin_root>/skills/sdd-egm-test-audit/SKILL.md`); never substitute files from the user's repository for bundled plugin personas or scripts. Read `<plugin_root>/skills/sdd-egm-build/references/default-repo-rules.md` (SDD-EGM's default rules for names, doc comments, tests, and layout) and pass its text, from the heading `# Readable code and tests` to the end, in full and unchanged, as `DefaultRules`.
-* Coordinates the 4 test auditors (Test Rigor, Test Fidelity, Test Maintainability, Eval Rigor) to evaluate assertion soundness, mutation insensitivity, SUT grounding, test-double fidelity, isolation, and structural test maintainability.
+* Coordinates the 5 test auditors (Test Rigor, Test Fidelity, Test Maintainability, Eval Rigor, Practical Verification) to evaluate assertion soundness, mutation insensitivity, SUT grounding, test-double fidelity, isolation, structural test maintainability, and verification proportionality.
 * Saves the report at `TargetArtifact` and returns the path as `ReportPath`.
 
 ---

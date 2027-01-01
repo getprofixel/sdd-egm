@@ -64,6 +64,7 @@ _EXPECTED_INTERLEAVED_QUEUES = {
         "sdd_egm_code_auditor_test_maintainability",
         "sdd_egm_code_auditor_test_fidelity",
         "sdd_egm_code_auditor_eval_rigor",
+        "sdd_egm_code_auditor_practical_verification",
     ],
 }
 
@@ -256,7 +257,7 @@ class HarnessParityTest(unittest.TestCase):
     build = f"{_BUILD}/SKILL.md"
     rule = self._shared_rule(build, "Worker lifecycle")
     self.assertIn("reuse Red", rule)
-    self.assertIn("Green for Step 4", rule)
+    self.assertIn("Elephant implements production code directly", rule)
     self.assertIn("Start fresh for Step 5", rule)
     self._shared_rule(build, "Single writer")
     self._shared_rule(_WORKERS, "Same-worker repair")
@@ -274,14 +275,12 @@ class HarnessParityTest(unittest.TestCase):
         for tool in tools[host]:
           self.assertIn(f"`{tool}`", protocol)
         red, later = steps.split("## Step 4:", 1)
-        green, repairs = later.split("## Step 5:", 1)
+        step4, _ = later.split("## Step 5:", 1)
         self.assertIn("red_worker_id", red.split("## Step 3:")[1])
         self.assertIn("reuse `red_worker_id`", _read(host, build))
-        offline, live = green.split("4. **Step 4b", 1)
-        self.assertIn("green_worker_id", offline.split("3. **Step 4a")[1])
-        self.assertIn("green_worker_id", live)
-        self.assertNotIn("spawns a fresh", red + green)
-        self.assertIn("one **fresh**", repairs)
+        self.assertIn("Practical Verification Loop", step4)
+        self.assertNotIn("green_worker_id", protocol + steps)
+        self.assertNotIn("spawns a fresh", red + step4)
 
   def test_capacity_check_and_doctor_are_wired_on_every_host(self) -> None:
     """Check all entry points, including standalones and build re-audits."""
@@ -419,14 +418,14 @@ class HarnessParityTest(unittest.TestCase):
       self.assertIn(phrase, blocker_test_rule)
 
     code_recheck_rule = shared_normalized_rule(
-        "No-Blocker Elephant double-check vs. full swarm (Iteration >= 2)"
+        "No-Blocker Elephant self-check vs. full swarm (Iteration >= 2)"
     )
     for phrase in (
         "Never dispatch a standalone code auditor outside the synthesizer",
         "`BlockerCount == 0`",
-        "double-check Green's diff yourself as the Elephant",
+        "adversarial diff",
         "`BlockerCount > 0`",
-        "re-run the full `sdd_egm_synthesizer_code_critic` swarm",
+        "re-run the full delta-scoped `sdd_egm_synthesizer_code_critic` swarm",
     ):
       self.assertIn(phrase, code_recheck_rule)
 
@@ -444,7 +443,7 @@ class HarnessParityTest(unittest.TestCase):
         self.assertIn("Additive or strictly strengthening test updates", skill)
         self.assertIn("double-check Red's diff", skill)
         self.assertIn("(no re-audit)", skill)
-        self.assertIn("double-check Green's diff yourself", skill)
+        self.assertIn("adversarial diff self-check", skill)
         self.assertNotIn("Existing-test fixes (editing/relaxing", skill)
         self.assertNotIn("required re-audit and baseline hash update", skill)
 

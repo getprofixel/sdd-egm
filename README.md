@@ -32,9 +32,9 @@ SDD-EGM counters this by breaking development into a **sequence of narrow goals*
 
 * 🐘 **The elephant (surface decisions, don't rush to code)**: Your main conversation's goal is to interview you one question at a time, expose trade-offs upfront, and write agreed decisions into files on disk (`architecture_brief.md` and each subsystem's `design.md`) before any code exists.
 * 🐟 **The goldfish (goal: find fault, not ship)**: Isolated critic subagents start in fresh conversations with only the written documents or code—never the drafting chat—and are tasked strictly with hunting down hidden assumptions, dangerous workarounds, security gaps, and weak tests.
-* 🔴🟢 **Red, then green (separate the test author from the code author)**: One agent writes failing tests from the approved requirements, and test-auditor goldfish verify those tests would catch broken code. Once you approve, the tests are locked against edits and a separate coding agent must make the implementation pass them—after which **code-auditor goldfish inspect the implementation to make sure the coder didn't take shortcuts just to satisfy the tests** (catching hardcoded returns, hollow stubs, ignored inputs, swallowed errors, or security gaps).
+* 🔴🟢 **Red tests locked, then build & try it**: An independent test-writer agent writes failing tests from the approved requirements, and 5 test-auditor goldfish verify both the tests and the build's practical verification plan. Once you approve, the tests are SHA-256 locked against edits while your main Elephant session implements proportionate code directly and **tries the real software** (browser UI screenshots, live CLI runs, multi-cycle workflows, or a human trial checklist)—after which **7 blind code-auditor goldfish inspect the implementation** without seeing your chat to catch faked logic, weakened tests, ignored inputs, swallowed errors, or security gaps.
 
-![Red, Green, and Review workflow in /sdd-egm-build](docs/assets/diagrams/build-red-green.png)
+![Red tests, locked implementation with practical verification, and blind code review in /sdd-egm-build](docs/assets/diagrams/build-red-green.png)
 
 ## Design Philosophy
 
@@ -63,11 +63,11 @@ Because many 0-to-1 builds today are **AI agents and LLM-powered apps**, SDD-EGM
 | Who You Are / What You Need | Recommended Starting Point |
 | :--- | :--- |
 | **Developers, FDEs & Solo Engineers** building 0-to-1 projects or configuring tests, VCS & AI evals | [**Developer Workflows (`docs/developer-workflows.md`)**](docs/developer-workflows.md) — entry-point matrix, archetypes, `git`/`hg`/`jj` & `.gitignore`, language test layouts, and AI evals |
-| **Auditing an existing repo or PR diff** with zero setup (no briefs or designs required) | [**Standalone Audit Guide (`docs/audit-guide.md`)**](docs/audit-guide.md) — `/sdd-egm-code-audit`, `/sdd-egm-test-audit`, `--diff`, `--focus`, what the 11 goldfish check, and how to read audit verdicts |
+| **Auditing an existing repo or PR diff** with zero setup (no briefs or designs required) | [**Standalone Audit Guide (`docs/audit-guide.md`)**](docs/audit-guide.md) — `/sdd-egm-code-audit`, `/sdd-egm-test-audit`, `--diff`, `--focus`, what the 12 goldfish check, and how to read audit verdicts |
 | **Less-technical builders** (PMs, analysts, researchers, or anyone wanting a plain-English walkthrough without dev jargon) | [**Guided Builder Playbook (`docs/guided-builder.md`)**](docs/guided-builder.md) — plain-English glossary, step-by-step walkthrough, and how stage approvals & review triage work |
 | **Changing the rules for names, doc comments, tests & file layout** | [**Rules for Code and Tests (`docs/repo-rules-starter.md`)**](docs/repo-rules-starter.md) — the default rules every build follows, and how your repo's `AGENTS.md` changes them |
 | **Visual / Slide Overview** | [**28-Slide Overview Deck (`docs/assets/sdd-egm-overview.pdf`)**](docs/assets/sdd-egm-overview.pdf) |
-| **Lookup & Error Recovery** | [**Schemas & 29-Goldfish Reference (`docs/reference.md`)**](docs/reference.md) · **Command Cheatsheet** ([Antigravity](harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](harnesses/claude-code/docs/cheatsheet.md) · [Codex](harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting** ([Antigravity](harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](harnesses/claude-code/docs/troubleshooting.md) · [Codex](harnesses/codex/docs/troubleshooting.md)) |
+| **Lookup & Error Recovery** | [**Schemas & 30-Goldfish Reference (`docs/reference.md`)**](docs/reference.md) · **Command Cheatsheet** ([Antigravity](harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](harnesses/claude-code/docs/cheatsheet.md) · [Codex](harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting** ([Antigravity](harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](harnesses/claude-code/docs/troubleshooting.md) · [Codex](harnesses/codex/docs/troubleshooting.md)) |
 
 ---
 
@@ -91,9 +91,9 @@ Pick the entry point that matches your starting state—`/sdd-egm-architect` for
 | **1. Architecture (Once per Project)** | `/sdd-egm-architect-review` | 10 goldfish agents stress-test the architectural brief in parallel; after you triage findings in chat, the brief is marked `HARDENED`. |
 | **2. Per Subsystem** | `/sdd-egm-design [<subsystem> \| "<intent>"]` | Designs a planned subsystem from the hardened brief, adds a new one, or designs a standalone feature with no brief (`specs/<subsystem>/design.md`). |
 | **2. Per Subsystem** | `/sdd-egm-review [<subsystem> \| <path/to/plan.md>]` | 8 goldfish agents stress-test `design.md` (or any standalone Markdown plan) before tests are written. |
-| **2. Per Subsystem** | `/sdd-egm-build <subsystem>` | Writes failing tests first → 4 test goldfish → locks tests → writes passing code → 7 code goldfish → checks off `[x]` deliverables in the Deliverable Status table of `design.md`. |
+| **2. Per Subsystem** | `/sdd-egm-build <subsystem>` | Sketches build plan → Red writes failing tests → 5 test goldfish → locks tests → Elephant implements & tries the real software → 7 code goldfish → checks off `[x]` deliverables in `design.md`. |
 | **Standalone (Zero Setup)** | `/sdd-egm-code-audit [path] [--diff] [--focus "<question>"]` | Runs the 7 code goldfish on the code and prompts of a repo, folder, or uncommitted `git`/`hg`/`jj` diff without editing your files ([Audit Guide](docs/audit-guide.md)). |
-| **Standalone (Zero Setup)** | `/sdd-egm-test-audit [path] [--diff] [--focus "<question>"]` | Runs the 4 test goldfish on the unit tests and AI evals of a repo, folder, or uncommitted `git`/`hg`/`jj` diff without editing your files ([Audit Guide](docs/audit-guide.md)). |
+| **Standalone (Zero Setup)** | `/sdd-egm-test-audit [path] [--diff] [--focus "<question>"]` | Runs the 5 test goldfish on the unit tests, verification strategy, and AI evals of a repo, folder, or uncommitted `git`/`hg`/`jj` diff without editing your files ([Audit Guide](docs/audit-guide.md)). |
 | **Standalone (Zero Setup)** | `/sdd-egm-guide [query]` | Explains how the plugin and its skills work, shows a live per-subsystem progress table with the next command to run, looks up flags, or runs `doctor` link checks. |
 
 ---

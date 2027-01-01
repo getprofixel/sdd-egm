@@ -33,9 +33,9 @@
    * Apply the build skill's **Direct heavy launches** rule to every new Green worker, including terminal remediation.
    * If `red_phase_status` is `NOT_APPLICABLE (PRESERVED_EXISTING)` and not in Option 2 remediation, manifest authoring is bypassed to protect custom configurations.
    * If entering from Step 6 Option 2 (`operational_status: REMEDIATION_PENDING`), bypass guard is explicitly overridden, allowing targeted adjustments.
-   * If `red_phase_status` is `VERIFIED_UNSATISFIED_DELTA`, `sdd-egm-green-implementer` performs additive non-destructive delta merging preserving existing resource blocks.
-   * Otherwise `sdd-egm-green-implementer` authors manifests (`main.tf`, `variables.tf`, `outputs.tf`).
-   * When the repository has its own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) at its root or in a folder between the root and the manifests, put the line `RepoRulesFiles: <paths> (this repository's own rules: read them first and follow them)` in every `sdd-egm-green-implementer` prompt.
+   * If `red_phase_status` is `VERIFIED_UNSATISFIED_DELTA`, perform additive non-destructive delta merging directly preserving existing resource blocks.
+   * Otherwise author the manifests directly (`main.tf`, `variables.tf`, `outputs.tf`).
+   * When the repository has its own rules files for coding agents (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) at its root or in a folder between the root and the manifests, read them first and follow them directly while authoring manifests.
 2. **Tiered Static Validation (`<iac_cli>` = `terraform` or `tofu`)**:
    * Scope commands to `<manifest_dir>`.
    * On Iteration 1: if `<iac_cli>` (`terraform` or fallback `tofu`) fails to spawn (exit 127/126), halt immediately with `HOST_TOOLCHAIN_MISSING`.
