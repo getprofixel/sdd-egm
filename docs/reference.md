@@ -14,9 +14,9 @@
  limitations under the License.
 -->
 
-# SDD-EGM Technical Reference: Schemas, 29 Goldfish Critics & Subagent Topology
+# SDD-EGM Technical Reference: Schemas, 30 Goldfish Critics & Subagent Topology
 
-Under-the-hood reference for **SDD-EGM**—covering the two artifact schemas (`architecture_brief.md` and `design.md`), what each of the **29 Goldfish critics** checks and rates as a `🔴 Blocker`, and the **37-subagent** topology.
+Under-the-hood reference for **SDD-EGM**—covering the two artifact schemas (`architecture_brief.md` and `design.md`), what each of the **30 Goldfish critics** checks and rates as a `🔴 Blocker`, and the **37-subagent** topology.
 
 * **Practical how-to guides**: [**Developer Workflows**](developer-workflows.md) · [**Standalone Audit Guide**](audit-guide.md) · [**Guided Builder Playbook**](guided-builder.md)
 * **Quick lookup & recovery**: **Command Cheatsheet** ([Antigravity](../harnesses/antigravity/docs/cheatsheet.md) · [Claude Code](../harnesses/claude-code/docs/cheatsheet.md) · [Codex](../harnesses/codex/docs/cheatsheet.md)) · **Troubleshooting & Recovery** ([Antigravity](../harnesses/antigravity/docs/troubleshooting.md) · [Claude Code](../harnesses/claude-code/docs/troubleshooting.md) · [Codex](../harnesses/codex/docs/troubleshooting.md)) · [**28-Slide Overview Deck (PDF)**](assets/sdd-egm-overview.pdf)
@@ -28,7 +28,7 @@ Under-the-hood reference for **SDD-EGM**—covering the two artifact schemas (`a
 ## Table of Contents
 
 1. [Artifact Schemas (`architecture_brief.md`, `design.md`)](#1-artifact-schemas-architecture_briefmd-designmd)
-2. [The 29 Goldfish Critics & Blocker Rubrics](#2-the-29-goldfish-critics--blocker-rubrics)
+2. [The 30 Goldfish Critics & Blocker Rubrics](#2-the-30-goldfish-critics--blocker-rubrics)
 3. [Subagent Topology (`37` Subagents)](#3-subagent-topology-37-subagents)
 
 ---
@@ -125,7 +125,7 @@ Design review blocks a design that lacks either part, and a review fix that adds
 
 ---
 
-## 2. The 29 Goldfish Critics & Blocker Rubrics
+## 2. The 30 Goldfish Critics & Blocker Rubrics
 
 Goldfish subagents run in isolated conversations with read-only access to the written artifacts or code—never the drafting chat. Synthesizers deduplicate overlapping objections without majority voting (a valid blocker spotted by even 1 goldfish is preserved).
 
